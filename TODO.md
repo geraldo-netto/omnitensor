@@ -4,7 +4,6 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
-| OMNI-0646 | open | high | m | Wait for in-flight OCR thread work before releasing its native resources on cancellation. `plugins/ocr_extraction.py:60,76-83` awaits `asyncio.to_thread()`, which leaves the thread running when cancelled; `plugins/document_qa.py:353-361` and `plugins/file_operations.py:192-200` then close the shared OCR engine, and PDF cleanup can close a document still in use. A blocking fake engine reproduces `close()` before `read()` returns through `_extract_spans()` cancellation. Coordinate cancellation and cleanup so ncnn/PyMuPDF resources cannot be freed while the worker thread uses them. |
 
 ## Blocked / Deferred
 

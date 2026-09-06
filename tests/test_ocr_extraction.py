@@ -164,3 +164,111 @@ def test_live_image_extraction_answers_exact_text(tmp_path):
     cv2.imwrite(str(shot), image)
     pages = _collect(adapter, _ingested(shot))
     assert [(page.page_number, page.text) for page in pages] == [(1, "Vulkan 1234")]
+
+
+class _BlockingEngine:
+    """An engine whose read holds the native side until the test lets it go."""
+
+    def __init__(self, order, reading, release):
+        self._order = order
+        self._reading = reading
+        self._release = release
+
+    def read(self, _rgb):
+        self._reading.set()
+        self._release.wait()
+        self._order.append("read-returned")
+        return SimpleNamespace(lines=(SimpleNamespace(text="a line of the scan"),))
+
+    def close(self):
+        self._order.append("engine-closed")
+
+
+class _RecordingDocument:
+    """A PDF handle watched for the close its reader has to outlive."""
+
+    def __init__(self, inner, order):
+        self._inner = inner
+        self._order = order
+
+    @property
+    def page_count(self):
+        return self._inner.page_count
+
+    def __getitem__(self, index):
+        return self._inner[index]
+
+    def close(self):
+        self._order.append("document-closed")
+        self._inner.close()
+
+
+async def _cancel_while_reading(adapter, item, reading, release):
+    """Cancel an extraction with the worker thread still inside the engine."""
+
+    async def extract():
+        return [page async for page in adapter.pages(item)]
+
+    task = asyncio.ensure_future(extract())
+    try:
+        await asyncio.to_thread(reading.wait)
+        task.cancel()
+        # The cancelled await used to come back here, with the worker thread
+        # still reading through the handles the cleanup then frees.
+        await asyncio.sleep(0)
+        waited = not task.done()
+    finally:
+        # Released whatever was asserted: a reading thread left blocked holds
+        # the interpreter open at exit.
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    adapter.close()
+    return waited
+
+
+def test_cancellation_waits_for_the_thread_before_the_engine_is_given_back(tmp_path):
+    """OMNI-0646: close() must not free ncnn memory under a reading thread."""
+    import threading
+
+    import cv2
+    import numpy as np
+
+    order: list[str] = []
+    reading, release = threading.Event(), threading.Event()
+    adapter = _adapter(tmp_path)
+    adapter._engine = _BlockingEngine(order, reading, release)  # noqa: SLF001
+    image = tmp_path / "shot.png"
+    cv2.imwrite(str(image), np.full((8, 8, 3), 255, dtype=np.uint8))
+
+    waited = asyncio.run(_cancel_while_reading(adapter, _ingested(image), reading, release))
+
+    assert waited is True
+    assert order == ["read-returned", "engine-closed"]
+
+
+def test_a_cancelled_pdf_closes_its_document_only_after_the_page_is_read(tmp_path, monkeypatch):
+    """OMNI-0646: PyMuPDF frees page structures a reader may still be walking."""
+    import threading
+
+    pymupdf = pytest.importorskip("pymupdf")
+
+    document = pymupdf.open()
+    document.new_page()  # a scan: no text layer, so it is rendered and read
+    source = tmp_path / "scan.pdf"
+    document.save(str(source))
+    document.close()
+
+    order: list[str] = []
+    reading, release = threading.Event(), threading.Event()
+    opened = pymupdf.open
+    monkeypatch.setattr(pymupdf, "open", lambda path: _RecordingDocument(opened(path), order))
+    adapter = _adapter(tmp_path)
+    adapter._engine = _BlockingEngine(order, reading, release)  # noqa: SLF001
+
+    waited = asyncio.run(_cancel_while_reading(adapter, _ingested(source), reading, release))
+
+    assert waited is True
+    # The document is given back only once the render and read that walk its
+    # pages have come back out of the worker thread.
+    assert order == ["read-returned", "document-closed", "engine-closed"]

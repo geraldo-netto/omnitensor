@@ -1193,3 +1193,69 @@ def test_the_operation_field_defaults_to_ask_and_defends_the_contract():
         assert not list(validator.iter_errors(payload)), payload
     for payload in refused:
         assert list(validator.iter_errors(payload)), payload
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_extraction_closes_the_ocr_engine_only_after_the_read(tmp_path):
+    """OMNI-0646: the extraction cleanup used to free ncnn under a live read."""
+    import asyncio
+    import threading
+    from types import SimpleNamespace
+
+    import cv2
+    import numpy as np
+
+    from omnitensor.plugins.ocr_extraction import VulkanOcrExtractionAdapter
+
+    order: list[str] = []
+    reading = threading.Event()
+    release = threading.Event()
+
+    class BlockingEngine:
+        def read(self, _rgb):
+            reading.set()
+            release.wait()
+            order.append("read-returned")
+            return SimpleNamespace(lines=(SimpleNamespace(text="a line of the scan"),))
+
+        def close(self):
+            order.append("closed")
+
+    for name in ("det.param", "rec.param"):
+        (tmp_path / name).write_bytes(b"x")
+    (tmp_path / "keys.txt").write_text("a\nb\n", encoding="utf-8")
+    adapter = VulkanOcrExtractionAdapter(
+        tmp_path / "det.param", tmp_path / "rec.param", tmp_path / "keys.txt"
+    )
+    adapter._engine = BlockingEngine()  # noqa: SLF001
+
+    source = tmp_path / "scan.png"
+    cv2.imwrite(str(source), np.full((8, 8, 3), 255, dtype=np.uint8))
+    selected = select_question_sources("job-1", [str(source)])
+    store = MemoryFragmentStore()
+    plugin = DocumentQuestionPlugin(
+        Embedder(),
+        GenerationRouter((AnswerWorker(store),)),
+        store,
+        adapters={".png": adapter},
+    )
+
+    task = asyncio.ensure_future(
+        plugin._extract_spans(  # noqa: SLF001
+            request(source), selected, CancellationController(), Progress()
+        )
+    )
+    try:
+        await asyncio.to_thread(reading.wait)
+        task.cancel()
+        await asyncio.sleep(0)
+        waited = not task.done()
+    finally:
+        # Released whatever was asserted: a reading thread left blocked holds
+        # the interpreter open at exit.
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert waited is True
+    assert order == ["read-returned", "closed"]

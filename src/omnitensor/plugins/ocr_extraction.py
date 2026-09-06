@@ -17,6 +17,7 @@ answers.
 from __future__ import annotations
 
 import asyncio
+import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -44,6 +45,10 @@ class VulkanOcrExtractionAdapter:
         # after its extraction phase, so the ~700 MiB never lingers into
         # embedding or generation.
         self._engine = None
+        # Held by whichever thread is inside the engine, and by close() before
+        # it frees one: ncnn allocations released under a reading thread are a
+        # native crash rather than an exception (OMNI-0646).
+        self._engine_lock = threading.Lock()
 
     async def pages(self, item: IngestedFile) -> AsyncIterator[PageContent]:
         path = Path(item.path)
@@ -51,7 +56,7 @@ class VulkanOcrExtractionAdapter:
             async for page in self._pdf_pages(path):
                 yield page
             return
-        text = await asyncio.to_thread(self._read_image_file, path)
+        text = await self._in_thread(self._read_image_file, path)
         yield PageContent(1, text)
 
     async def _pdf_pages(self, path: Path) -> AsyncIterator[PageContent]:
@@ -61,18 +66,48 @@ class VulkanOcrExtractionAdapter:
             raise EventWorkloadError(
                 "adapter-unavailable", "install the documents extra for PDF extraction"
             ) from error
-        document = await asyncio.to_thread(pymupdf.open, path)
+        document = await self._in_thread(pymupdf.open, path)
         try:
             for index in range(document.page_count):
                 page = document[index]
-                text = await asyncio.to_thread(page.get_text, "text")
+                text = await self._in_thread(page.get_text, "text")
                 if not text.strip():
                     # A scan: no text layer to quote, so the rendered page is
                     # read the same way a selected image is.
-                    text = await asyncio.to_thread(self._read_rendered_page, page)
+                    text = await self._in_thread(self._read_rendered_page, page)
                 yield PageContent(index + 1, text)
         finally:
-            await asyncio.to_thread(document.close)
+            # Reached on cancellation too, and by then no thread is left
+            # inside the document: PyMuPDF frees the page structures this
+            # close() releases, and a reader still walking them crashes the
+            # worker rather than raising in it.
+            await self._in_thread(document.close)
+
+    async def _in_thread(self, function, *arguments):
+        """Blocking engine work that cancellation does not abandon.
+
+        `asyncio.to_thread()` answers a cancelled await immediately while its
+        worker thread stays inside ncnn and PyMuPDF, and the cleanup that
+        follows a cancelled extraction closes exactly those handles
+        (`document_qa._extract_spans`, `file_operations`), so the native
+        resources were being freed under a thread still reading through them.
+
+        The call is shielded and, when the await is cancelled, waited for
+        before the cancellation continues: one side owns the handles at a
+        time, and the wait is bounded by the page already being read rather
+        than by the rest of the request.
+        """
+        pending = asyncio.ensure_future(asyncio.to_thread(function, *arguments))
+        try:
+            return await asyncio.shield(pending)
+        except asyncio.CancelledError:
+            await asyncio.wait((pending,))
+            # Retrieved so a failure inside the abandoned call is not reported
+            # by asyncio as an unhandled error at collection time; the
+            # cancellation is what the caller is being told about.
+            if not pending.cancelled():
+                pending.exception()
+            raise
 
     def _read_rendered_page(self, page) -> str:
         import numpy  # noqa: PLC0415 - deferred: arrives with the engine
@@ -96,7 +131,8 @@ class VulkanOcrExtractionAdapter:
 
     def _read_array(self, rgb) -> str:
         try:
-            result = self._ensure_engine().read(rgb)
+            with self._engine_lock:
+                result = self._ensure_engine().read(rgb)
         except EventWorkloadError:
             raise
         except BaseException as error:  # noqa: BLE001 - mapped into the adapter's vocabulary
@@ -122,10 +158,16 @@ class VulkanOcrExtractionAdapter:
         return self._engine
 
     def close(self) -> None:
-        """Give the engine back; the workload calls this after extraction."""
-        engine, self._engine = self._engine, None
-        if engine is not None:
-            engine.close()
+        """Give the engine back; the workload calls this after extraction.
+
+        The lock is what makes this safe next to a reading thread: a caller
+        closing while a page is still being read waits for that page instead
+        of freeing the engine underneath it.
+        """
+        with self._engine_lock:
+            engine, self._engine = self._engine, None
+            if engine is not None:
+                engine.close()
 
 
 __all__ = ["VulkanOcrExtractionAdapter"]
