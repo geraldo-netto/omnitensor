@@ -1343,6 +1343,104 @@ def test_an_observer_failure_never_rejects_a_job_that_is_already_running():
     run_scenario(scenario())
 
 
+def test_an_observer_failure_at_completion_keeps_the_result_and_the_slot():
+    """OMNI-0645: a finished job must not stay running and holding capacity."""
+    from omnitensor.plugins.job_results import JobResultStore
+
+    class ExplodingObserver:
+        def job_started(self, workload_id):
+            pass
+
+        def job_finished(self, workload_id, status, detail=""):
+            raise OSError("the results directory went away")
+
+    async def scenario():
+        dispatcher = BlockingDispatcher()
+        ids = iter(("first-job", "second-job"))
+        service = JobSubmissionService(
+            dispatcher,
+            allows_all(),
+            max_active_jobs=1,
+            id_factory=lambda: next(ids),
+            observer=ExplodingObserver(),
+            results=JobResultStore(),
+        )
+        await service.submit_job_text(json.dumps(submit_document()), owner="uid:1000")
+        dispatcher.release.set()
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+
+        finished = decode_result(
+            await service.job_result_text(
+                json.dumps(result_document("first-job")), owner="uid:1000"
+            )
+        )
+        again = decode(
+            await service.submit_job_text(
+                json.dumps(submit_document(request_id="request-2")), owner="uid:1000"
+            )
+        )
+        await service.stop()
+        return finished, again
+
+    finished, again = run_scenario(scenario())
+
+    assert finished["state"] == "succeeded"
+    assert again["status"] == "accepted"
+
+
+def test_a_result_store_failure_at_completion_still_releases_capacity():
+    """OMNI-0645: publication is one output, not the job's hold on the service."""
+
+    class ExplodingStore:
+        def record_result(self, job_id, owner, result):
+            raise OSError("the results directory went away")
+
+        def record_progress(self, job_id, owner, progress):
+            return None
+
+        def get(self, job_id, owner):
+            return None
+
+    observed = []
+
+    class RecordingObserver:
+        def job_started(self, workload_id):
+            pass
+
+        def job_finished(self, workload_id, status, detail=""):
+            observed.append((workload_id, status))
+
+    async def scenario():
+        dispatcher = BlockingDispatcher()
+        ids = iter(("first-job", "second-job"))
+        service = JobSubmissionService(
+            dispatcher,
+            allows_all(),
+            max_active_jobs=1,
+            id_factory=lambda: next(ids),
+            observer=RecordingObserver(),
+            results=ExplodingStore(),
+        )
+        await service.submit_job_text(json.dumps(submit_document()), owner="uid:1000")
+        dispatcher.release.set()
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+
+        again = decode(
+            await service.submit_job_text(
+                json.dumps(submit_document(request_id="request-2")), owner="uid:1000"
+            )
+        )
+        await service.stop()
+        return again
+
+    again = run_scenario(scenario())
+
+    assert again["status"] == "accepted"
+    assert observed[0] == ("visual-library", "succeeded")
+
+
 def test_a_rejected_submission_leaves_no_running_job_holding_capacity():
     """OMNI-0412: an internal-error reply must not strand the started task."""
 

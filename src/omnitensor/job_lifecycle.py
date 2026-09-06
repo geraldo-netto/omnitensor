@@ -377,34 +377,68 @@ class JobSubmissionService:
         active = self._active.get(job_id)
         owner = active.owner if active is not None else ANONYMOUS_OWNER
         workload_id = active.workload_id if active is not None else ""
-        self._record_outcome(job_id, owner, workload_id, task)
-        if active is not None and active.task is task:
-            self._active.pop(job_id, None)
+        try:
+            self._record_outcome(job_id, owner, workload_id, task)
+        except Exception:  # noqa: BLE001 - containment: this is a done callback
+            # Nothing above is allowed to decide whether the slot below comes
+            # back, and this runs from the event loop's callback machinery
+            # where an escape is only logged by whatever handler is installed.
+            LOGGER.exception("Recording the outcome of job %s failed", job_id)
+        finally:
+            # A finished job holds its slot until this runs, and it is the
+            # last thing that will ever run for that job: a publication or
+            # observation failure that skipped this would cost the service one
+            # job's capacity for the life of the process, and every later
+            # submission would be answered capacity-exceeded.
+            if active is not None and active.task is task:
+                self._active.pop(job_id, None)
 
     def _record_outcome(
         self, job_id: str, owner: str, workload_id: str, task: asyncio.Future
     ) -> None:
         """Remember how a job ended, because the caller has already been replied to."""
         status, detail = _terminal_status(task)
-        # Before the early return below: a profile's counters must not depend
-        # on whether a result store happens to be wired.
-        self._observer.job_finished(workload_id, str(status), detail)
+        # The terminal result is stored first and on its own.  Observers are
+        # host code - the publishing one writes a file - and a job whose result
+        # was never stored because an observer raised stays "running" to every
+        # caller that polls for it, with nothing left running to correct it.
+        self._store_result(job_id, owner, status, detail, task)
+        # A profile's counters must not depend on whether a result store
+        # happens to be wired, so this is reached either way, and its failure
+        # is an outage of one output rather than a lost outcome.
+        try:
+            self._observer.job_finished(workload_id, str(status), detail)
+        except Exception:  # noqa: BLE001 - observers are host code
+            LOGGER.exception("Job observer failed for finished job %s", job_id)
+
+    def _store_result(
+        self,
+        job_id: str,
+        owner: str,
+        status: PluginResultStatus,
+        detail: str,
+        task: asyncio.Future,
+    ) -> None:
         if self._results is None:
-            # Still consulted the task above: an exception nobody retrieves is
-            # reported by asyncio as an unhandled error at collection time.
+            # The task was still consulted by _terminal_status: an exception
+            # nobody retrieves is reported by asyncio as an unhandled error at
+            # collection time.
             return
         output = task.result() if status is PluginResultStatus.SUCCEEDED else {}
-        self._results.record_result(
-            job_id,
-            owner,
-            PluginResult(
+        try:
+            self._results.record_result(
                 job_id,
-                status,
-                output if isinstance(output, dict) else {"value": output},
-                detail,
-                self._clock_ms(),
-            ),
-        )
+                owner,
+                PluginResult(
+                    job_id,
+                    status,
+                    output if isinstance(output, dict) else {"value": output},
+                    detail,
+                    self._clock_ms(),
+                ),
+            )
+        except Exception:  # noqa: BLE001 - a store is host code like an observer
+            LOGGER.exception("Recording the result of job %s failed", job_id)
 
     async def job_result_text(self, text: str, *, owner: str = ANONYMOUS_OWNER) -> str:
         """Report what is known about one job, to the caller that owns it."""
