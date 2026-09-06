@@ -4,6 +4,8 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
+| OMNI-0645 | open | high | s | Isolate completion-observer failures and always release the active job slot in `src/omnitensor/job_lifecycle.py:373-401`. `_record_outcome()` calls `job_finished()` before storing the terminal result, and `_job_completed()` removes `_active` only afterward; an observer exception therefore leaves a completed job reported as running and consuming capacity indefinitely. Reproduced with an observer raising `OSError`: the result stays running and the next submission returns `capacity-exceeded` with a one-slot service. Preserve the terminal result and clean up capacity even when publication or observation fails. |
+| OMNI-0646 | open | high | m | Wait for in-flight OCR thread work before releasing its native resources on cancellation. `plugins/ocr_extraction.py:60,76-83` awaits `asyncio.to_thread()`, which leaves the thread running when cancelled; `plugins/document_qa.py:353-361` and `plugins/file_operations.py:192-200` then close the shared OCR engine, and PDF cleanup can close a document still in use. A blocking fake engine reproduces `close()` before `read()` returns through `_extract_spans()` cancellation. Coordinate cancellation and cleanup so ncnn/PyMuPDF resources cannot be freed while the worker thread uses them. |
 
 ## Blocked / Deferred
 
