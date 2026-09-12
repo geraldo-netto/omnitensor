@@ -296,6 +296,7 @@ def source_fragments(
                 page.page_number,
                 page.text,
                 hashlib.sha256(encoded).hexdigest(),
+                page.read_as,
             )
         )
     return tuple(fragments)
@@ -530,6 +531,7 @@ def _parse_evidence(document: object) -> SourceEvidence:
         start,
         end,
         str(document["textSha256"]),
+        str(document["readAs"]),
     )
 
 

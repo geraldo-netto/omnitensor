@@ -14,11 +14,7 @@ OCR use the optional isolated-worker dependency:
 pip install 'omnitensor[events]'
 ```
 
-Plain UTF-8 text, Markdown, and iCalendar parsing need no optional package.
-PDF, PNG, JPEG, and WebP use PyMuPDF inside the workload process. OCR also
-needs Tesseract language data visible to PyMuPDF. A missing parser/OCR runtime
-is a bounded `adapter-unavailable` or `ocr-unavailable` refusal; it never causes
-the core service to import the dependency.
+Plain text and Markdown need no optional package. The `events` extra installs `icalendar` for UTF-8 iCalendar input and PyMuPDF for PDF, PNG, JPEG, and WebP. Parsing happens inside the workload process. OCR also needs Tesseract language data visible to PyMuPDF. Missing parser/OCR dependencies produce an `adapter-unavailable` or `ocr-unavailable` refusal.
 
 The model is intentionally not bundled or downloaded. Follow
 [Qwen event providers](qwen-event-providers.md), place the two pinned artifacts
@@ -28,10 +24,7 @@ in a private directory, then verify them without loading the model:
 omnitensor-import-events check-model /absolute/private/model-directory
 ```
 
-GPU through llama.cpp/Vulkan is the default and must report every layer on the
-GPU. NPU through OpenVINO GenAI is offered only after explicit configuration
-and local qualification; it may fall back to GPU only before generation starts.
-There is no CPU lane. `plugin-manifests/event-extraction.json`, the provider
+GPU through llama.cpp/Vulkan is the default. Declared partial offload reports the actual accelerator/total layer split; CPU-only inference remains refused. NPU through OpenVINO GenAI requires explicit configuration and local qualification; it may fall back to GPU only before generation starts. `plugin-manifests/event-extraction.json`, the provider
 catalog, frozen evaluation corpus, and grounded result schema are the
 coordinated contracts. Why the result schema has the shape it has — the
 `needs`-based partial events, the `readAs` evidence, and the measurements that
@@ -80,6 +73,21 @@ fragments are discarded on success, refusal, cancellation, or crash.
 ready, the `execute` protocol capability was negotiated, its permissions are
 active, and the submitted object satisfies the manifest input schema.
 
+## Extract selected files
+
+After provider installation, model setup, and consent, submit files directly from the client:
+
+```sh
+omnitensor-import-events extract /absolute/invitation.pdf /absolute/calendar.ics --output /absolute/private/result.json
+omnitensor-import-events extract /absolute/selected/folder --recursive --output /absolute/private/result.json
+```
+
+`--socket /absolute/control.sock` selects another local service socket. Explicit directory selection expands in the client; an unreadable directory fails the request. The service still receives only validated file paths. The client polls until the job finishes, attempts cancellation if interrupted or polling fails, and writes pending JSON atomically to a new path with mode `0600`. It never overwrites an existing result. A partial result is saved for review and returns exit code 2; a complete result, including no events found, returns 0. Submission, extraction, and output errors return 2 without exposing selected paths in error output.
+
+The calendar layout parser handles month/day hierarchies, compact tables, multilingual headings, explicit years, and loose clock forms. It supplements model candidates with rows found in the original pages, skips explicit no-activity rows, and keeps tentative events marked tentative. Missing time and timezone remain questions for review. Each layout candidate cites the original pages from its own file, including heading context; synthesized ISO lines never replace source evidence.
+
+ICS components are parsed structurally without generation. Dates, floating or named-zone times, end dates/durations, title, description, location, status, and supported recurrence fields become pending candidates. The current result contract supports standard frequency/count/interval and BYDAY/BYMONTHDAY/BYMONTH/BYSETPOS rules, date-only UNTIL, and date-only exceptions. Rules requiring timed cutoffs/exceptions, RDATE, overrides, or other unsupported fields are explicitly refused with `calendar-unsupported`; they are never silently flattened into a single event. Invalid dates and incomplete source extraction fail the job. Plain text, PDF, and images continue through the existing generation/OCR path.
+
 ## Preview and export
 
 The private job-result client can render a pending result without source text:
@@ -99,23 +107,8 @@ omnitensor-import-events export /absolute/private/result.json \
 No model result writes a calendar. An application can instead pass the same
 confirmed immutable result to the `CalendarSink` port.
 
-## `lostutils/import_events.py` compatibility
+## Migration from lostutils
 
-The old command combined recursive discovery, parsers, model setup, inference,
-caches, preview, and writes in one process. Those responsibilities now map to
-the plugin manifest, explicit source selector, isolated extraction adapters,
-provider catalog/router, private fragment store, grounded-result domain, and
-confirmation client respectively. `legacy-files` is a transition aid for an
-explicitly named directory; it applies the workload's exact type/size/count
-checks and never creates or defaults a directory:
+`omnitensor-import-events extract` replaces `lostutils/import_events.py`. Calendar hierarchy/table parsing, format regressions, and PDF fixtures moved into this repository under ie-arch-50 / OMNI-0647. OmniTensor owns model setup, generation, source privacy, result validation, and confirmed ICS export. Use the commands above and the current canonical result format; the separate importer, its runtime/cache options, and `legacy-files` are retired.
 
-```sh
-omnitensor-import-events legacy-files /absolute/selected/folder --recursive
-```
-
-Legacy options that enable CPU inference, automatic cache downloads, silent
-dedup policy changes, or unconfirmed JSON/ICS writes are deliberately not
-carried forward. That is a safety change, not an attempt at flag-for-flag
-compatibility. The old script can consume the listed paths through the workload
-during migration, while its current output stays independent until every event
-has passed the new evidence and confirmation contracts.
+Parser regression and migration gate evidence is recorded in [event import validation](event-import-validation.md).

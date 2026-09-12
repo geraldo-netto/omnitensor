@@ -1,0 +1,9 @@
+[tool.mutmut]
+source_paths = ["src/"]
+only_mutate = ["src/omnitensor/plugins/events.py", "src/omnitensor/plugins/extraction.py","src/omnitensor/plugins/event_workload.py", "src/omnitensor/plugins/event_native.py", "src/omnitensor/plugins/icalendar_input.py", "src/omnitensor/event_submission.py", "src/omnitensor/event_cli.py", "src/omnitensor/plugins/calendar_layout.py"]
+pytest_add_cli_args_test_selection = ["tests/test_calendar_layout.py", "tests/test_event_native.py", "tests/test_event_import_merge.py", "tests/test_event_submission.py", "tests/test_event_cli.py", "tests/test_event_workload.py", "tests/test_events.py", "tests/test_event_passes.py", "tests/test_extraction.py", "tests/test_fragments.py"]
+also_copy = ["schemas/", "generation-models/", "plugin-manifests/"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src", "tests"]

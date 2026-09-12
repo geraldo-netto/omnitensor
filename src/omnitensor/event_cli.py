@@ -1,24 +1,25 @@
-"""Preview/export and legacy-compatible client tools for grounded events."""
+"""Extract, preview, and confirm private grounded events."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from omnitensor.preparation import file_digest
 
-from .atomicio import JsonTooLargeError, read_json_bounded
 from .atomicio import write_bytes_atomic as _write_bytes_atomic
+from .event_submission import EventSubmissionError, extract_events
 from .plugins.event_workload import EventWorkloadError, confirmed_ics, select_sources
 from .plugins.events import EventResultError, parse_grounded_event_result
 from .plugins.generation_catalog import load_generation_catalog
 from .plugins.generation_contracts import GenerationProviderError
+from .socket_transport import ControlSocketError
 from .stable_error import StableError
-
-MAX_RESULT_BYTES = 1024 * 1024
 
 
 class EventClientError(StableError, ValueError):
@@ -85,23 +86,37 @@ def verify_event_artifacts(root: Path) -> dict:
     }
 
 
-def legacy_selected_files(directory: Path, *, recursive: bool = False) -> tuple[str, ...]:
-    """Compatibility enumeration only after a user explicitly names a directory."""
-    root = Path(directory)
-    if not root.is_absolute() or not root.is_dir() or root.is_symlink():
+def selected_files(paths: Sequence[Path], *, recursive: bool = False) -> tuple[str, ...]:
+    """Expand only explicitly selected directories, refusing incomplete scans."""
+    chosen = []
+    for path in paths:
+        if path.is_dir():
+            chosen.extend(_directory_files(path, recursive))
+        else:
+            chosen.append(str(path))
+    return tuple(source.item.path for source in select_sources("event-import", chosen))
+
+
+def _directory_files(root: Path, recursive: bool) -> list[str]:
+    if not root.is_absolute() or root.is_symlink():
         raise EventClientError("directory-invalid", "input must be an existing absolute directory")
-    iterator = root.rglob("*") if recursive else root.glob("*")
-    paths = tuple(
-        str(path) for path in sorted(iterator) if path.is_file() and not path.is_symlink()
-    )
-    # Reuse the workload's exact type, count, file, and size boundary.
-    return tuple(source.item.path for source in select_sources("legacy-import", paths))
+    paths = []
+    for directory, children, files in os.walk(root, onerror=_scan_error, followlinks=False):
+        children[:] = sorted(children) if recursive else []
+        paths.extend(str(Path(directory) / name) for name in sorted(files))
+    return sorted(paths)
+
+
+def _scan_error(error: OSError) -> None:
+    raise EventClientError(
+        "directory-unreadable", "selected directory could not be read"
+    ) from error
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="omnitensor-import-events",
-        description="Preview or explicitly export a private grounded event result.",
+        description="Extract, preview, or explicitly export private grounded events.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     preview = commands.add_parser("preview", help="show pending candidates")
@@ -113,9 +128,11 @@ def _parser() -> argparse.ArgumentParser:
     export.add_argument("--output", type=Path, required=True)
     setup = commands.add_parser("check-model", help="verify pinned local model artifacts")
     setup.add_argument("artifact_root", type=Path)
-    legacy = commands.add_parser("legacy-files", help="list an explicitly selected legacy folder")
-    legacy.add_argument("directory", type=Path)
-    legacy.add_argument("--recursive", action="store_true")
+    extract = commands.add_parser("extract", help="extract events from explicitly selected files")
+    extract.add_argument("sources", nargs="+", type=Path)
+    extract.add_argument("--recursive", action="store_true")
+    extract.add_argument("--output", type=Path, required=True)
+    extract.add_argument("--socket", type=Path)
     return parser
 
 
@@ -126,11 +143,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             document = verify_event_artifacts(args.artifact_root)
             _print_json(document)
             return 0 if document["ready"] else 1
-        if args.command == "legacy-files":
-            _print_json(
-                {"sources": legacy_selected_files(args.directory, recursive=args.recursive)}
-            )
-            return 0
+        if args.command == "extract":
+            return _extract(args)
         document = _read_result(args.result)
         if args.command == "preview":
             _print_json(preview_document(document))
@@ -141,6 +155,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     except (
         EventClientError,
+        EventSubmissionError,
+        ControlSocketError,
         EventResultError,
         EventWorkloadError,
         GenerationProviderError,
@@ -152,11 +168,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
 
+def _extract(args) -> int:
+    if not args.output.is_absolute() or args.output.exists():
+        raise EventClientError("output-invalid", "output must be a new absolute path")
+    sources = selected_files(args.sources, recursive=args.recursive)
+    document = asyncio.run(extract_events(sources, socket_path=args.socket))
+    _write_new(
+        args.output, json.dumps(document, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    )
+    _print_json(preview_document(document))
+    return 2 if document["outcome"] == "partial" else 0
+
+
 def _read_result(path: Path) -> dict:
     try:
-        document = read_json_bounded(Path(path), MAX_RESULT_BYTES)
-    except JsonTooLargeError as error:
-        raise EventClientError("result-too-large", "result exceeds its byte limit") from error
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as error:
         raise EventClientError("result-unreadable", "result is not readable JSON") from error
     if not isinstance(document, dict):

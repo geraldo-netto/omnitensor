@@ -33,6 +33,7 @@ class SourceFragment:
     page: int
     text: str
     text_sha256: str
+    read_as: str = "text"
 
 
 @runtime_checkable

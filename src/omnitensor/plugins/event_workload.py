@@ -34,6 +34,7 @@ from ..sdk import (
 )
 from ..storelock import store_lock
 from .event_confirmation import confirm_event_candidates, render_confirmed_ics
+from .event_native import native_events
 from .event_passes import merge, plan_passes
 from .events import (
     EventResultError,
@@ -60,6 +61,7 @@ from .generation import (
     generation_request,
     parse_generation_task,
 )
+from .icalendar_input import is_calendar_text
 from .ingestion import IngestedFile
 from .protocol import (
     CancellationToken,
@@ -140,15 +142,17 @@ class PyMuPdfAdapter:
             for index in range(document.page_count):
                 page = document[index]
                 text = await asyncio.to_thread(page.get_text, "text")
+                read_as = "text"
                 if not text.strip() and self._ocr_images:
                     try:
                         text_page = await asyncio.to_thread(page.get_textpage_ocr, full=True)
                         text = await asyncio.to_thread(page.get_text, "text", textpage=text_page)
+                        read_as = "ocr"
                     except Exception as error:
                         raise EventWorkloadError(
                             "ocr-unavailable", "OCR is unavailable in the isolated worker"
                         ) from error
-                yield PageContent(index + 1, text)
+                yield PageContent(index + 1, text, read_as=read_as)
         finally:
             await asyncio.to_thread(document.close)
 
@@ -298,6 +302,9 @@ class EventExtractionPlugin(ManagedPlugin):
         twenty long documents and still have room to answer, and the answer is
         the thing that must never be cut.
         """
+        references = [
+            ref for ref in references if not is_calendar_text(private_fragments[ref].text)
+        ]
         task = event_generation_task()
         groups = plan_passes(
             [(reference, private_fragments[reference].text) for reference in references],
@@ -369,7 +376,9 @@ class EventExtractionPlugin(ManagedPlugin):
         )
         self._journal.stage(request.job_id, "validate")
         await self._report(request, progress, "validate", 0.9)
+        parsed.append(native_events(request.job_id, tuple(private_fragments.values())))
         grounded = merge(parsed, request.job_id)
+        grounded = parse_grounded_event_result(grounded_event_document(grounded))
         validate_event_grounding(grounded, request.job_id, private_fragments)
         await self._report(request, progress, "terminal", 1.0)
         return succeeded_result(

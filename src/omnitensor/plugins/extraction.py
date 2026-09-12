@@ -107,6 +107,7 @@ class PageContent:
     text: str = ""
     blocks: Sequence[LayoutBlock] = ()
     images: Sequence[ImageRegion] = ()
+    read_as: str = "text"
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +118,7 @@ class NormalisedPage:
     text: str
     blocks: tuple[LayoutBlock, ...]
     images: tuple[ImageRegion, ...]
+    read_as: str = "text"
 
 
 @dataclass(frozen=True, slots=True)
@@ -438,7 +440,9 @@ class _Collector:
         self.dropped_regions += dropped_regions
         self.characters += len(text)
         self.pages.append(
-            NormalisedPage(_page_number(page.page_number, index), text, blocks, images)
+            NormalisedPage(
+                _page_number(page.page_number, index), text, blocks, images, page.read_as
+            )
         )
 
     def _offset_for(self, index: int) -> int | None:
@@ -529,6 +533,7 @@ def _merge_passes(
                 head.text + tail.text,
                 head.blocks + tail.blocks,
                 head.images + tail.images,
+                "ocr" if "ocr" in (head.read_as, tail.read_as) else "text",
             )
         )
     pages.extend(incoming)

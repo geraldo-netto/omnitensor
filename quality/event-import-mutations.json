@@ -1,0 +1,109 @@
+{
+  "item": "ie-arch-50 / OMNI-0647",
+  "date": "2026-09-12",
+  "threshold": 80,
+  "callables": {
+    "omnitensor.event_cli.x_selected_files": {
+      "killed": 14
+    },
+    "omnitensor.event_cli.x__directory_files": {
+      "killed": 19,
+      "survived": 3
+    },
+    "omnitensor.event_cli.x__extract": {
+      "killed": 28,
+      "survived": 7
+    },
+    "omnitensor.event_cli.x__read_result": {
+      "killed": 11,
+      "survived": 2
+    },
+    "omnitensor.event_submission.x__validated": {
+      "killed": 10,
+      "survived": 1
+    },
+    "omnitensor.event_submission.x_extract_events": {
+      "killed": 35,
+      "survived": 3
+    },
+    "omnitensor.event_submission.x__wait_for_result": {
+      "killed": 30,
+      "survived": 5,
+      "timeout": 1
+    },
+    "omnitensor.plugins.events.x_source_fragments": {
+      "killed": 34
+    },
+    "omnitensor.plugins.events.x__parse_evidence": {
+      "killed": 35,
+      "survived": 1
+    },
+    "omnitensor.plugins.event_native.x_native_events": {
+      "killed": 37,
+      "survived": 3
+    },
+    "omnitensor.plugins.event_native.x__evidence": {
+      "killed": 15
+    },
+    "omnitensor.plugins.event_native.x__layout_candidates": {
+      "killed": 35,
+      "survived": 7
+    },
+    "omnitensor.plugins.icalendar_input.x_is_calendar_text": {
+      "killed": 3
+    },
+    "omnitensor.plugins.icalendar_input.x_calendar_candidates": {
+      "killed": 20,
+      "survived": 2
+    },
+    "omnitensor.plugins.icalendar_input.x__moment": {
+      "killed": 10,
+      "survived": 1
+    },
+    "omnitensor.plugins.icalendar_input.x__parts": {
+      "killed": 2
+    },
+    "omnitensor.plugins.icalendar_input.x__zone": {
+      "killed": 30,
+      "survived": 3
+    },
+    "omnitensor.plugins.icalendar_input.x__calendar_when": {
+      "killed": 54,
+      "survived": 2
+    },
+    "omnitensor.plugins.icalendar_input.x__candidate": {
+      "killed": 64,
+      "survived": 4
+    },
+    "omnitensor.plugins.icalendar_input.x__validate_moments": {
+      "killed": 7
+    },
+    "omnitensor.plugins.icalendar_input.x__recurrence": {
+      "killed": 86,
+      "survived": 3
+    },
+    "omnitensor.plugins.icalendar_input.x__exceptions": {
+      "killed": 12,
+      "survived": 1
+    },
+    "omnitensor.plugins.event_workload.x\u01c1EventExtractionPlugin\u01c1_generate_passes": {
+      "killed": 44,
+      "survived": 9
+    },
+    "omnitensor.plugins.event_workload.x\u01c1EventExtractionPlugin\u01c1_extract_events": {
+      "killed": 94,
+      "survived": 15
+    },
+    "omnitensor.plugins.extraction.x__merge_passes": {
+      "killed": 44,
+      "survived": 10
+    },
+    "omnitensor.plugins.calendar_layout.x__normalize_loose_time": {
+      "killed": 25,
+      "survived": 5
+    },
+    "omnitensor.plugins.calendar_layout.x__expanded_calendar_lines": {
+      "killed": 4
+    }
+  }
+}
