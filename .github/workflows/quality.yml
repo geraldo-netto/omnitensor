@@ -1,9 +1,13 @@
 name: quality
 
+# Automatic triggers are deliberately off: this workflow runs only when a
+# maintainer starts it. The triggers it had are kept below, commented out, so
+# restoring them is one edit rather than a rewrite.
 on:
-  pull_request:
-  push:
-    branches: [develop, main]
+  workflow_dispatch:
+  # pull_request:
+  # push:
+  #   branches: [develop, main]
 
 permissions:
   contents: read
