@@ -103,7 +103,7 @@ def fragments(case: Case, request_id: str) -> tuple[SourceFragment, ...]:
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         built.append(
             SourceFragment(
-                f"case:{request_id}:{index}",
+                f"private:case:{request_id}:{index}",
                 digest,
                 1,
                 text,

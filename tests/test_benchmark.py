@@ -13,17 +13,105 @@ in exactly that direction.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import string
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from jsonschema import validate
 
 from omnitensor.benchmark import cases as case_files
 from omnitensor.benchmark.cases import Case, CaseError
-from omnitensor.benchmark.harness import Outcome, Run, Timing
+from omnitensor.benchmark.harness import (
+    NoCancellation,
+    Outcome,
+    Run,
+    SilentProgress,
+    Timing,
+    fragments,
+    run_cases,
+)
 from omnitensor.benchmark.report import as_document, as_markdown, write_results
 from omnitensor.benchmark.scoring import Judgement, Tally, judge
+from omnitensor.plugins.fragments import FragmentStoreError, MemoryFragmentStore
+from omnitensor.registry import load_schema
 
 SOURCES = ("case:one:0", "case:one:1")
+
+
+@pytest.mark.parametrize(
+    ("schema_name", "definition"),
+    [
+        ("document-question-answer.schema.json", "citation"),
+        ("selected-text-answer.schema.json", "evidence"),
+    ],
+)
+@given(
+    request_id=st.text(
+        alphabet=string.ascii_letters + string.digits + "._-", min_size=1, max_size=80
+    ),
+    sources=st.lists(st.text(max_size=128), min_size=1, max_size=4),
+)
+def test_benchmark_fragment_references_fit_answer_contracts(
+    schema_name, definition, request_id, sources
+):
+    """OMNI-0655: grammar must allow copying every supplied reference exactly."""
+    source_contract = load_schema(schema_name)["$defs"][definition]["properties"]["sourceRef"]
+    generated = fragments(
+        Case(id="namespace", workload="ask-selected-files", sources=tuple(sources)), request_id
+    )
+
+    assert len(generated) == len(sources)
+    assert len({fragment.reference for fragment in generated}) == len(sources)
+    for fragment, text in zip(generated, sources, strict=True):
+        validate(fragment.reference, source_contract)
+        assert fragment.text == text
+        assert fragment.page == 1
+        assert fragment.source_sha256 == hashlib.sha256(text.encode("utf-8")).hexdigest()
+        assert fragment.text_sha256 == fragment.source_sha256
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply", ["supplied", "invented", "invalid-json", "runtime-error"])
+async def test_benchmark_citations_and_fragment_cleanup(reply):
+    """OMNI-0655: exact citations pass; invented citations and failures do not."""
+    store = MemoryFragmentStore()
+
+    class Runtime:
+        async def generate(self, task, request, cancellation, progress):
+            if reply == "runtime-error":
+                raise RuntimeError("native load refused")
+            if reply == "invalid-json":
+                return "not JSON"
+            reference = (
+                request.content_references[-1] if reply == "supplied" else "private:invented"
+            )
+            await progress.report(None)
+            cancellation.raise_if_cancelled()
+            return json.dumps({"answer": "4235", "citations": [{"sourceRef": reference}]})
+
+    outcomes = await run_cases(
+        Runtime(),
+        type("Task", (), {"task_id": "ask-selected-files"})(),
+        [
+            Case(
+                id="citation-cleanup",
+                workload="ask-selected-files",
+                sources=("What is due?", "Total: 4235 EUR"),
+                expect={"contains": ["4235"], "cites_supplied_sources": True},
+            )
+        ],
+        store,
+        progress=SilentProgress(),
+        cancellation=NoCancellation(),
+    )
+
+    assert len(outcomes) == 1
+    assert outcomes[0].judgement.correct is (reply == "supplied")
+    with pytest.raises(FragmentStoreError):
+        store.resolve("bench-citation-cleanup", "private:case:bench-citation-cleanup:1")
 
 
 def case(**overrides) -> Case:
