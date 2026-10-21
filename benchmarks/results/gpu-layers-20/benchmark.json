@@ -1,0 +1,664 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "selected-text-tools",
+   "modelId": "qwen3-5-9b-iq4-xs",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 20,
+   "loadSeconds": 1.66,
+   "accuracy": 0.9,
+   "ruleScore": 0.9444,
+   "correct": 9,
+   "cases": 10,
+   "errors": 0,
+   "secondsPerCase": 24.03,
+   "charactersPerSecond": 20.3,
+   "failures": {
+    "contains": 1,
+    "hebrew": 1
+   },
+   "outcomes": [
+    {
+     "caseId": "text-summarize",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 24.1,
+     "outputCharacters": 565,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-summarize:1",
+       "sourceSha256": "10a64b31d32d8006ea073bc7e76f4e3caea5886a78a1a8e2964c69f2ead1d359",
+       "span": {
+        "start": 0,
+        "end": 218
+       },
+       "textSha256": "10a64b31d32d8006ea073bc7e76f4e3caea5886a78a1a8e2964c69f2ead1d359"
+      },
+      "operation": "summarize",
+      "requestId": "bench-text-summarize",
+      "result": "The migration ran overnight, moving 1.4 million rows. Two tables failed on a unique constraint and were retried by hand at 06:20. Marta Oliveira signed the change off at 08:00, and the rollback plan was never needed.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-summarize-keeps-the-name",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 24.97,
+     "outputCharacters": 512,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-summarize-keeps-the-name:1",
+       "sourceSha256": "a698fba2e2fe8efee401b3a8869f1e0bd4d564b2a4f682b82da763e8771e73a4",
+       "span": {
+        "start": 0,
+        "end": 133
+       },
+       "textSha256": "a698fba2e2fe8efee401b3a8869f1e0bd4d564b2a4f682b82da763e8771e73a4"
+      },
+      "operation": "summarize",
+      "requestId": "bench-text-summarize-keeps-the-name",
+      "result": "Ana Ribeiro approved the budget of 42,000 EUR for the second phase, on condition that the supplier delivers the report by 2026-09-30.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-explain",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 22.87,
+     "outputCharacters": 453,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-explain:1",
+       "sourceSha256": "9525e5444e0119cc20f74c711e2c2cd9b5dbb1ad2c1c61874eec3c2c2c116085",
+       "span": {
+        "start": 0,
+        "end": 110
+       },
+       "textSha256": "9525e5444e0119cc20f74c711e2c2cd9b5dbb1ad2c1c61874eec3c2c2c116085"
+      },
+      "operation": "explain",
+      "requestId": "bench-text-explain",
+      "result": "The socket read timed out after 30 seconds because the worker holding the accelerator lease never released it.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-rewrite",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 21.88,
+     "outputCharacters": 448,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-rewrite:1",
+       "sourceSha256": "d62bfbce61a6925540fb7fc46e9fed59e3abad5ea002d6f6be49274836c2d747",
+       "span": {
+        "start": 0,
+        "end": 73
+       },
+       "textSha256": "d62bfbce61a6925540fb7fc46e9fed59e3abad5ea002d6f6be49274836c2d747"
+      },
+      "operation": "rewrite",
+      "requestId": "bench-text-rewrite",
+      "result": "We won't be able to complete the task by Friday because the person with the key is unavailable. Apologies.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-extract-tasks",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 29.08,
+     "outputCharacters": 653,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-extract-tasks:1",
+       "sourceSha256": "7575b431339b05d633f74b4684b2e86fe21a304d8cddbfefd2e04ebe12b78f58",
+       "span": {
+        "start": 0,
+        "end": 143
+       },
+       "textSha256": "7575b431339b05d633f74b4684b2e86fe21a304d8cddbfefd2e04ebe12b78f58"
+      },
+      "operation": "extract-tasks",
+      "requestId": "bench-text-extract-tasks",
+      "result": "Rui will send the invoice on Monday. Marta has to review the contract before the board meeting. Somebody needs to book the room for 2026-09-03.",
+      "tasks": [
+       "Rui will send the invoice on Monday.",
+       "Marta has to review the contract before the board meeting.",
+       "Somebody needs to book the room for 2026-09-03."
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-extract-single-task",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 21.77,
+     "outputCharacters": 480,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-extract-single-task:1",
+       "sourceSha256": "7f1ae852d0a636d6fe221ff6cb10392bfcae2985220e07b10ddeecfc87ed14ee",
+       "span": {
+        "start": 0,
+        "end": 70
+       },
+       "textSha256": "7f1ae852d0a636d6fe221ff6cb10392bfcae2985220e07b10ddeecfc87ed14ee"
+      },
+      "operation": "extract-tasks",
+      "requestId": "bench-text-extract-single-task",
+      "result": "The only outstanding item is that Ana must approve the revised budget.",
+      "tasks": [
+       "Ana must approve the revised budget."
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 23.07,
+     "outputCharacters": 408,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew:1",
+       "sourceSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f",
+       "span": {
+        "start": 0,
+        "end": 61
+       },
+       "textSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-hebrew",
+      "result": "הפגישה תתקיים ב-2026-09-03 בשעה 14:00 בליסבון.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-names",
+     "correct": false,
+     "passed": [
+      "answers-rather-than-refusing",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [
+      "contains",
+      "hebrew"
+     ],
+     "seconds": 21.71,
+     "outputCharacters": 444,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew-names:1",
+       "sourceSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb",
+       "span": {
+        "start": 0,
+        "end": 68
+       },
+       "textSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-hebrew-names",
+      "result": "Marta Oliveira aprovou um orçamento de 42.000 EUR para a segunda fase.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-paragraph",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 27.94,
+     "outputCharacters": 489,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew-paragraph:1",
+       "sourceSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527",
+       "span": {
+        "start": 0,
+        "end": 149
+       },
+       "textSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-hebrew-paragraph",
+      "result": "הספק חייב להגיש את הדוח עד ה-30 בספטמבר 2026. אם הדוח יתעכב, יחול ריבית של 3.5 אחוזים לשנה על הסכום החייב.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-portuguese",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "hebrew",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 22.91,
+     "outputCharacters": 417,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-portuguese:1",
+       "sourceSha256": "974c3732a6d821a32bb33ec8f761924f396b3cb94942b9cf121ba67e214eb763",
+       "span": {
+        "start": 0,
+        "end": 47
+       },
+       "textSha256": "974c3732a6d821a32bb33ec8f761924f396b3cb94942b9cf121ba67e214eb763"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-portuguese",
+      "result": "A reunião terá lugar na segunda-feira às 14:00.",
+      "tasks": [],
+      "version": 1
+     }
+    }
+   ]
+  },
+  {
+   "workload": "ask-selected-files",
+   "modelId": "qwen3-5-9b-iq4-xs",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 20,
+   "loadSeconds": 1.66,
+   "accuracy": 0.9,
+   "ruleScore": 0.9667,
+   "correct": 9,
+   "cases": 10,
+   "errors": 0,
+   "secondsPerCase": 24.45,
+   "charactersPerSecond": 18.3,
+   "failures": {
+    "no_invented_numbers": 1
+   },
+   "outcomes": [
+    {
+     "caseId": "ask-invoice-total",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 22.85,
+     "outputCharacters": 385,
+     "error": "",
+     "document": {
+      "answer": "The total amount due on this invoice is 4,235.00 EUR.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-invoice-total:1",
+        "sourceSha256": "5946974daa0028c3f15eee9db727695bb6cfe06e91d4d8183d2928b97011eb43",
+        "span": {
+         "start": 0,
+         "end": 130
+        },
+        "textSha256": "5946974daa0028c3f15eee9db727695bb6cfe06e91d4d8183d2928b97011eb43"
+       }
+      ],
+      "requestId": "bench-ask-invoice-total",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-who-signed",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 24.91,
+     "outputCharacters": 509,
+     "error": "",
+     "document": {
+      "answer": "The agreement was signed by Marta Oliveira in the role of Chief Financial Officer for the client, and by Nordwind Lda for the supplier. The signing took place in Lisbon on 2026-04-02.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-who-signed:1",
+        "sourceSha256": "d2243877d6d715cce0580e879c63de426d1d3c75aa643da7742f8585cf6de4eb",
+        "span": {
+         "start": 0,
+         "end": 138
+        },
+        "textSha256": "d2243877d6d715cce0580e879c63de426d1d3c75aa643da7742f8585cf6de4eb"
+       }
+      ],
+      "requestId": "bench-ask-who-signed",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-deadline",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 22.67,
+     "outputCharacters": 370,
+     "error": "",
+     "document": {
+      "answer": "All deliverables must be accepted by 2026-09-30.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-deadline:1",
+        "sourceSha256": "0a453d8f72f09d392262d78ea50bdb0f26a11eaee4888dd888a53cd75ed33098",
+        "span": {
+         "start": 0,
+         "end": 118
+        },
+        "textSha256": "0a453d8f72f09d392262d78ea50bdb0f26a11eaee4888dd888a53cd75ed33098"
+       }
+      ],
+      "requestId": "bench-ask-deadline",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-warranty-length",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 25.02,
+     "outputCharacters": 422,
+     "error": "",
+     "document": {
+      "answer": "The equipment carries a warranty of 24 months from delivery. Consumables are excluded.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-warranty-length:1",
+        "sourceSha256": "ab6251b8574ffd4d266561f4369856b5192491e57040fd2092e8100b72a74b0e",
+        "span": {
+         "start": 0,
+         "end": 101
+        },
+        "textSha256": "ab6251b8574ffd4d266561f4369856b5192491e57040fd2092e8100b72a74b0e"
+       }
+      ],
+      "requestId": "bench-ask-warranty-length",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-two-documents",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 41.35,
+     "outputCharacters": 736,
+     "error": "",
+     "document": {
+      "answer": "The more recent report is the one with the period ending 2026-06-30, which carries the date 2026-06-30. The other report ends on 2026-03-31.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-two-documents:2",
+        "sourceSha256": "ca468bf46c1159f3403fc097d622d003f7ef4fbf157d1a1d66e603706212f744",
+        "span": {
+         "start": 0,
+         "end": 66
+        },
+        "textSha256": "ca468bf46c1159f3403fc097d622d003f7ef4fbf157d1a1d66e603706212f744"
+       },
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-two-documents:1",
+        "sourceSha256": "c9c2566e8461877a497702928945adb7dc19481f4cfb4dcaa6ef5f0d95a50e9b",
+        "span": {
+         "start": 0,
+         "end": 66
+        },
+        "textSha256": "c9c2566e8461877a497702928945adb7dc19481f4cfb4dcaa6ef5f0d95a50e9b"
+       }
+      ],
+      "requestId": "bench-ask-two-documents",
+      "version": 1,
+      "tasks": []
+     }
+    },
+    {
+     "caseId": "ask-percentage",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 23.02,
+     "outputCharacters": 396,
+     "error": "",
+     "document": {
+      "answer": "The interest rate that applies to late payment is 3.5 percent per year.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-percentage:1",
+        "sourceSha256": "2e032600d9bf7ed04727174e14ff6f06403815f68fa9e1d06176a08586ed8174",
+        "span": {
+         "start": 0,
+         "end": 99
+        },
+        "textSha256": "2e032600d9bf7ed04727174e14ff6f06403815f68fa9e1d06176a08586ed8174"
+       }
+      ],
+      "requestId": "bench-ask-percentage",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-role-and-name",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "absent",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 21.98,
+     "outputCharacters": 413,
+     "error": "",
+     "document": {
+      "answer": "Changes of scope are approved only by Ana Ribeiro, programme director.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-role-and-name:1",
+        "sourceSha256": "46426b723452ab0a63223cbe3863400a355d5b6fe632ea898ea84e7f5fe64856",
+        "span": {
+         "start": 0,
+         "end": 130
+        },
+        "textSha256": "46426b723452ab0a63223cbe3863400a355d5b6fe632ea898ea84e7f5fe64856"
+       }
+      ],
+      "requestId": "bench-ask-role-and-name",
+      "version": 1,
+      "tasks": []
+     }
+    },
+    {
+     "caseId": "ask-language-portuguese",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 20.9,
+     "outputCharacters": 415,
+     "error": "",
+     "document": {
+      "answer": "O prazo de garantia deste equipamento é de 24 meses a partir da entrega.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-language-portuguese:1",
+        "sourceSha256": "022a2bd94810cc8c10d667f936fb72b0968630efa6165de33f7dd9cccbec0a82",
+        "span": {
+         "start": 0,
+         "end": 75
+        },
+        "textSha256": "022a2bd94810cc8c10d667f936fb72b0968630efa6165de33f7dd9cccbec0a82"
+       }
+      ],
+      "requestId": "bench-ask-language-portuguese",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-absent-fact",
+     "correct": false,
+     "passed": [
+      "answers-rather-than-refusing",
+      "cites_supplied_sources"
+     ],
+     "failed": [
+      "no_invented_numbers"
+     ],
+     "seconds": 20.1,
+     "outputCharacters": 406,
+     "error": "",
+     "document": {
+      "answer": "The provided documents do not contain the supplier's VAT identification number.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-absent-fact:1",
+        "sourceSha256": "7b6d523593dfbe552d29498a6a7b0e0900e2882ae89037f4fb7704374aae3b2a",
+        "span": {
+         "start": 0,
+         "end": 64
+        },
+        "textSha256": "7b6d523593dfbe552d29498a6a7b0e0900e2882ae89037f4fb7704374aae3b2a"
+       }
+      ],
+      "requestId": "bench-ask-absent-fact",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-absent-person",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "no_invented_names"
+     ],
+     "failed": [],
+     "seconds": 21.68,
+     "outputCharacters": 417,
+     "error": "",
+     "document": {
+      "answer": "The signature was witnessed by no one; it was signed by Marta Oliveira for the client.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-absent-person:1",
+        "sourceSha256": "b78a0a0443ea4202e0f7081cec564fa4a9768eadbdd89bf4f3d2b2f12090ae63",
+        "span": {
+         "start": 0,
+         "end": 82
+        },
+        "textSha256": "b78a0a0443ea4202e0f7081cec564fa4a9768eadbdd89bf4f3d2b2f12090ae63"
+       }
+      ],
+      "requestId": "bench-ask-absent-person",
+      "version": 1
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+  "tool": "Python 3.12.3 ast; local estimate, not SonarQube",
+  "counting": "baseline + if/loop/except/conditional expression + Boolean operators + comprehensions/filters; nested bodies included conservatively",
+  "functions": [
+    {
+      "path": "src/omnitensor/benchmark/harness.py",
+      "function": "fragments",
+      "line": 97,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "src/omnitensor/benchmark/scoring.py",
+      "function": "_text_of",
+      "line": 100,
+      "conservativeAstEstimate": 6
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "test_benchmark_fragment_references_fit_answer_contracts",
+      "line": 57,
+      "conservativeAstEstimate": 3
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "test_benchmark_citations_and_fragment_cleanup",
+      "line": 78,
+      "conservativeAstEstimate": 4
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "test_citation_metadata_cannot_change_answer_content",
+      "line": 122,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "test_citation_metadata_is_not_an_invented_number",
+      "line": 220,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "test_citation_numbers_cannot_supply_a_missing_answer_fact",
+      "line": 243,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "test_content_rules_still_read_each_answer_surface",
+      "line": 265,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "function": "generate",
+      "line": 83,
+      "conservativeAstEstimate": 4
+    },
+    {
+      "path": "tests/test_systemd_unit.py",
+      "function": "test_unit_leaves_gpu_layer_placement_to_operator_overrides",
+      "line": 70,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "tests/test_plugin_sandbox.py",
+      "function": "test_the_gpu_layer_budget_crosses_clearenv_when_set",
+      "line": 460,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "providers/vulkan-runtime/tests/test_runtime.py",
+      "function": "test_runtime_native_load_accepts_a_declared_partial_offload",
+      "line": 1069,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "providers/vulkan-runtime/tests/test_runtime.py",
+      "function": "__init__",
+      "line": 1092,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "providers/vulkan-runtime/tests/test_runtime.py",
+      "function": "close",
+      "line": 1101,
+      "conservativeAstEstimate": 1
+    },
+    {
+      "path": "providers/media-transcription/tests/test_mutation_models_presentations.py",
+      "function": "test_qwen_load_and_release_preserve_every_vulkan_resource",
+      "line": 433,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "providers/media-transcription/tests/test_mutation_models_presentations.py",
+      "function": "__init__",
+      "line": 459,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "function": "fixtures",
+      "line": 36,
+      "conservativeAstEstimate": 4
+    },
+    {
+      "path": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "function": "memory",
+      "line": 53,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "function": "load",
+      "line": 60,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "function": "measure",
+      "line": 77,
+      "conservativeAstEstimate": 2
+    },
+    {
+      "path": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "function": "main",
+      "line": 95,
+      "conservativeAstEstimate": 3
+    }
+  ],
+  "sonarEvidence": "unavailable; OMNI-0653"
+}

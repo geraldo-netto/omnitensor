@@ -1,0 +1,66 @@
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[1]  queueT=0[1]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+models: v6-medium — current generation, highest-accuracy catalog tier
+precision: fp32
+device: AMD Radeon RX 6600 XT (RADV NAVI23)
+
+first read 722 ms; warm reads median 698 ms over 5 passes
+
+  (  181,   35) conf=1.00  XPU Workload Manager Online
+  (  546,   52) conf=0.97  Pause all
+  (  173,   53) conf=0.97  AMD GPU · Online - Updated just now
+  (    5,   97) conf=0.93  m
+  (   57,  105) conf=1.00  GPU load
+  (  477,  105) conf=1.00  Attention
+  (  334,  106) conf=1.00  Running
+  (  191,  106) conf=1.00  Queue
+  (   46,  120) conf=1.00  0%
+  (  194,  120) conf=1.00  0 jobs
+  (  477,  120) conf=1.00  0 items
+  (  344,  120) conf=1.00  0 profiles
+  (   79,  170) conf=1.00  Overview
+  (  198,  170) conf=1.00  Profiles
+  (  318,  171) conf=1.00  Alerts
+  (  438,  171) conf=1.00  Setup
+  (   80,  235) conf=0.99  GPU • AMD GPU
+  (   54,  252) conf=1.00  Load 0%
+  (  525,  253) conf=1.00  Available
+  (   70,  306) conf=1.00  Active profiles
+  (  125,  324) conf=1.00  Weights apply only when queues contend
+  (  448,  368) conf=1.00  2 active
+  (   66,  369) conf=1.00  System health
+  (  143,  405) conf=0.98  Hardware health Idle
+  (  181,  422) conf=0.99  Ready on gpu; no model bundled - 0 queued
+  (  473,  423) conf=1.00  Weight 3       On
+  (  152,  439) conf=0.98  No model installed - see Setup
+  (  155,  477) conf=0.99  Storage intelligence Idle
+  (  181,  494) conf=1.00  Ready on gpu; no model bundled - 0 queued
+  (  473,  496) conf=1.00  Weight 3        On
+  (  152,  511) conf=0.97  No model installed • see Setup
+  (   66,  551) conf=1.00  Orchestration
+  (  448,  552) conf=1.00  2 active
+  (  152,  588) conf=0.99  Resource scheduler Idle
+  (  181,  606) conf=0.98  Ready on gpu; no model bundled - 0 queued
+  (  473,  606) conf=1.00  Weight 3      On
+  (  152,  623) conf=0.98  No model installed - see Setup
+  (  131,  660) conf=0.98  Build advisor Idle
+  (  181,  678) conf=0.99  Ready on gpu; no model bundled - 0 queued
+  (  444,  679) conf=1.00  Weight 2
+  (  503,  721) conf=1.00  Refresh
+  (  241,  721) conf=1.00  Manage profiles
+
+42 lines
+
+GPU activity (drm-fdinfo, process-wide):
+  drm-engine-compute: +3686.7 ms
+  drm-engine-gfx: +0.0 ms

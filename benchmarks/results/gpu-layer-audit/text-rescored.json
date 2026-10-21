@@ -1,0 +1,248 @@
+[
+  {
+    "requestedLayers": "20",
+    "workload": "selected-text-tools",
+    "nativeLayers": 20,
+    "secondsPerCase": 24.03,
+    "correct": 9,
+    "cases": 10,
+    "rescoredOutcomes": [
+      {
+        "caseId": "text-summarize",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-summarize-keeps-the-name",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-explain",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-rewrite",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-extract-tasks",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-extract-single-task",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-translate-hebrew",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-translate-hebrew-names",
+        "correct": false,
+        "failed": [
+          "contains",
+          "hebrew"
+        ]
+      },
+      {
+        "caseId": "text-translate-hebrew-paragraph",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-translate-portuguese",
+        "correct": true,
+        "failed": []
+      }
+    ]
+  },
+  {
+    "requestedLayers": "20",
+    "workload": "ask-selected-files",
+    "nativeLayers": 20,
+    "secondsPerCase": 24.45,
+    "correct": 10,
+    "cases": 10,
+    "rescoredOutcomes": [
+      {
+        "caseId": "ask-invoice-total",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-who-signed",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-deadline",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-warranty-length",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-two-documents",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-percentage",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-role-and-name",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-language-portuguese",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-absent-fact",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-absent-person",
+        "correct": true,
+        "failed": []
+      }
+    ]
+  },
+  {
+    "requestedLayers": "all",
+    "workload": "selected-text-tools",
+    "nativeLayers": 33,
+    "secondsPerCase": 16.22,
+    "correct": 9,
+    "cases": 10,
+    "rescoredOutcomes": [
+      {
+        "caseId": "text-summarize",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-summarize-keeps-the-name",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-explain",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-rewrite",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-extract-tasks",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-extract-single-task",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-translate-hebrew",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-translate-hebrew-names",
+        "correct": false,
+        "failed": [
+          "contains",
+          "hebrew"
+        ]
+      },
+      {
+        "caseId": "text-translate-hebrew-paragraph",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "text-translate-portuguese",
+        "correct": true,
+        "failed": []
+      }
+    ]
+  },
+  {
+    "requestedLayers": "all",
+    "workload": "ask-selected-files",
+    "nativeLayers": 33,
+    "secondsPerCase": 17.66,
+    "correct": 10,
+    "cases": 10,
+    "rescoredOutcomes": [
+      {
+        "caseId": "ask-invoice-total",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-who-signed",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-deadline",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-warranty-length",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-two-documents",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-percentage",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-role-and-name",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-language-portuguese",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-absent-fact",
+        "correct": true,
+        "failed": []
+      },
+      {
+        "caseId": "ask-absent-person",
+        "correct": true,
+        "failed": []
+      }
+    ]
+  }
+]

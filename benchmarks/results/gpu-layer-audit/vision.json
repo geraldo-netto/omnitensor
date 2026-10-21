@@ -1,0 +1,146 @@
+[
+  {
+    "requestedLayers": -1,
+    "load": {
+      "seconds": 1.9583867249984905,
+      "offloaded": 33,
+      "total": 33,
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "loadedSystemMemoryBytes": {
+        "mem_info_vram_used": 5982846976,
+        "mem_info_gtt_used": 68370432
+      }
+    },
+    "cases": [
+      {
+        "case": "upright",
+        "seconds": 3.3810553860002983,
+        "expected": "Vulkan 1234",
+        "correct": true,
+        "answer": {
+          "timestamp_ms": null,
+          "visible_text": "Vulkan 1234",
+          "description": "A white background with the text 'Vulkan 1234' in bold black font at the top left.",
+          "slide_number": null,
+          "page_number": null,
+          "ocr_lines": [],
+          "model_only_text": ""
+        },
+        "observedSystemMemoryBytes": {
+          "mem_info_vram_used": 7166009344,
+          "mem_info_gtt_used": 70729728
+        }
+      },
+      {
+        "case": "invoice",
+        "seconds": 5.247764637000728,
+        "expected": "Invoice EUR 4235 Due 2026-09-30",
+        "correct": true,
+        "answer": {
+          "timestamp_ms": null,
+          "visible_text": "Invoice EUR 4235\nDue 2026-09-30",
+          "description": "A white background with two lines of bold black text. The first line reads 'Invoice EUR 4235' and the second line reads 'Due 2026-09-30'. A thin horizontal black line is visible at the bottom edge.",
+          "slide_number": null,
+          "page_number": null,
+          "ocr_lines": [],
+          "model_only_text": ""
+        },
+        "observedSystemMemoryBytes": {
+          "mem_info_vram_used": 7176761344,
+          "mem_info_gtt_used": 70729728
+        }
+      },
+      {
+        "case": "rotated",
+        "seconds": 3.749498704999496,
+        "expected": "Meeting 14:00",
+        "correct": true,
+        "answer": {
+          "timestamp_ms": null,
+          "visible_text": "Meeting 14:00",
+          "description": "A vertical white banner with black borders on both sides. The text 'Meeting 14:00' is printed in bold, black font and oriented vertically along the left side of the image.",
+          "slide_number": null,
+          "page_number": null,
+          "ocr_lines": [],
+          "model_only_text": ""
+        },
+        "observedSystemMemoryBytes": {
+          "mem_info_vram_used": 7176761344,
+          "mem_info_gtt_used": 70729728
+        }
+      }
+    ]
+  },
+  {
+    "requestedLayers": 20,
+    "load": {
+      "seconds": 1.3016804029994091,
+      "offloaded": 20,
+      "total": 33,
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "loadedSystemMemoryBytes": {
+        "mem_info_vram_used": 4177776640,
+        "mem_info_gtt_used": 79216640
+      }
+    },
+    "cases": [
+      {
+        "case": "upright",
+        "seconds": 7.102403247001348,
+        "expected": "Vulkan 1234",
+        "correct": true,
+        "answer": {
+          "timestamp_ms": null,
+          "visible_text": "Vulkan 1234",
+          "description": "A white background with the text 'Vulkan 1234' in bold black font at the top left corner.",
+          "slide_number": null,
+          "page_number": null,
+          "ocr_lines": [],
+          "model_only_text": ""
+        },
+        "observedSystemMemoryBytes": {
+          "mem_info_vram_used": 5369470976,
+          "mem_info_gtt_used": 79216640
+        }
+      },
+      {
+        "case": "invoice",
+        "seconds": 10.513087934001305,
+        "expected": "Invoice EUR 4235 Due 2026-09-30",
+        "correct": true,
+        "answer": {
+          "timestamp_ms": null,
+          "visible_text": "Invoice EUR 4235\nDue 2026-09-30",
+          "description": "A white background with two lines of bold black text. The first line reads 'Invoice EUR 4235' and the second line reads 'Due 2026-09-30'. A thin horizontal black line is visible at the bottom edge.",
+          "slide_number": null,
+          "page_number": null,
+          "ocr_lines": [],
+          "model_only_text": ""
+        },
+        "observedSystemMemoryBytes": {
+          "mem_info_vram_used": 5369798656,
+          "mem_info_gtt_used": 79216640
+        }
+      },
+      {
+        "case": "rotated",
+        "seconds": 9.420032830001219,
+        "expected": "Meeting 14:00",
+        "correct": true,
+        "answer": {
+          "timestamp_ms": null,
+          "visible_text": "Meeting 14:00",
+          "description": "A vertical white banner with black borders on the left and right sides. The text 'Meeting 14:00' is printed in bold, black font along the bottom edge of the banner.",
+          "slide_number": null,
+          "page_number": null,
+          "ocr_lines": [],
+          "model_only_text": ""
+        },
+        "observedSystemMemoryBytes": {
+          "mem_info_vram_used": 5369798656,
+          "mem_info_gtt_used": 79216640
+        }
+      }
+    ]
+  }
+]

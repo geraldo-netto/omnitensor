@@ -1,0 +1,8 @@
+{
+  "environment": "installed OmniTensor runtime",
+  "bgeDimensions": 384,
+  "bgeIdenticalWithBothLayerSettings": true,
+  "whisperVulkanLoadProved": true,
+  "layerSettingAppliesToBgeOrWhisper": false,
+  "developmentWhisperCpuOnlyBuildCorrectlyRefused": true
+}

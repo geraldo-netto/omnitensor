@@ -1,0 +1,12 @@
+{
+  "scope": "system-wide AMD RX 6600 XT card1, PCI 0000:03:00.0",
+  "intervalSeconds": 0.05,
+  "startedEpoch": 1792574148.1348703,
+  "endedEpoch": 1792574482.9154558,
+  "samples": 6650,
+  "complete": true,
+  "observedPeakBytes": {
+    "mem_info_vram_used": 5802057728,
+    "mem_info_gtt_used": 95350784
+  }
+}

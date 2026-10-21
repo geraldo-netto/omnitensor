@@ -1,0 +1,146 @@
+{
+  "tools": {
+    "pytest": "9.1.1",
+    "coverage.py": "7.15.4",
+    "ruff": "0.16.3",
+    "mutmut": "3.7.0"
+  },
+  "tests": {
+    "omnitensorScoped": 328,
+    "vulkanRuntimeProvider": 166,
+    "mediaOcrProviderScoped": 43,
+    "bgeProvider": 12,
+    "vulkanocrFullIncludingNative": 270,
+    "xpuwlmFullWithGtk": 908
+  },
+  "mutation": {
+    "fragments": {
+      "killed": 18,
+      "totalScoped": 18
+    },
+    "_text_of": {
+      "killed": 11,
+      "totalScoped": 11
+    },
+    "isolation": "temporary local source copy using installed interpreter and project mutation operators"
+  },
+  "coverage": [
+    {
+      "source": "src/omnitensor/benchmark/harness.py",
+      "module": {
+        "covered_lines": 131,
+        "num_statements": 139,
+        "percent_covered": 94.24460431654676,
+        "percent_covered_display": "94",
+        "missing_lines": 8,
+        "excluded_lines": 0,
+        "percent_statements_covered": 94.24460431654676,
+        "percent_statements_covered_display": "94"
+      },
+      "functions": {
+        "fragments": {
+          "covered_lines": 6,
+          "num_statements": 6,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100"
+        }
+      }
+    },
+    {
+      "source": "src/omnitensor/benchmark/scoring.py",
+      "module": {
+        "covered_lines": 147,
+        "num_statements": 159,
+        "percent_covered": 92.45283018867924,
+        "percent_covered_display": "92",
+        "missing_lines": 12,
+        "excluded_lines": 0,
+        "percent_statements_covered": 92.45283018867924,
+        "percent_statements_covered_display": "92"
+      },
+      "functions": {
+        "_text_of": {
+          "covered_lines": 6,
+          "num_statements": 6,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100"
+        }
+      }
+    },
+    {
+      "source": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "module": {
+        "covered_lines": 80,
+        "num_statements": 81,
+        "percent_covered": 98.76543209876543,
+        "percent_covered_display": "99",
+        "missing_lines": 1,
+        "excluded_lines": 0,
+        "percent_statements_covered": 98.76543209876543,
+        "percent_statements_covered_display": "99"
+      },
+      "functions": {
+        "fixtures": {
+          "covered_lines": 9,
+          "num_statements": 10,
+          "percent_covered": 90.0,
+          "percent_covered_display": "90",
+          "missing_lines": 1,
+          "excluded_lines": 0,
+          "percent_statements_covered": 90.0,
+          "percent_statements_covered_display": "90"
+        },
+        "memory": {
+          "covered_lines": 1,
+          "num_statements": 1,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100"
+        },
+        "load": {
+          "covered_lines": 8,
+          "num_statements": 8,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100"
+        },
+        "measure": {
+          "covered_lines": 8,
+          "num_statements": 8,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100"
+        },
+        "main": {
+          "covered_lines": 28,
+          "num_statements": 28,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100"
+        }
+      }
+    }
+  ],
+  "sonar": "unavailable, retained as OMNI-0653",
+  "policy": "20-layer setting reverted; all-layer default restored; retain test and measurement corrections"
+}

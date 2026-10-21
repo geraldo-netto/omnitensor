@@ -1,0 +1,30 @@
+{
+  "receiptVersion": 1,
+  "pluginId": "selected-text-tools",
+  "models": {
+    "primary": {
+      "modelSha256": "7e918aeca06c52bcb528ea6b04b4ec957e75ee8c0a73138854c0dfcf371ea429",
+      "runtimeVersion": "llama-cpp-python-0.3.34",
+      "deviceName": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "load": {
+        "backend": "llama.cpp-vulkan",
+        "device": "Vulkan",
+        "totalModelLayers": 33,
+        "acceleratorLayers": 33,
+        "cpuFallback": false
+      }
+    },
+    "hebrewTranslation": {
+      "modelSha256": "dc53cc29a30444677a7760af31f807a61999477c526cdbe6552803259a94c735",
+      "runtimeVersion": "llama-cpp-python-0.3.34",
+      "deviceName": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "load": {
+        "backend": "llama.cpp-vulkan",
+        "device": "Vulkan",
+        "totalModelLayers": 33,
+        "acceleratorLayers": 33,
+        "cpuFallback": false
+      }
+    }
+  }
+}
