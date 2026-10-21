@@ -120,7 +120,7 @@ class _GenerationWorker:
 
 
 class LlamaCppVulkanWorker(_GenerationWorker):
-    """GGUF provider that requires every model layer on Vulkan."""
+    """GGUF provider that requires a declared Vulkan load without CPU fallback."""
 
     accelerator = "gpu"
     runtime_name = "llama.cpp-vulkan"

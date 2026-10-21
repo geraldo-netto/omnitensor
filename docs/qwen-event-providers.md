@@ -7,9 +7,11 @@ Apache-2.0 revision and the ggml-org Q4_K_M model and f16 multimodal projector
 by immutable revision, byte size, and SHA-256.
 
 The default lane for this large model is GPU through a llama.cpp build with
-Vulkan enabled. A load succeeds only when the native adapter reports that every
-model layer is on Vulkan and that CPU fallback is false. A partial offload is a
-load failure, not a slower supported mode.
+Vulkan enabled. A load succeeds only when the native adapter reports at least
+one model layer on Vulkan and CPU fallback is false. A partial offload is a
+supported placement: the report carries the real accelerator/total layer split.
+The [service layer setting](installation.md#gpu-layer-placement) controls how
+many layers llama.cpp is asked to place on the GPU.
 
 The optional NPU lane uses an operator-supplied OpenVINO GenAI adapter. It is
 disabled until explicitly configured and locally qualified. Detecting an NPU

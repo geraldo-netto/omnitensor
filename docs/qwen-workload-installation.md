@@ -136,7 +136,7 @@ ncnn export is not interchangeable with this graph.
 | `bubblewrap` | Read-only artifact and selected-input mounts, private namespaces, and the worker filesystem boundary |
 | A real Vulkan GPU, Vulkan loader, and vendor ICD | There is no CPU provider or CPU fallback; software Vulkan devices do not qualify |
 | Access to the selected `/dev/dri/renderD*` device | The sandbox mounts only the device granted to that worker |
-| The exact accepted `llama-cpp-python==0.3.34` Vulkan wheel | In-process Qwen execution inside the seccomp worker; startup verifies its native-library hashes, so an arbitrary rebuild or ordinary CPU wheel is not acceptable |
+| A Vulkan-enabled `llama-cpp-python==0.3.34` wheel matching the provider dependency | In-process Qwen execution inside the seccomp worker; startup reports its installed version and requires native Vulkan offload evidence. A CPU-only wheel cannot satisfy that gate |
 | All six provider wheels | The runtime, embedder, and four independently discoverable workload identities |
 | Both pinned Qwen generation GGUFs (the Qwen3.5-9B IQ4_XS default and Qwen3-8B Q4_K_M alternative) | Digest-locked generation artifacts declared by all four workload providers |
 | The pinned DictaLM2.0 7B Instruct Q4_K_M GGUF | Explicit Hebrew translation for selected-text tools only |
@@ -201,7 +201,8 @@ render-group access, then log out and back in if group membership changed.
 
 ## 2. Install the accepted Vulkan runtime and build provider wheels
 
-The provider receipt pins the exact accepted wheel and native libraries. Obtain
+The historical provider receipt records the measured wheel and native libraries.
+To reproduce that runtime, obtain
 the `llama_cpp_python-0.3.34-py3-none-linux_x86_64.whl` retained with the
 qualification run and verify it before installation:
 
@@ -212,12 +213,12 @@ printf '%s  %s\n' \
   "$OMNI_LLAMA_WHEEL" | sha256sum --check --strict
 ```
 
-Do not substitute a locally rebuilt wheel: compiler, linker, CMake, Vulkan SDK,
-and source-tree differences change the native bytes even with the same Python
-version and flags, and startup correctly refuses that mismatch. If the exact
-wheel is unavailable or incompatible with the target host, rebuild and rerun
-the complete native/workload qualification, then issue a new provider release
-and receipt. Never edit the embedded receipt to make different bytes load.
+A locally rebuilt wheel can have different native bytes even with the same
+Python version and flags. Startup does not compare those bytes with this
+historical receipt: `verify_native_runtime` reports the installed version,
+and the live model-load report enforces Vulkan execution. A different build
+needs its own runtime and workload validation before inheriting any performance
+or quality claims. Keep the historical receipt unchanged.
 
 Use a builder environment with the same Python major/minor version and machine
 architecture as the service for the six Python provider wheels. Replace
@@ -368,8 +369,10 @@ Do not copy a `renderD*` value from another computer: Linux node numbers are
 host-local and the service derives the selected node's major/minor and exact
 sysfs identity at runtime. Restart the service after changing the selection or
 after GPU hotplug so each external-worker sandbox is rebuilt. This provider
-starts only when llama.cpp proves complete Vulkan layer offload on the
-selected GPU — that is the live hardware gate. The qualification receipt
+starts only when llama.cpp proves a positive Vulkan layer offload on the
+selected GPU without a reported CPU fallback — that is the live hardware gate.
+The service defaults to 20 layers; see [GPU layer placement](installation.md#gpu-layer-placement)
+for overrides and the distinction from ncnn OCR and Whisper. The qualification receipt
 records the device the measurements were taken on; a different card is
 reported against that record rather than refused, and the receipt does not
 distinguish two same-name cards by serial number or PCI address.
@@ -441,9 +444,10 @@ For each of the four IDs, `describe-plugins` must report:
 - every permission with `granted: true`.
 
 Startup loads the selected model in the worker and accepts it only when
-llama.cpp reports all model layers offloaded to Vulkan. Ask selected files
+llama.cpp reports a positive number of model layers offloaded to Vulkan.
+Declared partial offload is accepted, with the actual split recorded. Ask selected files
 also preflights the exact BGE graph, tokenizer, and finite 384-value output.
-A CPU build, partial layer offload, missing tokenizer, changed model, absent
+A CPU-only load, missing tokenizer, changed model, absent
 grant, sandbox failure, or startup timeout leaves the worker
 failed/unavailable. Do not enable a failed workload by weakening these
 checks.
@@ -468,14 +472,12 @@ closed schemas, privacy/safety regression coverage, worker startup checks, and
 representative integration tests, but no declared model-quality acceptance
 metrics. Their manifest `acceptance` arrays are intentionally empty.
 
-Document translation ships before its GPU run. Its manifest declares the
-acceptance metrics it will be measured against, and until that run happens the
-receipt records both Qwen pairs as `unmeasured`: the workload starts, it
-translates, and every answer it returns says the pair was not measured. It is
-disabled by default for that reason. Do not read the shipped receipt as a
-quality claim for this workload, and do not edit it into one.
+Historical document-translation receipts record both Qwen pairs as
+`unmeasured`. That standalone provider was retired in favor of translation
+through `ask-selected-files`; its pending GPU acceptance is tracked by
+OMNI-0629. These receipts are not current quality claims or admission gates.
 
-Selected text has a separate frozen 16-case operational gate. The qualified
+Selected text has a separate frozen 16-case operational gate. The historical
 RX 6600 XT run uses Qwen for English/default, Italian, and every non-Hebrew
 route, and DictaLM only for explicit Hebrew translation. It passed operation
 and task term recall, target-script, injection, route, latency, cancellation,
@@ -532,11 +534,12 @@ worker on the named hardware.
 The runtime wheel contains the version 2 `qualification.json`. It records the
 `llama-cpp-python` version and native-library hashes, the Vulkan-reported
 device the measurements were taken on, and — per workload, per model — the
-task-contract digest and pass/fail result, with a default model for each
-workload. Startup still verifies the native llama.cpp bytes against it and
-refuses a mismatched runtime; the per-workload model coverage is *reported*
-rather than enforced, so a person may run any model the manifest declares and
-the client can show whether that pair was measured. The receipt does not
+historical result, with a default model for each workload. Startup reports the
+installed llama.cpp version; it does not compare native hashes with the
+receipt or require a measured workload/model pair. A person may run any model
+the manifest declares, subject to artifact integrity and the live Vulkan load
+gate. Answers carry load evidence rather than a measured/unmeasured quality
+label. The receipt does not
 replace the Ask full-corpus report, uniquely identify a same-name physical
 card, or create undeclared quality metrics for unmeasured pairs.
 
@@ -575,11 +578,13 @@ than a replacement under the existing identity. Such a release must:
    digest verification;
 3. update only the thin workload wheels selecting that model, leaving unrelated
    workloads on their accepted pin;
-4. prove complete layer offload, its context window, peak GPU/system memory,
+4. prove the actual Vulkan/total layer split with no reported CPU fallback,
+   its context window, peak GPU/system memory,
    quality on that workload's frozen corpus, cancellation, revocation, and
    recovery on every advertised GPU; and
-5. remain disabled on download, digest, memory, compatibility, partial-offload,
-   or acceptance failure. It must never continue on CPU.
+5. remain unavailable on download, digest, memory, compatibility, or model-load
+   failure. It must never silently continue as a CPU-only backend; declared
+   partial placement remains supported.
 
 An NPU is not enabled by installing the Vulkan provider. NPU support requires a
 separate provider and immutable native artifact, with its compiler/runtime

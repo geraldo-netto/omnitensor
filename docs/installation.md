@@ -145,14 +145,39 @@ override to restore automatic ordering. Core executors follow rediscovery and
 installed external workers are automatically rebuilt when the selected device
 map or detected device set changes.
 
-Selecting a node does not transfer model qualification to another device
-family or runtime stack. The current Qwen receipt pins the native runtime
-bytes and records the Vulkan-reported device name its measurements came from,
-not a unique card serial or PCI address. Startup still refuses mismatched
-native runtime bytes and a load that does not prove complete Vulkan offload;
-a different reported device is recorded and reported against the receipt
-rather than refused, and its measurements do not transfer until the workload
-gates are rerun on that identity.
+Selecting a node does not transfer historical measurements to another device
+family or runtime stack. The Qwen receipt records native runtime hashes and
+the Vulkan-reported device name from that run, not a unique card serial or
+PCI address. Startup reports the installed runtime version and requires a
+real Vulkan load with at least one accelerator layer and no reported CPU
+fallback. Declared partial offload is supported; the actual accelerator/total
+layer split is recorded. Historical native hashes are not an admission gate.
+
+### GPU layer placement
+
+The shipped systemd unit sets `OMNITENSOR_GPU_LAYERS=20`. Both text generation
+and Qwen vision pass that value to llama.cpp as `n_gpu_layers`; the sandbox
+preserves it across `--clearenv`. Models with fewer layers may offload fewer
+than 20. Remaining layers run on the CPU with weights in RAM; this is explicit
+partial placement, not a CPU-only backend. It can reduce GPU memory use and
+change speed, so compare the same model and inputs on the selected hardware.
+
+To change the service setting, use a user drop-in:
+
+```ini
+[Service]
+Environment=OMNITENSOR_GPU_LAYERS=20
+```
+
+Run `systemctl --user daemon-reload` and `systemctl --user restart
+omnitensor.service` afterwards. `-1` requests all layers. A process started
+outside systemd still defaults to `-1` when the variable is unset; exporting
+it in a terminal does not configure an already running user service.
+
+VulkanOCR and BGE use ncnn/Vulkan rather than llama.cpp and have no equivalent
+20-layer setting. Whisper's Vulkan backend is independent of this setting too.
+The desktop client and panel submit work to the service rather than loading
+these models themselves.
 
 The service refuses to start when its control socket
 (`$XDG_RUNTIME_DIR/omnitensor/control.sock`) is already being served, because
