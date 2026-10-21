@@ -371,8 +371,8 @@ sysfs identity at runtime. Restart the service after changing the selection or
 after GPU hotplug so each external-worker sandbox is rebuilt. This provider
 starts only when llama.cpp proves a positive Vulkan layer offload on the
 selected GPU without a reported CPU fallback — that is the live hardware gate.
-The service defaults to 20 layers; see [GPU layer placement](installation.md#gpu-layer-placement)
-for overrides and the distinction from ncnn OCR and Whisper. The qualification receipt
+The service defaults to all layers; see [GPU layer placement](installation.md#gpu-layer-placement)
+for explicit overrides and the distinction from ncnn OCR and Whisper. The qualification receipt
 records the device the measurements were taken on; a different card is
 reported against that record rather than refused, and the receipt does not
 distinguish two same-name cards by serial number or PCI address.

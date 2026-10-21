@@ -1065,12 +1065,17 @@ def test_runtime_native_load_requires_import_and_proven_full_offload(tmp_path, m
     assert callbacks["closed"] is True
 
 
-def test_runtime_native_load_accepts_a_declared_partial_offload(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("offloaded", "total"), [(3, 4), (20, 33)])
+def test_runtime_native_load_accepts_a_declared_partial_offload(
+    tmp_path, monkeypatch, offloaded, total
+):
     """3 of 4 layers on the GPU is a load, not a refusal (OMNI-0586).
 
     Refusing partial offload capped what the machine may run: a model larger
     than VRAM with its experts in RAM is real work. The report carries the
-    honest split, so nothing about the placement is silent."""
+    honest split, so nothing about the placement is silent. OMNI-0649 also
+    verifies the service's 20-layer request reaches the native constructor."""
+    monkeypatch.setenv(runtime.GPU_LAYERS_VARIABLE, str(offloaded))
     adapter = _runtime(tmp_path)
     adapter._model_path = tmp_path / "model.gguf"
     callbacks = {}
@@ -1084,13 +1089,17 @@ def test_runtime_native_load_accepts_a_declared_partial_offload(tmp_path, monkey
             callbacks["log"] = function
 
     class PartialLlama:
-        def __init__(self, **_kwargs):
+        def __init__(self, **kwargs):
+            callbacks["kwargs"] = kwargs
             callbacks["log"](
                 0,
                 b"using device Vulkan0 (AMD Radeon RX 6600 XT (RADV NAVI23)) (0000:03:00.0)\n",
                 None,
             )
-            callbacks["log"](0, b"offloaded 3/4 layers to GPU", None)
+            callbacks["log"](0, f"offloaded {offloaded}/{total} layers to GPU".encode(), None)
+
+        def close(self):
+            callbacks["closed"] = True
 
     monkeypatch.setitem(
         sys.modules,
@@ -1100,9 +1109,12 @@ def test_runtime_native_load_accepts_a_declared_partial_offload(tmp_path, monkey
 
     report = adapter._acquire_and_load()
 
-    assert (report.accelerator_layers, report.total_model_layers) == (3, 4)
+    assert callbacks["kwargs"]["n_gpu_layers"] == offloaded
+    assert (report.accelerator_layers, report.total_model_layers) == (offloaded, total)
     assert report.backend == "llama.cpp-vulkan" and not report.cpu_fallback
     adapter._release()
+    assert callbacks["closed"] is True
+    assert adapter._lease is None
 
 
 def _log_only_api(callbacks):

@@ -65,3 +65,9 @@ def test_unit_places_no_cgroup_or_resource_bound_on_the_service():
     service = _load_unit()["Service"]
     for bound in ("Delegate", "MemoryMax", "MemoryHigh", "CPUQuota", "TasksMax"):
         assert bound not in service, bound
+
+
+def test_unit_leaves_gpu_layer_placement_to_operator_overrides():
+    """OMNI-0649: a slower 20-layer experiment must not replace the default."""
+    service = _load_unit()["Service"]
+    assert "OMNITENSOR_GPU_LAYERS" not in service.get("Environment", "")

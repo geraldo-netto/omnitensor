@@ -456,9 +456,11 @@ def test_network_isolation_holds_against_real_bwrap(granted, expected):
     assert completed.stdout.strip() == expected
 
 
-def test_the_gpu_layer_budget_crosses_clearenv_when_set(monkeypatch, tmp_path):
+@pytest.mark.parametrize("gpu_layers", ["20", "24"])
+def test_the_gpu_layer_budget_crosses_clearenv_when_set(monkeypatch, tmp_path, gpu_layers):
     """OMNI-0589: --clearenv stripped OMNITENSOR_GPU_LAYERS, so the
-    partial-offload knob (OMNI-0586) worked only outside the sandbox."""
+    partial-offload knob (OMNI-0586) worked only outside the sandbox.
+    OMNI-0649 pins forwarding of the service's 20-layer setting too."""
     declared = frozenset({"accelerator:gpu"})
     sandbox = FilesystemSandbox.from_permissions(declared, declared)
 
@@ -466,8 +468,8 @@ def test_the_gpu_layer_budget_crosses_clearenv_when_set(monkeypatch, tmp_path):
     absent = sandbox.wrap(("/usr/bin/python3", "-V"))
     assert "OMNITENSOR_GPU_LAYERS" not in absent
 
-    monkeypatch.setenv("OMNITENSOR_GPU_LAYERS", "24")
+    monkeypatch.setenv("OMNITENSOR_GPU_LAYERS", gpu_layers)
     carried = sandbox.wrap(("/usr/bin/python3", "-V"))
     position = carried.index("OMNITENSOR_GPU_LAYERS")
     assert carried[position - 1] == "--setenv"
-    assert carried[position + 1] == "24"
+    assert carried[position + 1] == gpu_layers

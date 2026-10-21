@@ -429,7 +429,10 @@ def test_qwen_transcription_reports_exact_invalid_output(monkeypatch, tmp_path, 
     _assert_media_error(error, "visual-invalid", detail)
 
 
-def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path):
+@pytest.mark.parametrize("gpu_layers", [-1, 20])
+def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path, monkeypatch, gpu_layers):
+    """OMNI-0649: text and vision honor the same service placement setting."""
+    monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, str(gpu_layers))
     lease = _Lease()
     transcriber = provider.QwenVulkanVisualTranscriber(
         tmp_path / "vision.gguf",
@@ -458,7 +461,8 @@ def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path):
             self.closed = False
             callback = observed["log"][0]
             callback(1, b"using device Vulkan0 (Qualified GPU) ", None)
-            callback(1, b"(0000:00:00.0)\noffloaded 33/33 layers to GPU\n", None)
+            offloaded = 33 if gpu_layers == -1 else gpu_layers
+            callback(1, f"(0000:00:00.0)\noffloaded {offloaded}/33 layers to GPU\n".encode(), None)
 
         def close(self):
             self.closed = True
@@ -476,8 +480,7 @@ def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path):
         "chat_handler": transcriber._handler,
         "n_ctx": 8192,
         "n_batch": 1024,
-        # -1 is "all layers": the knob was unset in this scenario.
-        "n_gpu_layers": -1,
+        "n_gpu_layers": gpu_layers,
         "main_gpu": 0,
         "offload_kqv": True,
         "op_offload": True,

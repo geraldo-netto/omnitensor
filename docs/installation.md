@@ -155,14 +155,18 @@ layer split is recorded. Historical native hashes are not an admission gate.
 
 ### GPU layer placement
 
-The shipped systemd unit sets `OMNITENSOR_GPU_LAYERS=20`. Both text generation
-and Qwen vision pass that value to llama.cpp as `n_gpu_layers`; the sandbox
-preserves it across `--clearenv`. Models with fewer layers may offload fewer
-than 20. Remaining layers run on the CPU with weights in RAM; this is explicit
-partial placement, not a CPU-only backend. It can reduce GPU memory use and
-change speed, so compare the same model and inputs on the selected hardware.
+The shipped systemd unit leaves `OMNITENSOR_GPU_LAYERS` unset, so text and
+Qwen vision default to llama.cpp's `n_gpu_layers=-1` (all layers). An explicit
+override reaches both loaders and survives the sandbox's `--clearenv`.
+Remaining layers under a partial override run on the CPU with weights in RAM;
+this is declared partial placement, not a CPU-only backend.
 
-To change the service setting, use a user drop-in:
+The [local 20/all-layer comparison](../benchmarks/results/gpu-layer-audit/README.md)
+found equal measured text/transcription quality and slower requests at 20
+layers, with less VRAM use. The 20-layer experiment was therefore reverted;
+it is not the service default.
+
+For an explicitly chosen partial placement, a user drop-in can set:
 
 ```ini
 [Service]
