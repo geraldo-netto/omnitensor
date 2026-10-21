@@ -163,7 +163,10 @@ def test_event_workload_guide_covers_dependencies_privacy_and_legacy_transition(
 
     assert "[event extraction guide](docs/event-extraction.md)" in readme
     assert "[event extraction workload guide](event-extraction.md)" in generation
-    assert project["project"]["optional-dependencies"]["events"] == ["pymupdf>=1.24"]
+    assert project["project"]["optional-dependencies"]["events"] == [
+        "pymupdf>=1.24",
+        "icalendar>=7.2,<8",
+    ]
     assert project["project"]["scripts"]["omnitensor-import-events"] == (
         "omnitensor.event_cli:main"
     )
@@ -171,14 +174,14 @@ def test_event_workload_guide_covers_dependencies_privacy_and_legacy_transition(
         "never watches or scans",
         "pip install 'omnitensor[events]'",
         "needs Tesseract language data",
-        "There is no CPU lane",
+        "CPU-only inference remains refused",
         "1–32 absolute paths",
         "packaging template, not a bundled live profile",
         'workerState: "ready"',
         "per-request broker directory",
         "never writes, moves, renames, or deletes",
         "must be a new absolute path",
-        "`lostutils/import_events.py` compatibility",
+        "`omnitensor-import-events extract` replaces `lostutils/import_events.py`",
     ):
         assert boundary in prose
 
