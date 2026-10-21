@@ -107,7 +107,9 @@ def _text_of(document: dict) -> str:
     ]
     # Both the answer shape a model emits and the result shape a plugin maps it
     # to: a rule should work on whichever document it is handed.
-    for key in ("tasks", "events", "suggestions", "plan", "citations"):
+    # Citation identity, hashes, pages and spans are checked by citation rules;
+    # treating them as prose invents facts and can mask missing answer facts.
+    for key in ("tasks", "events", "suggestions", "plan"):
         value = document.get(key)
         if isinstance(value, list):
             parts.extend(_flatten(item) for item in value)

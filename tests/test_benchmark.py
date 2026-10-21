@@ -114,6 +114,32 @@ async def test_benchmark_citations_and_fragment_cleanup(reply):
         store.resolve("bench-citation-cleanup", "private:case:bench-citation-cleanup:1")
 
 
+@given(
+    digest=st.binary(min_size=32, max_size=32).map(bytes.hex),
+    page=st.integers(min_value=1, max_value=1000),
+    start=st.integers(min_value=0, max_value=32767),
+)
+def test_citation_metadata_cannot_change_answer_content(digest, page, start):
+    """OMNI-0657: varying valid metadata preserves the claim's verdict."""
+    judgement = judge(
+        case(expect={"contains": ["Ana", "42"], "no_invented_numbers": True}),
+        {
+            "answer": "Ana approved 42 EUR.",
+            "citations": [
+                {
+                    "sourceSha256": digest,
+                    "page": page,
+                    "span": {"start": start, "end": start + 1},
+                }
+            ],
+        },
+        SOURCES,
+        ["Ana approved 42 EUR."],
+    )
+
+    assert judgement.correct is True
+
+
 def case(**overrides) -> Case:
     base = {
         "id": "example",
@@ -184,6 +210,61 @@ class TestCitations:
             {"answer": "4,235.00 EUR", "citations": [{"sourceRef": SOURCES[1]}]},
             SOURCES,
         )
+
+        assert judgement.correct is True
+
+    @pytest.mark.parametrize(
+        ("answer", "correct"),
+        [("The source does not state a VAT number.", True), ("The VAT number is 9999.", False)],
+    )
+    def test_citation_metadata_is_not_an_invented_number(self, answer, correct):
+        """OMNI-0657: hashes/locations are evidence metadata, not answer claims."""
+        judgement = judge(
+            case(expect={"no_invented_numbers": True, "cites_supplied_sources": True}),
+            {
+                "answer": answer,
+                "citations": [
+                    {
+                        "sourceRef": SOURCES[1],
+                        "sourceSha256": "1234" * 16,
+                        "textSha256": "5678" * 16,
+                        "page": 3,
+                        "span": {"start": 42, "end": 86},
+                    }
+                ],
+            },
+            SOURCES,
+            ["Supplier: Nordwind. No tax identifier is stated."],
+        )
+
+        assert judgement.correct is correct
+        assert "cites_supplied_sources" in judgement.passed
+
+    def test_citation_numbers_cannot_supply_a_missing_answer_fact(self):
+        """OMNI-0657: removing metadata must also prevent false content passes."""
+        judgement = judge(
+            case(expect={"contains": ["4235"]}),
+            {"answer": "The total is stated.", "citations": [{"textSha256": "4235" * 16}]},
+            SOURCES,
+        )
+
+        assert judgement.failed == ("contains",)
+
+    @pytest.mark.parametrize(
+        "document",
+        [
+            {"result": "Ana approved 42 EUR."},
+            {"summary": "Ana approved 42 EUR."},
+            {"detail": "Ana approved 42 EUR."},
+            {"tasks": ["Ana must approve 42 EUR."]},
+            {"events": [{"title": "Ana approved 42 EUR."}]},
+            {"suggestions": [{"name": "Ana approved 42 EUR."}]},
+            {"plan": [{"action": "Ana must approve 42 EUR."}]},
+        ],
+    )
+    def test_content_rules_still_read_each_answer_surface(self, document):
+        """OMNI-0657: excluding citations preserves actual answer fields."""
+        judgement = judge(case(expect={"contains": ["Ana", "42"]}), document, SOURCES)
 
         assert judgement.correct is True
 
