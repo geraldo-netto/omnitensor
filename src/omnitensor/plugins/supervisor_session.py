@@ -29,6 +29,7 @@ from .supervisor_process import (
     WorkerProcess,
     WorkerSpec,
     drain_worker_diagnostics,
+    seal_worker_diagnostics,
 )
 
 
@@ -139,6 +140,9 @@ async def launch_authenticated(
             process.pid,
             charges_restart=not isinstance(error, TimeoutError),
         ) from error
+    # Ready: every request from here on may carry private content, and what a
+    # worker prints while serving one must not be kept (OMNI-0659).
+    seal_worker_diagnostics(process)
     return process, agreement
 
 

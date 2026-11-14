@@ -354,9 +354,9 @@ def claim_frame_channel() -> BinaryIO:
     from a plugin's import or its ``start`` would be interleaved into the
     length-prefixed frames and desynchronise the service's reader for the rest
     of the worker's life.  Duplicating the descriptor keeps an exclusive handle
-    on the real channel, and pointing file descriptor 1 at stderr keeps plugin
-    output visible in the journal — including output written from C — without
-    letting any of it reach the frames.
+    on the real channel, and pointing file descriptor 1 at stderr routes plugin
+    output — including output written from C — to the supervisor's private
+    stderr reader (OMNI-0659) without letting any of it reach the frames.
     """
     sys.stdout.flush()
     channel = os.fdopen(os.dup(sys.stdout.fileno()), "wb")

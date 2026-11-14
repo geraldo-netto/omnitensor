@@ -30,6 +30,9 @@ DEFAULT_CANCEL_TIMEOUT_SECONDS = 0.25
 # import or assertion that killed the worker; the head is boilerplate.
 WORKER_DIAGNOSTIC_TAIL_BYTES = 4096
 WORKER_DIAGNOSTIC_DRAIN_SECONDS = 0.5
+# How much is taken off the stderr pipe per read. A transfer size, not a bound:
+# every byte the worker writes is read, however much that is.
+WORKER_DIAGNOSTIC_READ_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,12 +56,68 @@ class WorkerSpec:
         )
 
 
+class WorkerDiagnosticTail:
+    """Consume a worker's stderr for as long as the worker holds it open.
+
+    A pipe that is read only when startup fails is a pipe that fills: a ready
+    worker that keeps writing -- native vision code prints per-image lines
+    that ``verbose=False`` never reaches -- blocks inside ``write(2)`` in the
+    middle of a request (OMNI-0659). So the pipe is read from launch to EOF.
+
+    What is read is private. It is never logged or forwarded. Until `seal` is
+    called only the most recent `limit` bytes are kept in memory, because the
+    one place they are shown is a startup failure, whose cause is at the end.
+    `seal` is called once the worker is ready, before any request can carry a
+    person's prompt or image into it; from then on output is read and dropped.
+    """
+
+    def __init__(
+        self,
+        stream: asyncio.StreamReader,
+        *,
+        limit: int = WORKER_DIAGNOSTIC_TAIL_BYTES,
+        read_bytes: int = WORKER_DIAGNOSTIC_READ_BYTES,
+    ) -> None:
+        if limit < 1 or read_bytes < 1:
+            raise ValueError("diagnostic tail and read sizes must be positive")
+        self._limit = limit
+        self._read_bytes = read_bytes
+        self._tail = b""
+        self._retaining = True
+        self._pump = asyncio.get_running_loop().create_task(self._consume(stream))
+
+    async def _consume(self, stream: asyncio.StreamReader) -> None:
+        with suppress(OSError, ValueError):
+            while chunk := await stream.read(self._read_bytes):
+                if self._retaining:
+                    self._tail = (self._tail + chunk)[-self._limit :]
+
+    def seal(self) -> None:
+        """Stop retaining: what follows readiness may quote a request."""
+        self._retaining = False
+        self._tail = b""
+
+    async def collect(self, timeout: float = WORKER_DIAGNOSTIC_DRAIN_SECONDS) -> str:
+        """Return the retained tail once the pipe closes or `timeout` passes.
+
+        Waiting never cancels the reader, so a caller that gives up early or is
+        itself cancelled leaves the pipe still being emptied.
+        """
+        await asyncio.wait({self._pump}, timeout=timeout)
+        return self._tail.decode("utf-8", "replace").strip()
+
+    async def finished(self) -> None:
+        """Wait for the reader to reach EOF; a reaped worker's pipe is closed."""
+        await asyncio.wait({self._pump})
+
+
 class WorkerProcess(Protocol):
     reader: asyncio.StreamReader
     writer: asyncio.StreamWriter
-    # Whatever the worker wrote on stderr. A worker that dies on import or on
-    # a startup assertion explains itself here and nowhere else.
-    diagnostics: asyncio.StreamReader | None
+    # Whatever the worker wrote on stderr, consumed from launch to exit. A
+    # worker that dies on import or on a startup assertion explains itself
+    # here and nowhere else.
+    diagnostics: WorkerDiagnosticTail | None
     pid: int
     usage_probe: Callable[[], WorkerResourceUsage]
 
@@ -87,7 +146,9 @@ class _SubprocessWorker:
         self._process = process
         self.reader = process.stdout
         self.writer = process.stdin
-        self.diagnostics = process.stderr
+        self.diagnostics = (
+            WorkerDiagnosticTail(process.stderr) if process.stderr is not None else None
+        )
         self.pid = process.pid
         self.usage_probe = usage_probe
 
@@ -96,7 +157,13 @@ class _SubprocessWorker:
         return self._process.returncode
 
     async def wait(self) -> int:
-        return await self._process.wait()
+        returncode = await self._process.wait()
+        # asyncio reports the exit only once every pipe is closed, so the
+        # stderr reader is at EOF here; joining it means a reaped worker
+        # leaves no task behind.
+        if self.diagnostics is not None:
+            await self.diagnostics.finished()
+        return returncode
 
     def terminate(self) -> None:
         self._process.terminate()
@@ -144,31 +211,24 @@ class AsyncioSubprocessLauncher:
 async def drain_worker_diagnostics(
     process: WorkerProcess,
     *,
-    limit: int = WORKER_DIAGNOSTIC_TAIL_BYTES,
     timeout: float = WORKER_DIAGNOSTIC_DRAIN_SECONDS,
 ) -> str:
     """Return the tail of what a worker wrote on stderr; never raise, never hang.
 
-    Bounded twice over: at most `limit` bytes are retained however much the
-    worker wrote, and the read is abandoned after `timeout` seconds so a child
-    that will not close its pipe cannot hold up the failure report.
+    The wait is abandoned after `timeout` seconds so a child that will not
+    close its pipe cannot hold up the failure report.
     """
-    stream = getattr(process, "diagnostics", None)
-    if stream is None:
+    tail = getattr(process, "diagnostics", None)
+    if tail is None:
         return ""
-    tail = b""
+    return await tail.collect(timeout)
 
-    async def pump() -> None:
-        nonlocal tail
-        while True:
-            chunk = await stream.read(limit)
-            if not chunk:
-                return
-            tail = (tail + chunk)[-limit:]
 
-    with suppress(TimeoutError, OSError, ValueError):
-        await asyncio.wait_for(pump(), timeout=timeout)
-    return tail.decode("utf-8", "replace").strip()
+def seal_worker_diagnostics(process: WorkerProcess) -> None:
+    """Mark a worker ready: its stderr is from now on read and discarded."""
+    tail = getattr(process, "diagnostics", None)
+    if tail is not None:
+        tail.seal()
 
 
 def validate_specs(
@@ -261,12 +321,14 @@ __all__ = [
     "MAX_SUPERVISED_WORKERS",
     "MAX_WORKER_ARGUMENT_CHARS",
     "MAX_WORKER_ARGUMENTS",
+    "WorkerDiagnosticTail",
     "WorkerLauncher",
     "WorkerProcess",
     "WorkerSpec",
     "cancel_monitor",
     "close_writer",
     "force_stop",
+    "seal_worker_diagnostics",
     "terminate_after_timeout",
     "validate_specs",
     "validate_timeout",

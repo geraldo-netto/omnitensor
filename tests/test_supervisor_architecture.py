@@ -511,7 +511,7 @@ def test_a_dead_worker_carries_its_stderr_into_the_failure_detail():
             pid = 41
             reader = object()
             writer = object()
-            diagnostics = stderr
+            diagnostics = process.WorkerDiagnosticTail(stderr)
             returncode = None
 
         class Launcher:
@@ -549,17 +549,27 @@ def test_draining_worker_stderr_is_bounded_in_bytes_and_in_time():
         loud = asyncio.StreamReader()
         loud.feed_data(b"a" * 40 + b"b" * 40)
         loud.feed_eof()
-        tail = await process.drain_worker_diagnostics(SimpleNamespace(diagnostics=loud), limit=16)
+        tail = await process.drain_worker_diagnostics(
+            SimpleNamespace(diagnostics=process.WorkerDiagnosticTail(loud, limit=16, read_bytes=7))
+        )
         assert tail == "b" * 16
 
         never_closes = asyncio.StreamReader()
         never_closes.feed_data(b"partial")
+        reader = process.WorkerDiagnosticTail(never_closes)
         assert (
             await process.drain_worker_diagnostics(
-                SimpleNamespace(diagnostics=never_closes), timeout=0.01
+                SimpleNamespace(diagnostics=reader), timeout=0.01
             )
             == "partial"
         )
+        never_closes.feed_eof()
+        await reader.finished()
+
+        with pytest.raises(ValueError):
+            process.WorkerDiagnosticTail(asyncio.StreamReader(), limit=0)
+        with pytest.raises(ValueError):
+            process.WorkerDiagnosticTail(asyncio.StreamReader(), read_bytes=0)
 
         assert await process.drain_worker_diagnostics(SimpleNamespace()) == ""
 
