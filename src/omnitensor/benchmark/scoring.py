@@ -23,6 +23,7 @@ HEBREW = re.compile(r"[֐-׿]")
 # (`omnitensor_vulkan_runtime.hebrew._DISALLOWED_SCRIPT`): a benchmark that
 # accepts what production refuses is measuring a workload nobody ships.
 FOREIGN_SCRIPT = re.compile(r"[\u0400-\u052f\u0600-\u06ff]")
+_ADDRESS_PARTS = ("full", "street", "postalCode", "city", "region", "country")
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,17 +110,76 @@ def _text_of(document: dict) -> str:
     # to: a rule should work on whichever document it is handed.
     # Citation identity, hashes, pages and spans are checked by citation rules;
     # treating them as prose invents facts and can mask missing answer facts.
-    for key in ("tasks", "events", "suggestions", "plan"):
+    for key, fields in STATED_FIELDS.items():
         value = document.get(key)
         if isinstance(value, list):
-            parts.extend(_flatten(item) for item in value)
+            for item in value:
+                for path in fields:
+                    parts.extend(_stated(item, path))
     return " ".join(str(part) for part in parts if part)
 
 
-def _flatten(item: object) -> str:
-    if isinstance(item, dict):
-        return " ".join(str(value) for value in item.values())
-    return str(item)
+# What each nested collection *says*, as paths into one of its items; `*`
+# walks a list and the empty path is an item that is itself text (OMNI-0658).
+# Everything else is not a claim and no text rule reads it: identities
+# (candidateId, fileId, fileName, duplicateGroup), provenance markers
+# (`source`, `readAs`), confirmation state, the `needs` bookkeeping, a
+# timezone deduced from a place rather than stated, and evidence metadata,
+# which the citation rules check. Dates and times are claims: an invented one
+# is an invented number.
+_EVENT_FIELDS: tuple[tuple[str, ...], ...] = (
+    ("label", "text"),
+    ("what", "text"),
+    ("status",),
+    ("when", "date"),
+    ("when", "time"),
+    ("when", "end", "date"),
+    ("when", "end", "time"),
+    ("repeats", "text"),
+    ("where", "venue"),
+    *(("where", "address", part) for part in _ADDRESS_PARTS),
+    ("where", "url"),
+    ("where", "joining"),
+    ("people", "organiser", "name"),
+    ("people", "organiser", "email"),
+    ("people", "participants", "*", "name"),
+    ("people", "participants", "*", "email"),
+    ("registration", "deadline"),
+    ("registration", "url"),
+    ("registration", "cost", "amount"),
+    ("registration", "cost", "currency"),
+    ("contact", "email"),
+    ("contact", "phone"),
+    ("reference",),
+)
+# The organizer answer's suggestions and the result's plan items say the same
+# four things; the result's fileName is the selected file's own name, copied in
+# by the service, and is identity rather than anything the model proposed.
+_ORGANIZER_FIELDS: tuple[tuple[str, ...], ...] = (
+    ("tags", "*"),
+    ("proposedName",),
+    ("proposedFolder",),
+    ("reason",),
+)
+STATED_FIELDS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "tasks": ((),),
+    "events": _EVENT_FIELDS,
+    "suggestions": _ORGANIZER_FIELDS,
+    "plan": _ORGANIZER_FIELDS,
+}
+
+
+def _stated(value: object, path: Sequence[str]) -> list[str]:
+    """The text at `path` inside `value`; a missing or malformed step says nothing."""
+    if not path:
+        return [value] if isinstance(value, str) else []
+    step, rest = path[0], path[1:]
+    if step == "*":
+        items = value if isinstance(value, list) else []
+        return [text for item in items for text in _stated(item, rest)]
+    if not isinstance(value, dict):
+        return []
+    return _stated(value.get(step), rest)
 
 
 def _contains_all(document: dict, wanted: object, _sources) -> bool:
@@ -340,4 +400,4 @@ class Tally:
         return dict(sorted(counted.items(), key=lambda item: (-item[1], item[0])))
 
 
-__all__ = ["HEBREW", "Given", "Judgement", "RULES", "Tally", "judge"]
+__all__ = ["HEBREW", "STATED_FIELDS", "Given", "Judgement", "RULES", "Tally", "judge"]

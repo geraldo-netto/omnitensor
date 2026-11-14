@@ -91,7 +91,9 @@ The text exports preserve the original answers, timings, and pre-OMNI-0657
 scores. `text-rescored.json` applies the corrected pure oracle to those same
 saved answers and original cases. No generation or timing was replaced during
 rescoring. The correction occurs after generation and cannot affect its inputs.
-Nested event/organizer metadata remains a separately tracked review, OMNI-0658.
+OMNI-0658 later limited nested event/organizer scoring to the fields that state
+something; neither workload here returns events or suggestions, so these scores
+are unchanged by it.
 
 Run these commands from the OmniTensor checkout, sequentially on an otherwise
 quiet selected GPU, with the existing local artifacts and provider imports:

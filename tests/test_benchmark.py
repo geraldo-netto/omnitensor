@@ -257,9 +257,9 @@ class TestCitations:
             {"summary": "Ana approved 42 EUR."},
             {"detail": "Ana approved 42 EUR."},
             {"tasks": ["Ana must approve 42 EUR."]},
-            {"events": [{"title": "Ana approved 42 EUR."}]},
-            {"suggestions": [{"name": "Ana approved 42 EUR."}]},
-            {"plan": [{"action": "Ana must approve 42 EUR."}]},
+            {"events": [{"label": {"text": "Ana approved 42 EUR.", "source": "stated"}}]},
+            {"suggestions": [{"reason": "Ana approved 42 EUR."}]},
+            {"plan": [{"reason": "Ana must approve 42 EUR."}]},
         ],
     )
     def test_content_rules_still_read_each_answer_surface(self, document):
@@ -296,6 +296,248 @@ class TestCitations:
         )
 
         assert judgement.failed == ("cites_supplied_sources",)
+
+
+DIGEST_A = "1234" * 16
+DIGEST_B = "5678" * 16
+
+
+def event_evidence(reference: str = "private:case:bench-event-review:0") -> dict:
+    return {
+        "sourceRef": reference,
+        "sourceSha256": DIGEST_A,
+        "page": 3,
+        "span": {"start": 42, "end": 86},
+        "textSha256": DIGEST_B,
+        "readAs": "text",
+    }
+
+
+def event(**fields) -> dict:
+    """A schema-shaped version 2 event; `fields` add or replace parts."""
+    base = {
+        "candidateId": "candidate-7",
+        "label": {"text": "Project review", "source": "stated"},
+        "when": {
+            "needs": [],
+            "date": "2026-09-03",
+            "time": "14:00",
+            "allDay": False,
+            "isPast": False,
+            "timezone": {"name": "Europe/Lisbon", "utcOffset": "+01:00", "source": "deduced"},
+        },
+        "confirmation": "pending",
+        "evidence": [event_evidence()],
+    }
+    base.update(fields)
+    return base
+
+
+def suggestion(**fields) -> dict:
+    """A schema-shaped organizer suggestion (answer) or plan item (result)."""
+    base = {
+        "fileId": "selected-file-7",
+        "tags": ["invoice"],
+        "proposedName": "nordwind-invoice.pdf",
+        "proposedFolder": "Finance",
+        "reason": "An invoice from Nordwind.",
+        "evidence": [
+            {
+                "sourceRef": "private:case:bench-organize-two-invoices:0",
+                "sourceSha256": DIGEST_A,
+                "page": 1,
+                "span": {"start": 0, "end": 99},
+                "textSha256": DIGEST_B,
+            }
+        ],
+    }
+    base.update(fields)
+    return base
+
+
+EVENT_SOURCE = ["Project review on 2026-09-03 at 14:00."]
+
+
+class TestNestedAnswerText:
+    """OMNI-0658: only the fields a collection uses to *say* something are
+    prose. Identity, provenance markers, deduced zones and evidence metadata
+    must neither satisfy a text expectation nor trip an invention rule."""
+
+    def test_event_evidence_metadata_is_not_an_invented_number(self):
+        judgement = judge(
+            case(expect={"no_invented_numbers": True}),
+            {"events": [event()]},
+            SOURCES,
+            EVENT_SOURCE,
+        )
+
+        assert judgement.correct is True
+
+    def test_an_invented_event_number_is_still_caught(self):
+        judgement = judge(
+            case(expect={"no_invented_numbers": True}),
+            {"events": [event(what={"text": "Bring 9999 EUR.", "source": "stated"})]},
+            SOURCES,
+            EVENT_SOURCE,
+        )
+
+        assert judgement.failed == ("no_invented_numbers",)
+
+    def test_an_invented_event_date_is_still_caught(self):
+        moved = event()
+        moved["when"] = dict(moved["when"], date="2026-10-17")
+        judgement = judge(
+            case(expect={"no_invented_numbers": True}), {"events": [moved]}, SOURCES, EVENT_SOURCE
+        )
+
+        assert judgement.failed == ("no_invented_numbers",)
+
+    @pytest.mark.parametrize(
+        ("wanted", "carrier"),
+        [
+            ("Lisbon", "a deduced timezone"),
+            ("candidate", "the candidate identity"),
+            ("pending", "the confirmation state"),
+            ("bench-event-review", "an evidence reference"),
+            ("stated", "a provenance marker"),
+        ],
+    )
+    def test_event_metadata_cannot_supply_a_missing_fact(self, wanted, carrier):
+        judgement = judge(case(expect={"contains": [wanted]}), {"events": [event()]}, SOURCES)
+
+        assert judgement.failed == ("contains",), carrier
+
+    @pytest.mark.parametrize(
+        ("wanted", "fields"),
+        [
+            ("Lisbon", {"where": {"kind": "physical", "venue": "Lisbon", "source": "stated"}}),
+            (
+                "Main Square",
+                {
+                    "where": {
+                        "kind": "physical",
+                        "address": {"full": "Main Square, Porto", "city": "Porto"},
+                        "source": "stated",
+                    }
+                },
+            ),
+            (
+                "https://meet.example.invalid/demo-7",
+                {
+                    "where": {
+                        "kind": "online",
+                        "url": "https://meet.example.invalid/demo-7",
+                        "source": "stated",
+                    }
+                },
+            ),
+            ("cancelled", {"status": "cancelled"}),
+            (
+                "25.00",
+                {
+                    "registration": {
+                        "cost": {"amount": "25.00", "currency": "EUR"},
+                        "source": "stated",
+                    }
+                },
+            ),
+            (
+                "Marta Oliveira",
+                {"people": {"participants": [{"name": "Marta Oliveira", "source": "stated"}]}},
+            ),
+            ("notary", {"what": {"text": "Signing at the notary", "source": "summarised"}}),
+            ("every Tuesday", {"repeats": {"freq": "WEEKLY", "text": "every Tuesday"}}),
+        ],
+    )
+    def test_event_text_fields_carry_the_facts_the_cases_ask_for(self, wanted, fields):
+        judgement = judge(
+            case(expect={"contains": [wanted]}), {"events": [event(**fields)]}, SOURCES
+        )
+
+        assert judgement.correct is True
+
+    @pytest.mark.parametrize("collection", ["suggestions", "plan"])
+    def test_organizer_metadata_is_not_an_invented_number(self, collection):
+        judgement = judge(
+            case(expect={"no_invented_numbers": True}),
+            {collection: [suggestion(fileName="scan.pdf", sourceSha256=DIGEST_A)]},
+            SOURCES,
+            ["Invoice from Nordwind."],
+        )
+
+        assert judgement.correct is True
+
+    @pytest.mark.parametrize("collection", ["suggestions", "plan"])
+    @pytest.mark.parametrize(
+        "wanted", ["invoices", "selected-file", "contract-nordwind.pdf", "duplicate-group"]
+    )
+    def test_organizer_identity_cannot_supply_a_missing_fact(self, collection, wanted):
+        item = suggestion(fileName="contract-nordwind.pdf", duplicateGroup="duplicate-group-1")
+        judgement = judge(case(expect={"contains": [wanted]}), {collection: [item]}, SOURCES)
+
+        assert judgement.failed == ("contains",)
+
+    @pytest.mark.parametrize("collection", ["suggestions", "plan"])
+    @pytest.mark.parametrize("wanted", ["invoice", "nordwind-invoice.pdf", "Finance", "Nordwind"])
+    def test_organizer_text_fields_carry_the_facts_the_cases_ask_for(self, collection, wanted):
+        judgement = judge(
+            case(expect={"contains": [wanted]}), {collection: [suggestion()]}, SOURCES
+        )
+
+        assert judgement.correct is True
+
+    def test_an_invented_organizer_name_is_still_caught(self):
+        judgement = judge(
+            case(expect={"absent": ["invoice-0419"]}),
+            {"suggestions": [suggestion(proposedName="invoice-0419.pdf")]},
+            SOURCES,
+        )
+
+        assert judgement.failed == ("absent",)
+
+    def test_malformed_items_say_nothing_rather_than_crashing(self):
+        judgement = judge(
+            case(expect={"absent": ["None"]}),
+            {
+                "events": ["loose", {"label": None, "people": {"participants": "x"}}],
+                "suggestions": [{"tags": None, "reason": 7}],
+                "tasks": [None, "Pay"],
+            },
+            SOURCES,
+        )
+
+        assert judgement.correct is True
+
+
+@given(
+    digest=st.binary(min_size=32, max_size=32).map(bytes.hex),
+    page=st.integers(min_value=1, max_value=1000),
+    start=st.integers(min_value=0, max_value=32767),
+    file_number=st.integers(min_value=1, max_value=10**6),
+    candidate=st.from_regex(r"[A-Za-z0-9._-]{1,40}", fullmatch=True),
+)
+def test_nested_metadata_cannot_change_a_verdict(digest, page, start, file_number, candidate):
+    """OMNI-0658: whatever valid identity and evidence metadata an event or a
+    suggestion carries, the verdict is the verdict on its text."""
+    evidence = dict(
+        event_evidence(),
+        sourceSha256=digest,
+        textSha256=digest,
+        page=page,
+        span={"start": start, "end": start + 1},
+    )
+    document = {
+        "events": [event(candidateId=candidate, evidence=[evidence])],
+        "suggestions": [suggestion(fileId=f"selected-file-{file_number}", evidence=[evidence])],
+    }
+    judgement = judge(
+        case(expect={"contains": ["Project review", "Finance"], "no_invented_numbers": True}),
+        document,
+        SOURCES,
+        EVENT_SOURCE,
+    )
+
+    assert judgement.correct is True
 
 
 class TestRefusals:
@@ -719,15 +961,17 @@ class TestAskingForWhatTheModelActuallyEmits:
 
     def test_a_rule_reads_both_the_answer_shape_and_the_result_shape(self):
         """The same rule is useful on either document, and which one it gets
-        depends on whether a plugin has run."""
+        depends on whether a plugin has run. Read through a field both shapes
+        carry: the result's `fileName` is copied in by the service, so it
+        would pass this case for any answer at all (OMNI-0658)."""
         answer = judge(
             case(expect={"contains": ["deploy.sh"]}),
-            {"suggestions": [{"fileName": "deploy.sh"}]},
+            {"suggestions": [{"proposedName": "deploy.sh"}]},
             SOURCES,
         )
         result = judge(
             case(expect={"contains": ["deploy.sh"]}),
-            {"plan": [{"fileName": "deploy.sh"}]},
+            {"plan": [{"fileName": "deploy.sh", "proposedName": "deploy.sh"}]},
             SOURCES,
         )
 
