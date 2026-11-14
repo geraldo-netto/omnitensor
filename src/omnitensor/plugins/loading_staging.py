@@ -56,9 +56,7 @@ def stage_selected_sources(
     job_id: str,
     payload: Mapping[str, object],
     *,
-    copier: Callable[
-        [str, Path, int, dict[tuple[int, int], Path], CopyObserver | None], Path
-    ]
+    copier: Callable[[str, Path, int, dict[tuple[int, int], Path], CopyObserver | None], Path]
     | None = None,
     observer: StagingObserver | None = None,
     maximum_sources: int | None = MAX_SELECTED_SOURCES,
@@ -210,9 +208,7 @@ class _BoundedReader:
         return chunk
 
 
-def _copy_bounded(
-    reader, writer, expected_size: int, progress: CopyObserver | None = None
-) -> int:
+def _copy_bounded(reader, writer, expected_size: int, progress: CopyObserver | None = None) -> int:
     _observe(progress, "copy", 0, expected_size)
     bounded = _BoundedReader(reader, expected_size + 1, expected_size, progress)
     shutil.copyfileobj(bounded, writer, length=1024 * 1024)
@@ -251,9 +247,7 @@ def _source_observer(
         return None
 
     def publish(phase: str, completed_bytes: int, total_bytes: int) -> None:
-        observer(
-            StagingProgress(file_index, file_count, phase, completed_bytes, total_bytes)
-        )
+        observer(StagingProgress(file_index, file_count, phase, completed_bytes, total_bytes))
 
     return publish
 

@@ -23,7 +23,9 @@ work = Path(tempfile.mkdtemp(prefix="event-import-mutmut-"))
 config = tomllib.loads((root / "quality/event-import-mutmut.toml").read_text())
 for name in ("src", "schemas", "generation-models", "plugin-manifests", "tests/fixtures"):
     shutil.copytree(root / name, work / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-for name in config["tool"]["mutmut"]["pytest_add_cli_args_test_selection"] + ["tests/test_socket_transport.py"]:
+for name in config["tool"]["mutmut"]["pytest_add_cli_args_test_selection"] + [
+    "tests/test_socket_transport.py"
+]:
     shutil.copy2(root / name, work / name)
 shutil.copy2(root / "quality/event-import-mutmut.toml", work / "pyproject.toml")
 selectors = json.loads((root / "quality/event-import-mutations.json").read_text())["callables"]
@@ -31,6 +33,7 @@ engine = [str(root / ".venv/bin/python"), "-m", "omnitensor.mutation_engine"]
 subprocess.run(engine + ["run", *[name + "__mutmut_*" for name in selectors]], cwd=work, check=True)
 report = subprocess.check_output(engine + ["results", "--all", "true"], cwd=work, text=True)
 from omnitensor.mutation_quality import mutation_failures
+
 assert not mutation_failures(report, tuple(selectors), 80)
 print(work)
 ```

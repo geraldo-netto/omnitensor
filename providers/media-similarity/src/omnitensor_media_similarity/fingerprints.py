@@ -206,9 +206,7 @@ def spectral_hash(samples: np.ndarray) -> int:
     return result
 
 
-def file_digest(
-    source: Path, cancellation, observer: FingerprintObserver | None = None
-) -> str:
+def file_digest(source: Path, cancellation, observer: FingerprintObserver | None = None) -> str:
     digest = hashlib.sha256()
     try:
         total = source.stat().st_size

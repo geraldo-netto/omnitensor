@@ -325,8 +325,7 @@ def test_video_decode_rotates_clockwise_buckets_frames_and_counts_checks(monkeyp
     assert checks == ["checked", "checked", "checked"]
     assert all(np.array_equal(item, np.rot90(pixels, -1)) for item in seen)
     assert progress == [
-        FingerprintProgress("video", completed, None, "frames")
-        for completed in range(4)
+        FingerprintProgress("video", completed, None, "frames") for completed in range(4)
     ]
 
 
@@ -791,11 +790,7 @@ def test_provider_resumes_completed_files_then_clears_checkpoints_after_success(
 
     first = MediaSimilarityPlugin(checkpoints=store, clock_ms=lambda: 10)
     asyncio.run(
-        first.start(
-            PluginContext(
-                "media-similarity", 1, {}, frozenset({"files:read-selected"})
-            )
-        )
+        first.start(PluginContext("media-similarity", 1, {}, frozenset({"files:read-selected"})))
     )
     interrupted = asyncio.run(first.execute(request, cancellation(), Progress()))
 
@@ -806,11 +801,7 @@ def test_provider_resumes_completed_files_then_clears_checkpoints_after_success(
     resumed_progress = Progress()
     second = MediaSimilarityPlugin(checkpoints=store, clock_ms=lambda: 20)
     asyncio.run(
-        second.start(
-            PluginContext(
-                "media-similarity", 1, {}, frozenset({"files:read-selected"})
-            )
-        )
+        second.start(PluginContext("media-similarity", 1, {}, frozenset({"files:read-selected"})))
     )
 
     result = asyncio.run(second.execute(request, cancellation(), resumed_progress))
@@ -838,18 +829,12 @@ def test_provider_checkpoint_is_invalidated_when_source_content_changes(tmp_path
     monkeypatch.setattr(provider_module, "fingerprint_file", extract)
     plugin = MediaSimilarityPlugin(checkpoints=store, clock_ms=lambda: 10)
     asyncio.run(
-        plugin.start(
-            PluginContext(
-                "media-similarity", 1, {}, frozenset({"files:read-selected"})
-            )
-        )
+        plugin.start(PluginContext("media-similarity", 1, {}, frozenset({"files:read-selected"})))
     )
 
     result = asyncio.run(
         plugin.execute(
-            request(
-                {"sources": [str(source)], "relativePaths": ["video.mp4"]}
-            ),
+            request({"sources": [str(source)], "relativePaths": ["video.mp4"]}),
             cancellation(),
             Progress(),
         )

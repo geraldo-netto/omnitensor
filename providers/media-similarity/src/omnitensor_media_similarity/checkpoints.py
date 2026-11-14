@@ -22,9 +22,9 @@ _QUALITY_FIELDS = frozenset(asdict(MediaQuality()))
 
 def selection_key(relative_paths: Sequence[str]) -> str:
     """Stable private identity for one ordered selection, never its absolute paths."""
-    encoded = json.dumps(
-        list(relative_paths), ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")
+    encoded = json.dumps(list(relative_paths), ensure_ascii=False, separators=(",", ":")).encode(
+        "utf-8"
+    )
     return hashlib.sha256(encoded).hexdigest()
 
 
@@ -37,9 +37,7 @@ class FingerprintCheckpointStore:
             raise ValueError("checkpoint state path must be an absolute directory")
         self.path = root / CHECKPOINT_FILENAME
 
-    def load(
-        self, selection: str, relative_path: str, digest: str
-    ) -> MediaFingerprint | None:
+    def load(self, selection: str, relative_path: str, digest: str) -> MediaFingerprint | None:
         if not self.path.is_file():
             return None
         try:
@@ -72,9 +70,7 @@ class FingerprintCheckpointStore:
             return
         try:
             with self._connect() as database:
-                database.execute(
-                    "DELETE FROM fingerprints WHERE selection_key = ?", (selection,)
-                )
+                database.execute("DELETE FROM fingerprints WHERE selection_key = ?", (selection,))
         except (OSError, sqlite3.Error):
             return
 
