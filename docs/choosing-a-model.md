@@ -6,9 +6,9 @@ The default is what you get if you never say; it is not a limit.
 
 ## The default, and why
 
-**`qwen3-5-9b-iq4-xs`** since 2026-08-17. Measured on this machine's RX 6600 XT
-against forty labelled cases, ten per workload, alongside the models that were
-default before it:
+**`qwen3-5-9b-iq4-xs`** since 2026-08-17. The choice was made from this
+2026-08-17 comparison on this machine's RX 6600 XT, forty labelled cases, ten
+per workload, alongside the models that were default before it:
 
 | workload | Qwen3.5-9B IQ4_XS | Qwen3-8B Q4_K_M | Qwen3-4B Q4_K_M |
 | --- | --- | --- | --- |
@@ -17,20 +17,36 @@ default before it:
 | file-organizer | 8/10 · 39.5s | 8/10 · 168.6s | **10/10** · 80.7s |
 | event-extraction | 3/10 | 3/10 | 3/10 |
 
-It matches or beats the 8B on every workload and answers in roughly a quarter
-of the time. It is the only model so far to score 10/10 on `selected-text-tools`,
-which is where the Hebrew work lives. `event-extraction` is 3/10 on every model
-ever measured, on both cards, across two model generations — that is a defect in
-the task rather than a property of any model, and choosing differently will not
-help it.
+**That table is not evidence of answer quality** (OMNI-0656). Every answer it
+scored broke the answer contract it was generated under: the benchmark fixtures
+cited `case:` references where every answer schema required `private:` (fixed
+by OMNI-0655), and the organizer answers named files where the contract wanted
+`selected-file-N`. The harness never checked, so the counts include answers a
+workload would have refused. The event row also measured the version 1 event
+contract, which version 2 has since replaced. The table stays as the record of
+why the default was chosen; it does not show that one model answers better
+than another, and no model is recommended over another for `file-organizer`
+on its strength.
 
-The one place the default is not the best answer is `file-organizer`, where the
-4B still scores 10/10 against the 9B's 8/10. If that workload matters most to
-you, choose the 4B for it — which is exactly what choosing is for.
+[`benchmarks/results/applicability.json`](../benchmarks/results/applicability.json)
+labels every archived run: `current` (answers satisfy the contract of their
+day and today's), `superseded-contract`, `contract-invalid` or `no-documents`.
+Only `current` runs may support a quality claim, and today they are all
+Qwen3.5-9B IQ4_XS on the RX 6600 XT:
+
+| workload | result | run |
+| --- | --- | --- |
+| selected-text-tools | 9/10 | [all-layer comparison, 2026-10-21](../benchmarks/results/gpu-layer-audit/README.md) |
+| ask-selected-files | 10/10 with the OMNI-0657 rescoring, 9/10 as first scored | same |
+| event-extraction (version 2) | 8/16 | `event-v2-dated`, `event-v2-confirm` |
+
+`file-organizer` has no `current` run for any model, and neither the 8B nor
+the 4B has one for any workload. These small labelled sets do not establish
+general quality.
 
 Seconds are indicative rather than exact: the machine was busy during much of
 the measuring, and the same model on the same card has varied by a factor of six
-between runs. The accuracy columns are stable.
+between runs.
 
 ## Choosing another one
 
@@ -86,7 +102,8 @@ would have ended at a worker that cannot do the work.
 
 Candidates that were measured but not installed live in
 `~/.local/share/omnitensor/benchmark-candidates`, and
-`benchmarks/results/` holds what each of them scored.
+`benchmarks/results/` holds what each of them scored; `applicability.json`
+there says which of those runs may support a quality claim.
 
 ## Your machine, your choice
 
@@ -108,5 +125,6 @@ are still not preferences:
 
 Speed follows the card as much as the model. The same 9B answers in about 19
 seconds on the discrete RX 6600 XT and roughly twice that on the integrated
-610M, at identical accuracy — so the device choice and the model choice are two
-independent knobs on the same trade.
+610M — so the device choice and the model choice are two independent knobs on
+the same trade. (The accuracy of those runs is labelled `contract-invalid`, so
+it says nothing about whether the two cards answer equally well.)

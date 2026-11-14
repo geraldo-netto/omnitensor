@@ -1,0 +1,678 @@
+{
+  "note": "Derived by omnitensor.benchmark.applicability; the reports themselves are preserved unchanged. Only runs labelled current may support a current quality claim.",
+  "reports": [
+    {
+      "archivedIn": "6eeacca3d4283d344b8d8d915740635356131553",
+      "report": "benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'file-0' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
+      "archivedIn": "a420d77ea330813a1a2afba7a54bc7bafac587ab",
+      "report": "candidates-discrete/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 9,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 9,
+          "invalidNow": 9,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-deepseek-v4-flash-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-5-9b-deepseek-v4-flash-q4-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 9,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 9,
+          "invalidNow": 9,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-deepseek-v4-flash-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-deepseek-v4-flash-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-5-9b-q4-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 9,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 9,
+          "invalidNow": 9,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q5-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-8b-q5-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 9,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 9,
+          "invalidNow": 9,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q5-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q5-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
+      "archivedIn": "de2350d50d00537cb1ef3aeae896524628cd1848",
+      "report": "candidates-integrated/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-35b-a3b-q4-k-m",
+          "runtimeSchemaSha256": "27c07128829530bf89a9187f2dfde32b7d7198102e45492e2dfb9555876f59ac",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-5-35b-a3b-q4-k-m",
+          "runtimeSchemaSha256": "5485e4770a04a6228b5682b79af77bafa04ee9b46d64148d079ac26b08e2c88e",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 9,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 9,
+          "invalidNow": 9,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-35b-a3b-q4-k-m",
+          "runtimeSchemaSha256": "57fedac98b97666058e7815a0d6a756f141c22819655117499dc5cf20e4bc17a",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-35b-a3b-q4-k-m",
+          "runtimeSchemaSha256": "13bfe9cecfeb9890aa603773f01f37167d66c0ca898974d573aa77fc8207d22c",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
+      "archivedIn": "1634a39c7c169fa604b546836b9745b81cc86edf",
+      "report": "corrected/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'file-0' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        }
+      ]
+    },
+    {
+      "archivedIn": "3e72b62c0b712c21e07840ddca654bdcf2846cec",
+      "report": "event-v2/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 15,
+          "firstViolation": "event-explicit-date-time: 'bench-event-explicit-date-time:0' does not match '^[A-Za-z0-9._-]{1,120}$'",
+          "invalidAtRuntime": 7,
+          "invalidNow": 8,
+          "label": "contract-invalid",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "1d7cab93dc810cff63b38b4b868ae2988f1a6cc4cfa2a4427c697cae110883c1",
+          "workload": "event-extraction"
+        }
+      ]
+    },
+    {
+      "archivedIn": "271a1ea6061c5e126d7885e1cc45fc0289c63d18",
+      "report": "event-v2-confirm/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 15,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "000101e7a5270756e0ed68ecc4fe04f05cc74282078497efa103731e53fb42f6",
+          "workload": "event-extraction"
+        }
+      ]
+    },
+    {
+      "archivedIn": "271a1ea6061c5e126d7885e1cc45fc0289c63d18",
+      "report": "event-v2-counts/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 16,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "000101e7a5270756e0ed68ecc4fe04f05cc74282078497efa103731e53fb42f6",
+          "workload": "event-extraction"
+        }
+      ]
+    },
+    {
+      "archivedIn": "bfc9b7dd4153b19ed9842cfe26d3d20999b78900",
+      "report": "event-v2-dated/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 15,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "000101e7a5270756e0ed68ecc4fe04f05cc74282078497efa103731e53fb42f6",
+          "workload": "event-extraction"
+        }
+      ]
+    },
+    {
+      "archivedIn": "3dfbc98272f5f2bb9d73992c55cdc0ba84d586cd",
+      "report": "gpu-layers-20/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "2067ebbe1d2c1393ace375f77d27c19b762c9d35d0aae713392b167be9568a52",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "c9518922c90bf5f399c608e9a0f0310f403ac7bd62f4dbf788e1ea79a6979e6b",
+          "workload": "ask-selected-files"
+        }
+      ]
+    },
+    {
+      "archivedIn": "3dfbc98272f5f2bb9d73992c55cdc0ba84d586cd",
+      "report": "gpu-layers-all/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "2067ebbe1d2c1393ace375f77d27c19b762c9d35d0aae713392b167be9568a52",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-5-9b-iq4-xs",
+          "runtimeSchemaSha256": "c9518922c90bf5f399c608e9a0f0310f403ac7bd62f4dbf788e1ea79a6979e6b",
+          "workload": "ask-selected-files"
+        }
+      ]
+    },
+    {
+      "archivedIn": "1634a39c7c169fa604b546836b9745b81cc86edf",
+      "report": "hebrew/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 0,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "no-documents",
+          "modelId": "dictalm2-hebrew-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
+      "archivedIn": "418db367d11f7eeee88da6bd79ba93ad2118df23",
+      "report": "integrated/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'file-0' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-4b-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "e741aa505aeca7292ba149ad8dbc4b8c3df98106c96c825beed6343e7358d0bf",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "f165f429213e7424d347396a21f87f9af1547a74885154ef30af96dca623b5fd",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "d1494038bb5694cbd09a02004b612a0eea066fa3a906ecdd8f5ac04b7601ed15",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "9d84f5456037f37c8edb605c00c677804d26213810f5218fe63488221eb9d608",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
+      "archivedIn": "ee019d7f7ec78f42cab618a38cb64a9aa872e493",
+      "report": "qualification-uncapped/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "ask-invoice-total: 'case:bench-ask-invoice-total:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "27c07128829530bf89a9187f2dfde32b7d7198102e45492e2dfb9555876f59ac",
+          "workload": "ask-selected-files"
+        },
+        {
+          "answerSchema": "event-extraction-result.schema.json",
+          "documents": 10,
+          "firstViolation": "event-explicit-date-time: 2 was expected",
+          "invalidAtRuntime": 0,
+          "invalidNow": 10,
+          "label": "superseded-contract",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "5485e4770a04a6228b5682b79af77bafa04ee9b46d64148d079ac26b08e2c88e",
+          "workload": "event-extraction"
+        },
+        {
+          "answerSchema": "file-organizer-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "organize-two-invoices: 'invoice-0417.pdf' does not match '^selected-file-[1-9][0-9]*$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "57fedac98b97666058e7815a0d6a756f141c22819655117499dc5cf20e4bc17a",
+          "workload": "file-organizer"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "text-summarize: 'case:bench-text-summarize:1' does not match '^private:[A-Za-z0-9._:-]{1,220}$'",
+          "invalidAtRuntime": 10,
+          "invalidNow": 10,
+          "label": "contract-invalid",
+          "modelId": "qwen3-8b-q4-k-m",
+          "runtimeSchemaSha256": "13bfe9cecfeb9890aa603773f01f37167d66c0ca898974d573aa77fc8207d22c",
+          "workload": "selected-text-tools"
+        }
+      ]
+    }
+  ],
+  "version": 1
+}
