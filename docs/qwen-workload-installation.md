@@ -279,8 +279,13 @@ Install optional document/media parsing only when needed:
 
 ## 3. Acquire and verify the artifacts
 
-Downloading is an explicit operator action. Review the Apache-2.0 terms linked
-in the generation catalogs before running:
+Downloading is an explicit operator action. If the machine already keeps model
+files in a directory named by `OMNITENSOR_MODEL_LIBRARY`, run
+`omnitensor-model-library --verify` first: a pinned file it reports
+`verified` is the catalogued model, and its listed path can be passed to the
+installer below instead of downloading it again (see
+[the model library](choosing-a-model.md#models-already-on-disk-the-model-library)).
+Review the Apache-2.0 terms linked in the generation catalogs before running:
 
 ```sh
 OMNI_MODELS=~/.local/share/omnitensor/provider-sources

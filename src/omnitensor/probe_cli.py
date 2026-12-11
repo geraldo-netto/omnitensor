@@ -32,6 +32,7 @@ from .fit import (
     verdict,
 )
 from .gguf import GgufError, ModelShape, read_shape
+from .model_library import CatalogueError, ModelLibraryError, library_models, library_root
 
 DEFAULT_ARTIFACT_ROOT = Path(paths.ARTIFACT_ROOT).expanduser()
 # The context the four text workloads declare in their task limits. Their own
@@ -52,6 +53,24 @@ def artifacts(root: Path) -> tuple[tuple[str, ModelShape], ...]:
         except (GgufError, OSError):
             continue
         found.append((_artifact_id(path, root), shape))
+    return tuple(found)
+
+
+def library_artifacts(
+    library: Path, catalogues: Path | None = None
+) -> tuple[tuple[str, ModelShape], ...]:
+    """Every catalogued language model the library holds, by catalogue id.
+
+    Matched by published filename and size and read from the header only;
+    whether the bytes are the pinned ones is `omnitensor-model-library
+    --verify`'s question, which costs reading every byte.
+    """
+    found: list[tuple[str, ModelShape]] = []
+    for model_id, path in library_models(library, catalogues):
+        try:
+            found.append((model_id, read_shape(path)))
+        except (GgufError, OSError):
+            continue
     return tuple(found)
 
 
@@ -134,6 +153,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="What fits on the cards this machine has. Reads only.",
     )
     parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACT_ROOT)
+    parser.add_argument(
+        "--library",
+        type=Path,
+        default=library_root(),
+        help="also size the catalogued models in this library (default: $OMNITENSOR_MODEL_LIBRARY)",
+    )
     parser.add_argument("--context", type=int, default=DEFAULT_CONTEXT)
     parser.add_argument("--cache", default="q8_0", choices=sorted(CACHE_BYTES))
     parser.add_argument(
@@ -149,6 +174,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("No render node reports its memory; nothing to measure against.")
         return 1
     models = artifacts(arguments.artifacts)
+    if arguments.library is not None:
+        try:
+            models += library_artifacts(arguments.library)
+        except (CatalogueError, ModelLibraryError) as error:
+            print(error)
+            return 1
     if not models:
         print(f"No readable model under {arguments.artifacts}")
         return 1

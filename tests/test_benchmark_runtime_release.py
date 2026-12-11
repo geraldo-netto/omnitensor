@@ -63,7 +63,6 @@ def provider(monkeypatch):
 
 
 def test_a_refused_device_confirmation_still_releases_the_model(provider, monkeypatch, tmp_path):
-    monkeypatch.setattr(bench_cli, "model_path", lambda root, model_id: tmp_path / "m.gguf")
 
     def refuse(device, answered):
         raise DeviceError("asked for the integrated card, the discrete one answered")
@@ -73,8 +72,8 @@ def test_a_refused_device_confirmation_still_releases_the_model(provider, monkey
     with pytest.raises(DeviceError):
         bench_cli.run_model(
             "qwen3-8b-q4-k-m",
+            tmp_path / "m.gguf",
             ("event-extraction",),
-            artifact_root=tmp_path,
             case_root=tmp_path,
             device=DEVICE,
             lease_root=tmp_path / "leases",
@@ -85,7 +84,6 @@ def test_a_refused_device_confirmation_still_releases_the_model(provider, monkey
 
 
 def test_unreadable_cases_still_release_the_model(provider, monkeypatch, tmp_path):
-    monkeypatch.setattr(bench_cli, "model_path", lambda root, model_id: tmp_path / "m.gguf")
     monkeypatch.setattr(harness, "confirm", lambda device, answered: None)
     monkeypatch.setattr(bench_cli, "tasks", lambda: {"event-extraction": object})
 
@@ -97,8 +95,8 @@ def test_unreadable_cases_still_release_the_model(provider, monkeypatch, tmp_pat
     with pytest.raises(OSError, match="cases are gone"):
         bench_cli.run_model(
             "qwen3-8b-q4-k-m",
+            tmp_path / "m.gguf",
             ("event-extraction",),
-            artifact_root=tmp_path,
             case_root=tmp_path,
             device=DEVICE,
             lease_root=tmp_path / "leases",
@@ -109,7 +107,9 @@ def test_unreadable_cases_still_release_the_model(provider, monkeypatch, tmp_pat
 
 
 def test_a_prompt_trial_that_fails_still_releases_the_model(provider, monkeypatch, tmp_path):
-    monkeypatch.setattr(prompt_trial, "model_path", lambda root, model_id: tmp_path / "m.gguf")
+    monkeypatch.setattr(
+        prompt_trial, "model_path", lambda root, model_id, library: tmp_path / "m.gguf"
+    )
     monkeypatch.setattr(harness, "confirm", lambda device, answered: None)
 
     def unreadable(workload, root):
@@ -124,6 +124,7 @@ def test_a_prompt_trial_that_fails_still_releases_the_model(provider, monkeypatc
             model_id="qwen3-4b-q4-k-m",
             device=DEVICE,
             artifact_root=tmp_path,
+            library=None,
             case_root=tmp_path,
             lease_root=tmp_path / "leases",
             answerable_only=False,

@@ -24,6 +24,7 @@ from pathlib import Path
 from .. import paths
 from ..fit import device_memory, estimate, gibibytes, verdict
 from ..gguf import GgufError, read_shape
+from ..model_library import ModelLibraryError, library_model, library_root
 from . import cases as case_files
 from .harness import (
     NoCancellation,
@@ -46,8 +47,29 @@ DEFAULT_LEASE_ROOT = paths.BENCHMARK_LEASE_ROOT
 DEFAULT_MODELS = ("qwen3-8b-q4-k-m", "qwen3-4b-q4-k-m")
 
 
-def model_path(artifact_root: Path, model_id: str) -> Path:
-    """The one GGUF inside an installed artifact."""
+def model_path(
+    artifact_root: Path,
+    model_id: str,
+    library: Path | None,
+    *,
+    catalogues: Path | None = None,
+) -> Path:
+    """The one GGUF inside an installed artifact, else the library's verified copy.
+
+    The store wins because it is what a workload would run. A model that is
+    only in the library is measured from there, after every byte has been
+    compared with the catalogue's pin, so a result names exactly what it
+    measured.
+    """
+    try:
+        return _installed_model(artifact_root, model_id)
+    except FileNotFoundError:
+        if library is None:
+            raise
+    return library_model(model_id, library, catalogues)
+
+
+def _installed_model(artifact_root: Path, model_id: str) -> Path:
     found = sorted((artifact_root / model_id).glob("**/*.gguf"))
     readable = []
     for path in found:
@@ -70,16 +92,15 @@ def tasks() -> dict:
 
 def run_model(
     model_id: str,
+    path: Path,
     workloads: Sequence[str],
     *,
-    artifact_root: Path,
     case_root: Path,
     device: VulkanDevice,
     lease_root: Path,
     say,
 ) -> tuple[Run, ...]:
     """Load one model once, then every case of every workload on it."""
-    path = model_path(artifact_root, model_id)
     with loaded_model(path, device, lease_root=lease_root, say=say) as loaded:
         every_task = tasks()
         runs = []
@@ -114,7 +135,7 @@ def run_model(
         return tuple(runs)
 
 
-def fit_note(model_id: str, artifact_root: Path, device: VulkanDevice, say) -> bool:
+def fit_note(model_id: str, path: Path, device: VulkanDevice, say) -> bool:
     """Say whether this is even expected to fit, before spending the minutes.
 
     Reuses the prober rather than repeating it, and does not refuse on its own
@@ -122,8 +143,8 @@ def fit_note(model_id: str, artifact_root: Path, device: VulkanDevice, say) -> b
     predicted otherwise is a finding worth having.
     """
     try:
-        shape = read_shape(model_path(artifact_root, model_id))
-    except (FileNotFoundError, GgufError, OSError) as error:
+        shape = read_shape(path)
+    except (GgufError, OSError) as error:
         say(f"cannot read {model_id}: {error}")
         return False
     # sysfs orders render nodes its own way, so the card is found by what it
@@ -153,6 +174,7 @@ def measure(
     *,
     device: VulkanDevice,
     artifact_root: Path,
+    library: Path | None,
     case_root: Path,
     result_root: Path,
     lease_root: Path,
@@ -161,14 +183,19 @@ def measure(
     """Every model in turn, writing results after each so nothing is lost."""
     every_run: list[Run] = []
     for model_id in models:
-        if not fit_note(model_id, artifact_root, device, say):
+        try:
+            path = model_path(artifact_root, model_id, library)
+        except (FileNotFoundError, ModelLibraryError) as missing:
+            say(f"cannot measure {model_id}: {missing}")
+            continue
+        if not fit_note(model_id, path, device, say):
             continue
         try:
             every_run.extend(
                 run_model(
                     model_id,
+                    path,
                     workloads,
-                    artifact_root=artifact_root,
                     case_root=case_root,
                     device=device,
                     lease_root=lease_root,
@@ -182,7 +209,7 @@ def measure(
     return every_run
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="omnitensor-bench",
         description="Accuracy and speed per (workload, model). Changes nothing.",
@@ -190,6 +217,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--models", default=",".join(DEFAULT_MODELS))
     parser.add_argument("--workloads", default="")
     parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACT_ROOT)
+    parser.add_argument(
+        "--library",
+        type=Path,
+        default=library_root(),
+        help="model library for catalogued models not in the store "
+        "(default: $OMNITENSOR_MODEL_LIBRARY)",
+    )
     parser.add_argument("--cases", type=Path, default=None)
     parser.add_argument("--results", type=Path, default=None)
     parser.add_argument(
@@ -211,7 +245,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="print the Vulkan devices this machine offers, and their indices",
     )
-    arguments = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    arguments = parser().parse_args(argv)
 
     def say(message: str) -> None:
         # Unbuffered on purpose: this runs for hours and somebody reads the
@@ -249,6 +287,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         workloads,
         device=device,
         artifact_root=arguments.artifacts,
+        library=arguments.library,
         case_root=case_root,
         result_root=arguments.results or case_files.benchmark_root() / "results",
         lease_root=arguments.lease_root,

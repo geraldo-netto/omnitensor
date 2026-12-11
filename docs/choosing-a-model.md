@@ -107,6 +107,42 @@ Candidates that were measured but not installed live in
 `benchmarks/results/` holds what each of them scored; `applicability.json`
 there says which of those runs may support a quality claim.
 
+## Models already on disk: the model library
+
+A machine often already holds model files somebody downloaded for another
+reason. Name that directory once, as machine configuration — no path is
+shipped in the source:
+
+```sh
+# ~/.profile, or ~/.config/environment.d/omnitensor.conf without `export`
+export OMNITENSOR_MODEL_LIBRARY=/path/to/models
+```
+
+The library is read, never written. Its files keep the names and the
+subdirectories they were downloaded into; a file is a catalogued model only
+when its published filename, size and SHA-256 are the ones a catalogue in
+[`generation-models/`](../generation-models) pins. A file with the right name
+and other bytes is reported, not used.
+
+```sh
+omnitensor-model-library            # every catalogued file: present, absent, or wrong size
+omnitensor-model-library --verify   # read every byte and compare the pinned SHA-256
+python -m omnitensor.probe_cli      # sizes the library's catalogued models beside the store
+python -m omnitensor.benchmark.bench_cli --models qwen3-5-4b-q4-k-m --device 'RX 6600'
+```
+
+`--library DIR` overrides the setting on each of these. The listing also names
+library files no catalogue pins, so nobody mistakes them for usable models.
+The bench and the prompt trial run a model from the store when it is
+installed there and otherwise from the library, after verifying every byte,
+so a result names exactly what it measured.
+
+The running service does not read the library: a workload still runs only
+what was installed into the verified artifact store and declared in its
+manifest. A library file is a source for that installation — pass its path to
+the installer (see `docs/qwen-workload-installation.md`) instead of
+downloading it again.
+
 ## Your machine, your choice
 
 A model you select is your decision, and the runtime will run it. Two things
