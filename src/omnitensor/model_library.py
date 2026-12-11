@@ -27,7 +27,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .preparation import file_digest
+from omnitensor.preparation import file_digest
 
 MODEL_LIBRARY_VARIABLE = "OMNITENSOR_MODEL_LIBRARY"
 
