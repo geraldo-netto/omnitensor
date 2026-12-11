@@ -193,7 +193,6 @@
         "omnitensor.executors.gpu.xǁCompositeGpuExecutorǁavailability",
         "omnitensor.executors.gpu.xǁCompositeGpuExecutorǁavailability_for",
         "omnitensor.executors.gpu.xǁCompositeGpuExecutorǁclose",
-        "omnitensor.executors.gpu.xǁCompositeGpuExecutorǁrun",
         "omnitensor.executors.gpu.xǁCompositeGpuExecutorǁrun_for_format",
         "omnitensor.executors.gpu.xǁGpuExecutorǁ__init__",
         "omnitensor.executors.gpu.xǁGpuExecutorǁ_providers",
