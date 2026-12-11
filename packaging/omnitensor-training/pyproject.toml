@@ -84,7 +84,7 @@ omnitensor-install-trained-model = "omnitensor.training.cli:install_main"
 omnitensor-run-forecast = "omnitensor.training.cli:forecast_main"
 omnitensor-fetch-model-source = "omnitensor.training.recipe_cli:fetch_main"
 omnitensor-list-model-recipes = "omnitensor.training.recipe_cli:list_main"
-omnitensor-install-document-model = "omnitensor.training.document_model:main"
+omnitensor-install-document-model = "omnitensor.training.document_model_cli:main"
 
 [tool.uv.sources]
 omnitensor = { workspace = true }

@@ -12,37 +12,59 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-import omnitensor.training.document_model as document_model
-from omnitensor.training.document_model import (
-    MAX_TEXT_BYTES,
-    NATIVE_TENSOR_CONTRACT,
-    RECIPE_ID,
+from omnitensor.atomicio import write_json_atomic
+from omnitensor.document_model_runners import (
     BgeTokenizer,
+    VulkanBgeRunner,
+    select_document_vulkan_device,
+)
+from omnitensor.document_model_types import (
+    DEFAULT_ARTIFACT_ROOT,
+    DEFAULT_BINDINGS_ROOT,
+    DEFAULT_BUILD_ROOT,
+    DEFAULT_SOURCE_ROOT,
+    MAX_TEXT_BYTES,
+    RECIPE_ID,
     DocumentModelError,
     DocumentModelEvidence,
-    PortableBgeRunner,
     TokenizedText,
-    VulkanBgeRunner,
-    _append_ncnn_l2_normalization,
-    _binding_document,
-    _bundled_corpus_path,
-    _expected_retrieval_hits,
-    _maximum_embedding_error,
-    _report_document,
-    _select_vulkan_device,
-    _source_path,
-    export_bge_ncnn,
-    install_document_model,
-    load_bge_holdout,
-    main,
     native_tensor_contract,
 )
+from omnitensor.preparation import file_digest, prepare_artifact
+from omnitensor.training import document_model_cli, document_model_export
+from omnitensor.training.document_model_cli import main
+from omnitensor.training.document_model_contracts import (
+    bundled_corpus_path,
+    load_bge_holdout,
+    source_path,
+)
 from omnitensor.training.document_model_cpu_reference import (
+    PortableBgeRunner,
     _producer_cpu_reference_runner,
+)
+from omnitensor.training.document_model_export import (
+    append_ncnn_l2_normalization,
+    document_dependencies,
+    export_bge_ncnn,
+)
+from omnitensor.training.document_model_gate import (
+    expected_retrieval_hits,
+    maximum_embedding_error,
+    report_document,
+    write_document_model_report,
+)
+from omnitensor.training.document_model_installation import (
+    DocumentModelInstallationDependencies,
+    binding_document,
+    install_document_model,
 )
 from omnitensor.training.embedding_production import EmbeddingGateEvidence
 from omnitensor.training.recipe_model import FetchedModelSource
-from omnitensor.training.recipe_registry import load_model_recipe
+from omnitensor.training.recipe_registry import load_model_recipe, resolve_model_recipe_path
+
+
+def _bundled_corpus_path() -> Path:
+    return bundled_corpus_path(document_model_cli.__file__)
 
 
 def _tokens() -> TokenizedText:
@@ -209,13 +231,12 @@ def test_bge_holdout_is_bundled_versioned_and_has_exact_retrieval_targets(tmp_pa
     )
 
 
-def test_bge_holdout_contains_read_failure_and_non_mapping_shape(monkeypatch, tmp_path):
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.read_json_bounded",
-        lambda _path, _limit: (_ for _ in ()).throw(ValueError("broken document")),
-    )
+def test_bge_holdout_contains_read_failure_and_non_mapping_shape(tmp_path):
+    def unreadable_reader(_path, _limit):
+        raise ValueError("broken document")
+
     with pytest.raises(DocumentModelError) as unreadable:
-        load_bge_holdout(tmp_path / "corpus.json")
+        load_bge_holdout(tmp_path / "corpus.json", reader=unreadable_reader)
     _assert_document_error(
         unreadable.value,
         "corpus-invalid",
@@ -231,12 +252,8 @@ def test_bge_holdout_contains_read_failure_and_non_mapping_shape(monkeypatch, tm
         "documents",
         "expectedTopDocument",
     ]
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.read_json_bounded",
-        lambda _path, _limit: fields,
-    )
     with pytest.raises(DocumentModelError) as non_mapping:
-        load_bge_holdout(tmp_path / "corpus.json")
+        load_bge_holdout(tmp_path / "corpus.json", reader=lambda _path, _limit: fields)
     _assert_document_error(
         non_mapping.value,
         "corpus-invalid",
@@ -274,14 +291,13 @@ def test_bge_holdout_rejects_malformed_semantics(tmp_path, change, detail):
     _assert_document_error(caught.value, "corpus-invalid", expected[detail])
 
 
-def test_bundled_corpus_falls_back_to_packaged_location(monkeypatch, tmp_path):
-    module_path = tmp_path / "package" / "training" / "document_model.py"
+def test_bundled_corpus_falls_back_to_packaged_location(tmp_path):
+    module_path = tmp_path / "package" / "training" / "document_model_cli.py"
     packaged = module_path.resolve().parents[1] / "evaluation-corpora" / f"{RECIPE_ID}.json"
     packaged.parent.mkdir(parents=True)
     packaged.write_text("{}", encoding="utf-8")
-    monkeypatch.setattr(document_model, "__file__", str(module_path))
 
-    assert _bundled_corpus_path() == packaged
+    assert bundled_corpus_path(str(module_path)) == packaged
 
 
 class _GpuInfo:
@@ -311,17 +327,17 @@ def test_vulkan_selection_prefers_discrete_and_refuses_software_or_bad_request()
     runtime = _RuntimeInventory(
         [_GpuInfo(1, "integrated"), _GpuInfo(0, "discrete"), _GpuInfo(3, "software")]
     )
-    assert _select_vulkan_device(runtime, None) == (1, "discrete")
-    assert _select_vulkan_device(runtime, 0) == (0, "integrated")
+    assert select_document_vulkan_device(runtime, None) == (1, "discrete")
+    assert select_document_vulkan_device(runtime, 0) == (0, "integrated")
     with pytest.raises(DocumentModelError) as software:
-        _select_vulkan_device(runtime, 2)
+        select_document_vulkan_device(runtime, 2)
     _assert_document_error(
         software.value,
         "device-unavailable",
         "Vulkan device 2 is absent or software-only",
     )
     with pytest.raises(DocumentModelError) as hardware:
-        _select_vulkan_device(_RuntimeInventory([_GpuInfo(3, "software")]), None)
+        select_document_vulkan_device(_RuntimeInventory([_GpuInfo(3, "software")]), None)
     _assert_document_error(
         hardware.value,
         "device-unavailable",
@@ -334,7 +350,7 @@ def test_vulkan_selection_prefers_discrete_and_refuses_software_or_bad_request()
             raise OSError("Vulkan loader failed")
 
     with pytest.raises(DocumentModelError) as enumeration:
-        _select_vulkan_device(BrokenInventory(), None)
+        select_document_vulkan_device(BrokenInventory(), None)
     _assert_document_error(
         enumeration.value,
         "device-unavailable",
@@ -565,9 +581,7 @@ def test_native_tensor_contract_is_derived_without_mutating_portable_recipe(tmp_
     portable = copy.deepcopy(source.recipe.tensor_contract)
 
     first = native_tensor_contract(source.recipe)
-    assert first == NATIVE_TENSOR_CONTRACT
-    assert document_model.NATIVE_TENSOR_CONTRACT is NATIVE_TENSOR_CONTRACT
-    assert "NATIVE_TENSOR_CONTRACT" in dir(document_model)
+    assert first == native_tensor_contract(load_model_recipe(resolve_model_recipe_path(RECIPE_ID)))
     assert first == {
         "inputs": [
             {"shape": [1, 128], "dtype": "int32", "layout": "NC"},
@@ -649,7 +663,7 @@ def test_producer_only_dependency_failures_are_exact(monkeypatch, tmp_path):
 
     monkeypatch.setitem(sys.modules, "pnnx", None)
     with pytest.raises(DocumentModelError) as stack:
-        document_model._document_dependencies()
+        document_dependencies()
     _assert_document_error(stack.value, "producer-dependency-missing", dependency_detail)
 
     monkeypatch.setitem(sys.modules, "numpy", None)
@@ -672,8 +686,8 @@ def test_retrieval_and_error_gates_measure_every_vector():
                 vector[2] = 1.0
             return vector
 
-    assert _maximum_embedding_error(holdout, Runner(), Runner()) == 0.0
-    assert _expected_retrieval_hits(holdout, expected, Runner()) == 2
+    assert maximum_embedding_error(holdout, Runner(), Runner()) == 0.0
+    assert expected_retrieval_hits(holdout, expected, Runner()) == 2
 
 
 def test_export_reconstructs_pinned_weights_and_requires_complete_pair(  # noqa: C901
@@ -759,11 +773,11 @@ def test_export_reconstructs_pinned_weights_and_requires_complete_pair(  # noqa:
         return {"path": path}
 
     monkeypatch.setattr(
-        "omnitensor.training.document_model._document_dependencies",
+        "omnitensor.training.document_model_export.document_dependencies",
         lambda: (Pnnx, torch, load_weights, Config, Encoder),
     )
-    fixed_model = document_model._fixed_bge_model
-    normalize_graph = document_model._append_ncnn_l2_normalization
+    fixed_model = document_model_export.fixed_bge_model
+    normalize_graph = document_model_export.append_ncnn_l2_normalization
 
     def fixed_spy(torch_module, encoder_model):
         observed["fixed"] = (torch_module, encoder_model)
@@ -773,9 +787,9 @@ def test_export_reconstructs_pinned_weights_and_requires_complete_pair(  # noqa:
         observed["normalized"] = path
         normalize_graph(path)
 
-    monkeypatch.setattr("omnitensor.training.document_model._fixed_bge_model", fixed_spy)
+    monkeypatch.setattr("omnitensor.training.document_model_export.fixed_bge_model", fixed_spy)
     monkeypatch.setattr(
-        "omnitensor.training.document_model._append_ncnn_l2_normalization",
+        "omnitensor.training.document_model_export.append_ncnn_l2_normalization",
         normalize_spy,
     )
     destination = tmp_path / "nested" / "build"
@@ -850,8 +864,8 @@ def test_export_refuses_preexisting_output_symlinks_before_loading_dependencies(
     outside = tmp_path / f"outside-{filename}"
     (destination / filename).symlink_to(outside)
     monkeypatch.setattr(
-        document_model,
-        "_document_dependencies",
+        document_model_export,
+        "document_dependencies",
         lambda: pytest.fail("conflicts must not load producer dependencies"),
     )
 
@@ -936,7 +950,7 @@ def test_export_rejects_wrong_recipe_weights_compiler_and_incomplete_outputs(  #
                 (root / "model.ncnn.bin").touch()
 
     monkeypatch.setattr(
-        "omnitensor.training.document_model._document_dependencies",
+        "omnitensor.training.document_model_export.document_dependencies",
         lambda: (Pnnx, torch, lambda _path: {}, Config, Encoder),
     )
 
@@ -989,7 +1003,7 @@ def test_native_l2_graph_patch_preserves_counts_and_one_normalized_output(
         encoding="utf-8",
     )
 
-    _append_ncnn_l2_normalization(graph)
+    append_ncnn_l2_normalization(graph)
 
     lines = graph.read_text(encoding="utf-8").splitlines()
     assert lines[1] == f"{layer_count + 3} {blob_count + 4}"
@@ -1028,7 +1042,7 @@ def test_native_l2_graph_patch_rejects_unknown_or_repeated_boundaries(tmp_path, 
     graph.write_text(payload, encoding="utf-8")
 
     with pytest.raises(DocumentModelError) as caught:
-        _append_ncnn_l2_normalization(graph)
+        append_ncnn_l2_normalization(graph)
 
     assert caught.value.code == "compilation-incompatible"
 
@@ -1037,11 +1051,11 @@ def test_native_l2_graph_patch_bounds_and_contains_read_failure(tmp_path):
     oversized = tmp_path / "oversized.param"
     oversized.write_text("x" * (1024 * 1024 + 1), encoding="utf-8")
     with pytest.raises(DocumentModelError) as too_large:
-        _append_ncnn_l2_normalization(oversized)
+        append_ncnn_l2_normalization(oversized)
     _assert_document_error(too_large.value, "compilation-incompatible", "ncnn graph is oversized")
 
     with pytest.raises(DocumentModelError) as unreadable:
-        _append_ncnn_l2_normalization(tmp_path)
+        append_ncnn_l2_normalization(tmp_path)
     assert unreadable.value.code == "compilation-incomplete"
     assert unreadable.value.detail.startswith("cannot read ncnn graph:")
 
@@ -1054,7 +1068,7 @@ def test_native_l2_graph_patch_refuses_symlink_without_touching_its_target(tmp_p
     graph.symlink_to(outside)
 
     with pytest.raises(DocumentModelError) as caught:
-        _append_ncnn_l2_normalization(graph)
+        append_ncnn_l2_normalization(graph)
 
     _assert_document_error(
         caught.value,
@@ -1087,7 +1101,7 @@ def test_document_dependency_loader_returns_the_exact_producer_stack(monkeypatch
     }.items():
         monkeypatch.setitem(sys.modules, name, module)
 
-    assert document_model._document_dependencies() == (
+    assert document_dependencies() == (
         pnnx,
         torch,
         load_file,
@@ -1108,14 +1122,12 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         observed["tokenizer"] = path
         return tokenizer
 
-    monkeypatch.setattr("omnitensor.training.document_model.BgeTokenizer", tokenizer_factory)
-
     def portable_export(_self, received_source, destination):
         observed["portable_export"] = (received_source, destination)
         destination.write_bytes(b"portable")
 
     monkeypatch.setattr(
-        "omnitensor.training.document_model.SentenceEmbeddingOnnxExporter.export",
+        "omnitensor.training.embedding_production.SentenceEmbeddingOnnxExporter.export",
         portable_export,
     )
 
@@ -1126,35 +1138,23 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         param.with_suffix(".bin").write_bytes(b"weights")
         return param
 
-    monkeypatch.setattr("omnitensor.training.document_model.export_bge_ncnn", native_export)
-
     portable_runner = object()
 
     def portable_factory(path, received_tokenizer):
         observed["portable_runner"] = (path, received_tokenizer)
         return portable_runner
 
-    monkeypatch.setattr(
-        "omnitensor.training.document_model._canonical_cpu_reference_factory", portable_factory
-    )
     native = SimpleNamespace(device_index=1, device_name="RX 6600 XT")
 
     def native_factory(path, received_tokenizer, *, device_index):
         observed["native_runner"] = (path, received_tokenizer, device_index)
         return native
 
-    monkeypatch.setattr("omnitensor.training.document_model.VulkanBgeRunner", native_factory)
-
     gate = EmbeddingGateEvidence(0.9999, 1.0, 0.0, 28, 2, 12, True)
 
     def evaluate(received_holdout, received_portable, received_native):
         observed["gate"] = (received_holdout, received_portable, received_native)
         return gate
-
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.evaluate_embedding_gate",
-        evaluate,
-    )
 
     def maximum_error(received_holdout, received_portable, received_native):
         observed["maximum_error"] = (
@@ -1164,10 +1164,6 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         )
         return 0.0002
 
-    monkeypatch.setattr(
-        "omnitensor.training.document_model._maximum_embedding_error", maximum_error
-    )
-
     def retrieval(received_holdout, received_expected, received_native):
         observed["retrieval"] = (
             received_holdout,
@@ -1176,17 +1172,11 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         )
         return 2
 
-    monkeypatch.setattr("omnitensor.training.document_model._expected_retrieval_hits", retrieval)
-
-    prepare = document_model.prepare_artifact
-
     def prepare_spy(path, **options):
         observed["prepare"] = (path, options)
-        prepared = prepare(path, **options)
+        prepared = prepare_artifact(path, **options)
         observed["prepared"] = prepared
         return prepared
-
-    monkeypatch.setattr("omnitensor.training.document_model.prepare_artifact", prepare_spy)
 
     installed_artifact = tmp_path / "installed" / "model.param"
 
@@ -1194,33 +1184,37 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         observed["install"] = (prepared, root)
         return installed_artifact
 
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.install_prepared",
-        install_spy,
-    )
-
-    report_document = document_model._report_document
-
     def report_spy(*args):
         observed["report"] = args
         return report_document(*args)
-
-    monkeypatch.setattr("omnitensor.training.document_model._report_document", report_spy)
-    binding_document = document_model._binding_document
 
     def binding_spy(*args):
         observed["binding"] = args
         return binding_document(*args)
 
-    monkeypatch.setattr("omnitensor.training.document_model._binding_document", binding_spy)
-    atomic_write = document_model.write_json_atomic
     observed["writes"] = []
 
     def write_spy(path, payload, *, prefix):
         observed["writes"].append((path, payload, prefix))
-        return atomic_write(path, payload, prefix=prefix)
+        return write_json_atomic(path, payload, prefix=prefix)
 
-    monkeypatch.setattr("omnitensor.training.document_model.write_json_atomic", write_spy)
+    dependencies = DocumentModelInstallationDependencies(
+        tokenizer_factory=tokenizer_factory,
+        native_exporter=native_export,
+        portable_runner_factory=portable_factory,
+        native_runner_factory=native_factory,
+        gate_evaluator=evaluate,
+        maximum_error=maximum_error,
+        expected_hits=retrieval,
+        preparer=prepare_spy,
+        installer=install_spy,
+        report_builder=report_spy,
+        report_writer=lambda path, document: write_document_model_report(
+            path, document, writer=write_spy
+        ),
+        binding_builder=binding_spy,
+        atomic_writer=write_spy,
+    )
 
     build_root = tmp_path / "nested" / "build"
     artifact_root = tmp_path / "artifacts"
@@ -1235,6 +1229,7 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         bindings_root=bindings_root,
         device_index=1,
         bundled_root=bundled_root,
+        dependencies=dependencies,
     )
 
     assert installed.artifact_path == installed_artifact
@@ -1274,9 +1269,7 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
     assert observed["binding"][0] is source
     assert observed["binding"][1] == observed["prepared"].manifest_fragment()
     assert observed["binding"][2] == observed["report"][1]
-    assert observed["binding"][3] == document_model.file_digest(
-        build_root / "document-model-report.json"
-    )
+    assert observed["binding"][3] == file_digest(build_root / "document-model-report.json")
     assert observed["binding"][4:] == (installed.evidence, bundled_root)
     assert [(path, prefix) for path, _payload, prefix in observed["writes"]] == [
         (build_root / "document-model-report.json", ".document-model-report-"),
@@ -1291,12 +1284,8 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
     assert model["tensorContract"] == native_tensor_contract(source.recipe)
     assert model["outputContract"] == {"kind": "embedding"}
     assert model["nativeEvidence"]["namedDeviceAccepted"] is False
-    assert model["trainingContract"]["reportSha256"] == document_model.file_digest(
-        installed.report_path
-    )
-    assert model["nativeEvidence"]["reportSha256"] == document_model.file_digest(
-        installed.report_path
-    )
+    assert model["trainingContract"]["reportSha256"] == file_digest(installed.report_path)
+    assert model["nativeEvidence"]["reportSha256"] == file_digest(installed.report_path)
     assert installed.evidence.device_name == "RX 6600 XT"
     assert installed.document()["device"] == {"index": 1, "name": "RX 6600 XT"}
     report = json.loads(installed.report_path.read_text())
@@ -1328,7 +1317,6 @@ def test_install_document_model_rejects_each_recipe_identity_and_portable_confli
         )
 
     tokenizer = _StaticTokenizer()
-    monkeypatch.setattr("omnitensor.training.document_model.BgeTokenizer", lambda _path: tokenizer)
     build = tmp_path / "conflict"
     build.mkdir()
     (build / "model.reference.onnx").write_bytes(b"present")
@@ -1339,6 +1327,9 @@ def test_install_document_model_rejects_each_recipe_identity_and_portable_confli
             build_root=build,
             artifact_root=tmp_path / "artifacts",
             bindings_root=tmp_path / "bindings",
+            dependencies=DocumentModelInstallationDependencies(
+                tokenizer_factory=lambda _path: tokenizer
+            ),
         )
     _assert_document_error(
         conflict.value,
@@ -1350,7 +1341,7 @@ def test_install_document_model_rejects_each_recipe_identity_and_portable_confli
 def test_binding_and_report_are_schema_valid_and_do_not_claim_profile_acceptance(tmp_path):
     source = _source(tmp_path)
     evidence = DocumentModelEvidence(1, "GPU", 28, 0.9999, 1.0, 0.0002, 2)
-    report = _report_document(
+    report = report_document(
         source,
         "a" * 64,
         "b" * 64,
@@ -1408,7 +1399,7 @@ def test_binding_and_report_are_schema_valid_and_do_not_claim_profile_acceptance
         "cpuFallback",
         "limitations",
     )
-    binding = _binding_document(
+    binding = binding_document(
         source,
         {
             "id": "bge-gpu",
@@ -1451,17 +1442,16 @@ def validate_manifest(document):
 
 def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys):
     source = _source(tmp_path)
-    assert _source_path(source, "weights").name == "model.safetensors"
+    assert source_path(source, "weights").name == "model.safetensors"
     with pytest.raises(DocumentModelError) as missing:
-        _source_path(source, "labels")
+        source_path(source, "labels")
     _assert_document_error(missing.value, "recipe-incompatible", "recipe has no labels source")
 
     observed = {}
     installed = SimpleNamespace(document=lambda: {"installed": True})
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.resolve_model_recipe_path",
-        lambda value: observed.setdefault("recipe", value),
-    )
+
+    def resolve(value):
+        return observed.setdefault("recipe", value)
 
     def fetch(*args, **kwargs):
         observed["fetch"] = (args, kwargs)
@@ -1471,8 +1461,7 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
         observed["install"] = (args, kwargs)
         return installed
 
-    monkeypatch.setattr("omnitensor.training.document_model.fetch_model_sources", fetch)
-    monkeypatch.setattr("omnitensor.training.document_model.install_document_model", install)
+    wired = {"resolver": resolve, "fetcher": fetch, "installer": install}
     arguments = [
         "--accept-license",
         "MIT",
@@ -1487,7 +1476,7 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
         "--gpu-device",
         "2",
     ]
-    assert main(arguments) == 0
+    assert main(arguments, **wired) == 0
     assert capsys.readouterr().out == '{\n  "installed": true\n}\n'
     assert observed["recipe"] == RECIPE_ID
     assert observed["fetch"] == (
@@ -1506,27 +1495,24 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
     )
 
     observed.clear()
-    assert main(["--accept-license", "MIT"]) == 0
+    assert main(["--accept-license", "MIT"], **wired) == 0
     capsys.readouterr()
     assert observed["fetch"] == (
-        (RECIPE_ID, Path(document_model.DEFAULT_SOURCE_ROOT).expanduser()),
+        (RECIPE_ID, Path(DEFAULT_SOURCE_ROOT).expanduser()),
         {"accepted_license": "MIT"},
     )
     assert observed["install"][1] == {
         "corpus_path": _bundled_corpus_path(),
-        "build_root": Path(document_model.DEFAULT_BUILD_ROOT).expanduser(),
-        "artifact_root": Path(document_model.DEFAULT_ARTIFACT_ROOT).expanduser(),
-        "bindings_root": Path(document_model.DEFAULT_BINDINGS_ROOT).expanduser(),
+        "build_root": Path(DEFAULT_BUILD_ROOT).expanduser(),
+        "artifact_root": Path(DEFAULT_ARTIFACT_ROOT).expanduser(),
+        "bindings_root": Path(DEFAULT_BINDINGS_ROOT).expanduser(),
         "device_index": None,
     }
 
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.fetch_model_sources",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            DocumentModelError("offline", "network unavailable")
-        ),
-    )
-    assert main(["--accept-license", "MIT"]) == 1
+    def offline(*_args, **_kwargs):
+        raise DocumentModelError("offline", "network unavailable")
+
+    assert main(["--accept-license", "MIT"], **{**wired, "fetcher": offline}) == 1
     assert capsys.readouterr().err == (
         "document model installation failed: offline: network unavailable\n"
     )
@@ -1558,17 +1544,8 @@ def test_document_model_cli_help_is_an_exact_operator_contract(capsys):
     assert missing.value.code == 2
 
 
-def install_with_dependencies(*args, **options):
-    from omnitensor.training.document_model_installation import install_document_model
-
-    return install_document_model(*args, **options)
-
-
 def _failing_gate_dependencies(tmp_path: Path, accepted: bool):
     """Dependencies that build both outputs and then fail the parity gate."""
-    from omnitensor.training.document_model_installation import (
-        DocumentModelInstallationDependencies,
-    )
 
     class _Exporter:
         @staticmethod
@@ -1603,7 +1580,7 @@ def test_a_refused_parity_gate_leaves_no_output_behind(tmp_path):
     build = tmp_path / "build"
 
     with pytest.raises(DocumentModelError) as refused:
-        install_with_dependencies(
+        install_document_model(
             source,
             corpus_path=_bundled_corpus_path(),
             build_root=build,
@@ -1626,7 +1603,7 @@ def test_a_refused_parity_gate_leaves_no_output_behind(tmp_path):
 
     # And so the operator can simply run it again, with no manual cleanup.
     with pytest.raises(DocumentModelError) as again:
-        install_with_dependencies(
+        install_document_model(
             source,
             corpus_path=_bundled_corpus_path(),
             build_root=build,
@@ -1648,7 +1625,7 @@ def test_any_preexisting_build_output_refuses_before_exporting(tmp_path, leftove
     (build / leftover).write_bytes(b"present")
 
     with pytest.raises(DocumentModelError) as conflict:
-        install_with_dependencies(
+        install_document_model(
             source,
             corpus_path=_bundled_corpus_path(),
             build_root=build,

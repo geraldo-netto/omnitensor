@@ -11,18 +11,20 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-import omnitensor.training.document_model as document_model
 from omnitensor.acceptance import REQUIRED_SCHEMAS, check_schemas
-from omnitensor.registry import load_schema, validate_document
-from omnitensor.training.document_model import (
+from omnitensor.document_model_types import (
     DOCUMENT_MODEL_REPORT_SCHEMA,
     RECIPE_ID,
     DocumentModelError,
     DocumentModelEvidence,
-    _report_document,
-    _write_document_model_report,
     native_tensor_contract,
 )
+from omnitensor.preparation import file_digest
+from omnitensor.registry import load_schema, validate_document
+from omnitensor.training.document_model_gate import (
+    report_document as build_report_document,
+)
+from omnitensor.training.document_model_gate import write_document_model_report
 from omnitensor.training.recipe_registry import load_model_recipe
 
 ROOT = Path(__file__).parents[1]
@@ -53,7 +55,7 @@ def report_document(tmp_path: Path) -> dict:
         documents=("document",) * 12,
     )
     evidence = DocumentModelEvidence(0, "GPU", 28, 0.999, 0.9, 0.001, 2)
-    return _report_document(source, "a" * 64, "b" * 64, holdout, evidence)
+    return build_report_document(source, "a" * 64, "b" * 64, holdout, evidence)
 
 
 def _refs(value: object) -> tuple[str, ...]:
@@ -92,10 +94,10 @@ def test_archived_measured_report_satisfies_the_canonical_schema():
     recipe = load_model_recipe(ROOT / f"model-recipes/{RECIPE_ID}.json")
     assert report["tensorContract"] == native_tensor_contract(recipe)
     assert validate_document(DOCUMENT_MODEL_REPORT_SCHEMA, report) == []
-    report_digest = document_model.file_digest(report_path)
+    report_digest = file_digest(report_path)
     assert evidence["embedding"]["reportSha256"] == report_digest
     assert accepted["models"]["embedding"]["reportSha256"] == report_digest
-    assert accepted["evidenceSha256"] == document_model.file_digest(evidence_path)
+    assert accepted["evidenceSha256"] == file_digest(evidence_path)
 
 
 def test_cpu_fallback_is_required_only_at_the_top_level(tmp_path):
@@ -214,39 +216,40 @@ def test_report_contract_is_closed_at_every_object_boundary(tmp_path, container,
 def test_report_writer_preserves_bytes_and_refuses_before_publication(tmp_path):
     report = report_document(tmp_path)
     path = tmp_path / "document-model-report.json"
-    _write_document_model_report(path, report)
+    write_document_model_report(path, report)
     assert path.read_bytes() == json.dumps(report, separators=(",", ":")).encode("utf-8")
 
     invalid = copy.deepcopy(report)
     invalid["cpuFallback"] = True
     refused = tmp_path / "refused.json"
     with pytest.raises(DocumentModelError) as caught:
-        _write_document_model_report(refused, invalid)
+        write_document_model_report(refused, invalid)
     assert caught.value.code == "report-invalid"
     assert caught.value.detail.startswith("document model report violates schema: cpuFallback:")
     assert not refused.exists()
 
 
-def test_registry_failure_has_a_stable_document_model_error(monkeypatch, tmp_path):
-    monkeypatch.setattr(
-        document_model,
-        "validate_document",
-        lambda _schema, _report: ["/: schema unavailable"],
-    )
+def test_registry_failure_has_a_stable_document_model_error(tmp_path):
     with pytest.raises(DocumentModelError) as caught:
-        _write_document_model_report(tmp_path / "report.json", report_document(tmp_path))
+        write_document_model_report(
+            tmp_path / "report.json",
+            report_document(tmp_path),
+            validator=lambda _schema, _report: ["/: schema unavailable"],
+        )
     assert (caught.value.code, caught.value.detail) == (
         "report-invalid",
         "document model report violates schema: /: schema unavailable",
     )
 
-    monkeypatch.setattr(
-        document_model,
-        "validate_document",
-        lambda _schema, _report: (_ for _ in ()).throw(OSError("missing schema")),
-    )
+    def unavailable_validator(_schema, _report):
+        raise OSError("missing schema")
+
     with pytest.raises(DocumentModelError) as unavailable:
-        _write_document_model_report(tmp_path / "unavailable.json", report_document(tmp_path))
+        write_document_model_report(
+            tmp_path / "unavailable.json",
+            report_document(tmp_path),
+            validator=unavailable_validator,
+        )
     assert (unavailable.value.code, unavailable.value.detail) == (
         "report-invalid",
         "cannot validate document model report: missing schema",

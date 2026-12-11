@@ -291,7 +291,7 @@ def test_document_model_guide_keeps_opsets_one_contract_and_native_gate_explicit
     normalized = " ".join(guide.split())
 
     assert project["project"]["scripts"]["omnitensor-install-document-model"] == (
-        "omnitensor.training.document_model:main"
+        "omnitensor.training.document_model_cli:main"
     )
     assert set(project["project"]["optional-dependencies"]["document-producers"]) >= {
         "ncnn>=1.0.20260526",

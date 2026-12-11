@@ -9,6 +9,7 @@ from conftest import sample_manifest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from omnitensor.document_model_types import DocumentModelError, DocumentModelEvidence
 from omnitensor.registry import Workload
 from omnitensor.training.binding import (
     binding_manifest,
@@ -17,11 +18,7 @@ from omnitensor.training.binding import (
     publish_binding,
 )
 from omnitensor.training.contracts import TrainingError
-from omnitensor.training.document_model import (
-    DocumentModelError,
-    DocumentModelEvidence,
-    _binding_document,
-)
+from omnitensor.training.document_model_installation import binding_document
 
 
 def _loader(profile_id: str, manifest: dict):
@@ -287,12 +284,19 @@ def test_publication_preserves_path_document_prefix_and_writer_seam(tmp_path):
     assert observed[0][1] is document
 
 
-def test_document_private_facade_keeps_error_mapping_and_patch_seams(monkeypatch, tmp_path):
+def test_document_binding_maps_unknown_profile_and_invalid_manifest(tmp_path):
     malformed_source = SimpleNamespace(recipe=SimpleNamespace())
     evidence = DocumentModelEvidence(0, "GPU", 28, 0.9999, 1.0, 0.0002, 2)
-    monkeypatch.setattr("omnitensor.training.document_model.load_workloads", lambda _root: {})
     with pytest.raises(DocumentModelError) as unknown:
-        _binding_document(malformed_source, {}, "c" * 64, "d" * 64, evidence, tmp_path)
+        binding_document(
+            malformed_source,
+            {},
+            "c" * 64,
+            "d" * 64,
+            evidence,
+            tmp_path,
+            workload_loader=lambda _root: {},
+        )
     assert (unknown.value.code, unknown.value.detail) == (
         "profile-unknown",
         "no bundled profile is named document-intelligence",
@@ -313,16 +317,17 @@ def test_document_private_facade_keeps_error_mapping_and_patch_seams(monkeypatch
         )
     )
     artifact = {"sha256": "b" * 64}
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.load_workloads",
-        _loader("document-intelligence", base),
-    )
-    monkeypatch.setattr(
-        "omnitensor.training.document_model.validate_workload_document",
-        lambda _manifest: ["first", "second"],
-    )
     with pytest.raises(DocumentModelError) as invalid:
-        _binding_document(source, artifact, "c" * 64, "d" * 64, evidence, tmp_path)
+        binding_document(
+            source,
+            artifact,
+            "c" * 64,
+            "d" * 64,
+            evidence,
+            tmp_path,
+            workload_loader=_loader("document-intelligence", base),
+            workload_validator=lambda _manifest: ["first", "second"],
+        )
     assert (invalid.value.code, invalid.value.detail) == (
         "binding-invalid",
         "first; second",
