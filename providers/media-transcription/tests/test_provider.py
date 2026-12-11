@@ -14,6 +14,9 @@ from types import SimpleNamespace
 
 import numpy as np
 import omnitensor_media_transcription.documents as documents
+import omnitensor_media_transcription.errors as errors
+import omnitensor_media_transcription.formats as formats
+import omnitensor_media_transcription.models as models
 import omnitensor_media_transcription.presentations as presentations
 import omnitensor_media_transcription.provider as provider
 import pytest
@@ -23,6 +26,7 @@ from omnitensor.plugins.media_transcription import (
     MediaInfo,
     MediaModality,
     MediaTranscriptionError,
+    SpeechTranscript,
     VisualFrame,
     VisualTranscript,
 )
@@ -211,20 +215,20 @@ def _encoded_video(path: Path, video_codec: str, audio_codec: str | None) -> Pat
 def test_vulkan_lease_requires_file_and_serializes_access(tmp_path):
     lease_path = tmp_path / "gpu.lock"
     lease_path.touch()
-    lease = provider.VulkanLease(lease_path)
+    lease = models.VulkanLease(lease_path)
     stream = lease.acquire()
     assert not stream.closed
     lease.release(stream)
     assert stream.closed
     with lease.hold():
         assert lease_path.is_file()
-    with pytest.raises(provider.MediaGpuError, match="lease is unavailable"):
-        provider.VulkanLease(tmp_path / "missing")
+    with pytest.raises(errors.MediaGpuError, match="lease is unavailable"):
+        models.VulkanLease(tmp_path / "missing")
 
 
 @pytest.mark.asyncio
 async def test_av_adapter_decodes_real_image_audio_and_video(tmp_path):
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
     image = tmp_path / "scan.png"
     Image.new("RGB", (32, 16), "blue").save(image)
     image_info = await adapter.inspect(image)
@@ -266,7 +270,7 @@ async def test_av_adapter_decodes_real_image_audio_and_video(tmp_path):
 )
 async def test_every_advertised_audio_format_is_really_encoded_and_decoded(tmp_path, suffix, codec):
     source = _encoded_audio(tmp_path / f"voice.{suffix}", codec)
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
 
     info = await adapter.inspect(source)
     decoded = await adapter.decode_audio(source, CancellationController())
@@ -294,7 +298,7 @@ async def test_every_advertised_video_format_decodes_real_changing_frames_and_au
     tmp_path, suffix, video_codec, audio_codec
 ):
     source = _encoded_video(tmp_path / f"clip.{suffix}", video_codec, audio_codec)
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
 
     info = await adapter.inspect(source)
     frames = await adapter.sample(source, info, CancellationController())
@@ -313,7 +317,7 @@ async def test_every_advertised_video_format_decodes_real_changing_frames_and_au
 @pytest.mark.parametrize("suffix", ["png", "jpg", "webp"])
 async def test_complex_raster_image_formats_decode_with_mixed_script_layouts(tmp_path, suffix):
     source = _complex_raster(tmp_path / f"dense.{suffix}")
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
 
     info = await adapter.inspect(source)
     frames = await adapter.sample(source, info, CancellationController())
@@ -325,7 +329,7 @@ async def test_complex_raster_image_formats_decode_with_mixed_script_layouts(tmp
 @pytest.mark.asyncio
 async def test_complex_svg_is_safely_rasterized_to_one_bounded_visual(tmp_path):
     source = _complex_svg(tmp_path / "dense.svg")
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
 
     info = await adapter.inspect(source)
     frames = await adapter.sample(source, info, CancellationController())
@@ -361,7 +365,7 @@ async def test_complex_pdf_and_multipage_tiff_render_every_page_for_visual_trans
     tmp_path, suffix, factory
 ):
     source = factory(tmp_path / f"complex.{suffix}")
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
     info = await adapter.inspect(source)
     paths = []
 
@@ -370,14 +374,14 @@ async def test_complex_pdf_and_multipage_tiff_render_every_page_for_visual_trans
             cancellation.raise_if_cancelled()
             paths.append(frame.path)
             with Image.open(frame.path) as image:
-                assert image.width <= provider.MAX_RENDER_DIMENSION
-                assert image.height <= provider.MAX_RENDER_DIMENSION
+                assert image.width <= formats.MAX_RENDER_DIMENSION
+                assert image.height <= formats.MAX_RENDER_DIMENSION
             return VisualTranscript(None, "שלום · Привет", "A chart and embedded image.")
 
         async def release(self):
             return None
 
-    transcript = await provider.DocumentPageTranscriber(Vision()).transcribe(
+    transcript = await documents.DocumentPageTranscriber(Vision()).transcribe(
         source, CancellationController()
     )
 
@@ -389,7 +393,7 @@ async def test_complex_pdf_and_multipage_tiff_render_every_page_for_visual_trans
 
 @pytest.mark.asyncio
 async def test_av_adapter_refuses_unsupported_corrupt_missing_and_cancelled_media(tmp_path):
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
     # `.txt` used to be the example of a type this workload does not read.
     # It reads one now, so the example is a suffix that really is unsupported.
     unsupported = tmp_path / "item.bin"
@@ -421,7 +425,7 @@ async def test_presentation_archives_preserve_slide_text_and_transcribe_images(
     tmp_path, suffix, factory
 ):
     source = factory(tmp_path / f"slides{suffix}", image=_png_bytes())
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
     info = await adapter.inspect(source)
     assert info == MediaInfo(MediaModality.PRESENTATION, None, None, None, False, 1)
 
@@ -439,7 +443,7 @@ async def test_presentation_archives_preserve_slide_text_and_transcribe_images(
             return None
 
     vision = Vision()
-    transcript = await provider.PresentationArchiveTranscriber(vision).transcribe(
+    transcript = await presentations.PresentationArchiveTranscriber(vision).transcribe(
         source, CancellationController()
     )
 
@@ -468,16 +472,16 @@ async def test_text_only_and_blank_presentation_slides_have_deterministic_descri
         async def release(self):
             return None
 
-    result = await provider.PresentationArchiveTranscriber(UnusedVision()).transcribe(
+    result = await presentations.PresentationArchiveTranscriber(UnusedVision()).transcribe(
         source, CancellationController()
     )
     assert result[0].description == "Presentation slide containing text."
-    assert provider._slide_description("", ()) == "Blank presentation slide."
+    assert presentations._slide_description("", ()) == "Blank presentation slide."
 
 
 @pytest.mark.asyncio
 async def test_presentation_parser_refuses_unsafe_invalid_and_unbounded_archives(tmp_path):
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
     broken = tmp_path / "broken.pptx"
     broken.write_bytes(b"not a zip")
     with pytest.raises(MediaTranscriptionError, match="presentation-invalid"):
@@ -522,7 +526,7 @@ async def test_presentation_image_failure_and_cancellation_always_remove_temp_fi
             return None
 
     with pytest.raises(MediaTranscriptionError, match="presentation image is invalid"):
-        await provider.PresentationArchiveTranscriber(Vision()).transcribe(
+        await presentations.PresentationArchiveTranscriber(Vision()).transcribe(
             source, CancellationController()
         )
     assert not fixed_root.exists()
@@ -532,51 +536,53 @@ async def test_presentation_image_failure_and_cancellation_always_remove_temp_fi
     cancellation = CancellationController()
     cancellation.cancel()
     with pytest.raises(asyncio.CancelledError):
-        await provider.PresentationArchiveTranscriber(Vision()).transcribe(source, cancellation)
+        await presentations.PresentationArchiveTranscriber(Vision()).transcribe(
+            source, cancellation
+        )
     assert not fixed_root.exists()
 
 
 def test_duration_sampling_frame_and_audio_helpers_enforce_bounds():
     container = SimpleNamespace(duration=2_500_000)
-    assert provider._duration_ms(container, None) == 2500
+    assert formats._duration_ms(container, None) == 2500
     stream = SimpleNamespace(duration=4, time_base=0.5)
-    assert provider._duration_ms(SimpleNamespace(duration=None), stream) == 2000
+    assert formats._duration_ms(SimpleNamespace(duration=None), stream) == 2000
     packets = [
         SimpleNamespace(pts=0, dts=0, duration=1),
         SimpleNamespace(pts=None, dts=2, duration=1),
     ]
     demuxed = SimpleNamespace(duration=None, demux=lambda _stream: packets)
-    assert provider._duration_ms(demuxed, SimpleNamespace(duration=None, time_base=0.5)) == 1500
+    assert formats._duration_ms(demuxed, SimpleNamespace(duration=None, time_base=0.5)) == 1500
     with pytest.raises(MediaTranscriptionError, match="duration is unavailable"):
-        provider._demux_duration_ms(SimpleNamespace(), stream)
+        formats._demux_duration_ms(SimpleNamespace(), stream)
     without_timestamps = SimpleNamespace(
         demux=lambda _stream: [SimpleNamespace(pts=None, dts=None, duration=0)]
     )
     with pytest.raises(MediaTranscriptionError, match="duration is unavailable"):
-        provider._demux_duration_ms(without_timestamps, stream)
+        formats._demux_duration_ms(without_timestamps, stream)
     # No ceiling: an eleven-minute recording is measured like any other.
     long_recording = SimpleNamespace(
         demux=lambda _stream: [SimpleNamespace(pts=0, dts=0, duration=660_000 * 2)]
     )
-    assert provider._demux_duration_ms(long_recording, stream) == 660_000_000
+    assert formats._demux_duration_ms(long_recording, stream) == 660_000_000
     for duration in (None, 0):
         with pytest.raises(MediaTranscriptionError):
-            provider._duration_ms(SimpleNamespace(duration=duration), None)
+            formats._duration_ms(SimpleNamespace(duration=duration), None)
 
-    assert provider._sample_timestamps(1) == (0,)
-    assert provider._sample_timestamps(30_000) == (0, 29_999)
-    assert len(provider._sample_timestamps(300_000)) == 20
+    assert formats._sample_timestamps(1) == (0,)
+    assert formats._sample_timestamps(30_000) == (0, 29_999)
+    assert len(formats._sample_timestamps(300_000)) == 20
     # The cadence carries on past five minutes rather than refusing.
-    assert len(provider._sample_timestamps(600_000)) == 40
+    assert len(formats._sample_timestamps(600_000)) == 40
     with pytest.raises(MediaTranscriptionError, match="video duration is invalid"):
-        provider._sample_timestamps(0)
+        formats._sample_timestamps(0)
 
     frames = [SimpleNamespace(pts=1), SimpleNamespace(pts=3)]
     stream = SimpleNamespace(time_base=0.5)
-    assert provider._frame_at_or_after(iter(frames), stream, 1000) is frames[1]
-    assert provider._frame_at_or_after(iter([SimpleNamespace(pts=None)]), stream, 1).pts is None
+    assert formats._frame_at_or_after(iter(frames), stream, 1000) is frames[1]
+    assert formats._frame_at_or_after(iter([SimpleNamespace(pts=None)]), stream, 1).pts is None
     with pytest.raises(MediaTranscriptionError, match="no frame"):
-        provider._frame_at_or_after(iter(()), stream, 1)
+        formats._frame_at_or_after(iter(()), stream, 1)
 
     class AudioFrame:
         def __init__(self, size):
@@ -585,31 +591,31 @@ def test_duration_sampling_frame_and_audio_helpers_enforce_bounds():
         def to_ndarray(self):
             return np.ones((1, self.size), dtype=np.float64)
 
-    (chunk,) = provider._resampled_chunks(AudioFrame(2), np)
+    (chunk,) = formats._resampled_chunks(AudioFrame(2), np)
     assert chunk.tolist() == [1.0, 1.0]
     assert chunk.dtype == np.float32
-    assert provider._resampled_chunks(None, np) == ()
-    assert len(provider._resampled_chunks([AudioFrame(2), AudioFrame(3)], np)) == 2
+    assert formats._resampled_chunks(None, np) == ()
+    assert len(formats._resampled_chunks([AudioFrame(2), AudioFrame(3)], np)) == 2
     # No ceiling on a recording: more than one window's worth is split, and
     # every sample comes out with the offset it belongs to.
-    buffer = provider._WindowBuffer(provider.AUDIO_WINDOW_SAMPLES, np)
-    windows = list(buffer.add(np.ones(provider.AUDIO_WINDOW_SAMPLES * 2 + 5, dtype=np.float32)))
+    buffer = formats._WindowBuffer(formats.AUDIO_WINDOW_SAMPLES, np)
+    windows = list(buffer.add(np.ones(formats.AUDIO_WINDOW_SAMPLES * 2 + 5, dtype=np.float32)))
     windows.extend(buffer.flush())
     assert [start for start, _ in windows] == [
         0,
-        provider.AUDIO_WINDOW_SAMPLES,
-        provider.AUDIO_WINDOW_SAMPLES * 2,
+        formats.AUDIO_WINDOW_SAMPLES,
+        formats.AUDIO_WINDOW_SAMPLES * 2,
     ]
     assert [int(samples.size) for _, samples in windows] == [
-        provider.AUDIO_WINDOW_SAMPLES,
-        provider.AUDIO_WINDOW_SAMPLES,
+        formats.AUDIO_WINDOW_SAMPLES,
+        formats.AUDIO_WINDOW_SAMPLES,
         5,
     ]
 
 
 @pytest.mark.asyncio
 async def test_adapter_failure_branches_remain_typed_and_clean(monkeypatch, tmp_path):
-    adapter = provider.AvMediaAdapter()
+    adapter = formats.AvMediaAdapter()
     missing = tmp_path / "missing.mp4"
     with pytest.raises(MediaTranscriptionError, match="could not be decoded"):
         await adapter.inspect(missing)
@@ -652,30 +658,28 @@ async def test_adapter_failure_branches_remain_typed_and_clean(monkeypatch, tmp_
 
 
 def test_svg_document_and_slide_failure_branches_are_bounded(monkeypatch, tmp_path):
-    assert provider._svg_output_size(
+    assert formats._svg_output_size(
         b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 160'/>"
     ) == (1600, 800)
     with pytest.raises(ValueError, match="viewBox is invalid"):
-        provider._svg_output_size(b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10'/>")
+        formats._svg_output_size(b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10'/>")
     with pytest.raises(ValueError, match="dimensions are invalid"):
-        provider._svg_output_size(
-            b"<svg xmlns='http://www.w3.org/2000/svg' width='0' height='10'/>"
-        )
+        formats._svg_output_size(b"<svg xmlns='http://www.w3.org/2000/svg' width='0' height='10'/>")
     # No ceiling on what a page says: a slide of 16,385 characters is a slide
     # somebody wrote, and it used to lose the whole job.
-    assert provider._joined_slide_text(("x" * 16_385,)) == "x" * 16_385
+    assert presentations._joined_slide_text(("x" * 16_385,)) == "x" * 16_385
 
     unsupported = tmp_path / "document.bin"
     unsupported.write_bytes(b"x")
     with pytest.raises(MediaTranscriptionError, match="could not be decoded"):
-        provider._open_document(unsupported)
+        documents._open_document(unsupported)
 
     # A sixty-five page document is read, not refused for its length — and it
     # is opened once for all of it rather than once per page.
     many = tmp_path / "pages.tiff"
     pages = [Image.new("1", (1, 1)) for _index in range(65)]
     pages[0].save(many, save_all=True, append_images=pages[1:])
-    opened = provider._open_document(many)
+    opened = documents._open_document(many)
     try:
         assert opened.page_count == 65
     finally:
@@ -694,9 +698,9 @@ def test_svg_document_and_slide_failure_branches_are_bounded(monkeypatch, tmp_pa
             raise self._error
 
     with pytest.raises(MediaTranscriptionError, match="refused"):
-        provider._read_page(Refusing(refusal), root, 1)
+        documents._read_page(Refusing(refusal), root, 1)
     with pytest.raises(MediaTranscriptionError, match="could not be rendered"):
-        provider._read_page(Refusing(RuntimeError("decoder crashed")), root, 1)
+        documents._read_page(Refusing(RuntimeError("decoder crashed")), root, 1)
 
 
 def _install_fake_whisper(monkeypatch, *, good_device=True):
@@ -748,10 +752,10 @@ def test_whisper_vulkan_proves_device_transcribes_and_releases(monkeypatch, tmp_
             ((0, np.ones(160, dtype=np.float32)),)
         )
     )
-    transcriber = provider.WhisperVulkanTranscriber(
+    transcriber = models.WhisperVulkanTranscriber(
         tmp_path / "model.bin",
         decoder,
-        provider.VulkanLease(lease_path),
+        models.VulkanLease(lease_path),
     )
     transcript = transcriber._transcribe_sync(tmp_path / "voice.wav", CancellationController())
     assert transcript.language == "he"
@@ -767,16 +771,16 @@ def test_whisper_vulkan_refuses_unproved_device_and_closes_context(monkeypatch, 
     native = _install_fake_whisper(monkeypatch, good_device=False)
     lease_path = tmp_path / "lease"
     lease_path.touch()
-    transcriber = provider.WhisperVulkanTranscriber(
+    transcriber = models.WhisperVulkanTranscriber(
         tmp_path / "model.bin",
         SimpleNamespace(),
-        provider.VulkanLease(lease_path),
+        models.VulkanLease(lease_path),
     )
-    with pytest.raises(provider.MediaGpuError, match="did not prove"):
+    with pytest.raises(errors.MediaGpuError, match="did not prove"):
         transcriber._load()
     assert len(native.freed) == 1
-    provider._close_whisper(None)
-    provider._close_whisper(SimpleNamespace(_ctx=None))
+    models._close_whisper(None)
+    models._close_whisper(SimpleNamespace(_ctx=None))
 
 
 @pytest.mark.asyncio
@@ -798,14 +802,14 @@ async def test_whisper_async_preflight_and_empty_or_spoken_audio(monkeypatch, tm
                 yield 0, self.audio
 
     decoder = Decoder()
-    transcriber = provider.WhisperVulkanTranscriber(
+    transcriber = models.WhisperVulkanTranscriber(
         tmp_path / "model.bin",
         decoder,
-        provider.VulkanLease(lease_path),
+        models.VulkanLease(lease_path),
     )
     await transcriber.preflight()
     assert await transcriber.transcribe(tmp_path / "empty.wav", CancellationController()) == (
-        provider.SpeechTranscript(None, ())
+        SpeechTranscript(None, ())
     )
     decoder.audio = np.ones(160, dtype=np.float32)
     spoken = await transcriber.transcribe(tmp_path / "spoken.wav", CancellationController())
@@ -889,10 +893,10 @@ def test_qwen_vulkan_proves_full_offload_transcribes_and_releases(monkeypatch, t
     lease_path.touch()
     image = tmp_path / "frame.png"
     Image.new("RGB", (900, 600), "blue").save(image)
-    transcriber = provider.QwenVulkanVisualTranscriber(
+    transcriber = models.QwenVulkanVisualTranscriber(
         tmp_path / "model.gguf",
         tmp_path / "mmproj.gguf",
-        provider.VulkanLease(lease_path),
+        models.VulkanLease(lease_path),
     )
     result = transcriber._transcribe_sync(VisualFrame(image, 10), CancellationController())
     assert result.visible_text == "שלום"
@@ -936,12 +940,12 @@ def test_qwen_vulkan_refuses_unproved_or_invalid_output(
     lease_path.touch()
     image = tmp_path / "frame.png"
     Image.new("RGB", (8, 8), "blue").save(image)
-    transcriber = provider.QwenVulkanVisualTranscriber(
+    transcriber = models.QwenVulkanVisualTranscriber(
         tmp_path / "model.gguf",
         tmp_path / "mmproj.gguf",
-        provider.VulkanLease(lease_path),
+        models.VulkanLease(lease_path),
     )
-    expected = provider.MediaGpuError if not good_device else MediaTranscriptionError
+    expected = errors.MediaGpuError if not good_device else MediaTranscriptionError
     with pytest.raises(expected):
         transcriber._transcribe_sync(VisualFrame(image, None), CancellationController())
     transcriber._release_sync()
@@ -954,10 +958,10 @@ async def test_qwen_async_lifecycle_and_missing_runtime(monkeypatch, tmp_path):
     lease_path.touch()
     image = tmp_path / "frame.png"
     Image.new("RGB", (8, 8), "blue").save(image)
-    transcriber = provider.QwenVulkanVisualTranscriber(
+    transcriber = models.QwenVulkanVisualTranscriber(
         tmp_path / "model.gguf",
         tmp_path / "mmproj.gguf",
-        provider.VulkanLease(lease_path),
+        models.VulkanLease(lease_path),
     )
     await transcriber.preflight()
     result = await transcriber.transcribe(VisualFrame(image, None), CancellationController())
@@ -966,8 +970,8 @@ async def test_qwen_async_lifecycle_and_missing_runtime(monkeypatch, tmp_path):
 
     monkeypatch.setitem(sys.modules, "llama_cpp", None)
     monkeypatch.setitem(sys.modules, "llama_cpp.llama_chat_format", None)
-    with pytest.raises(provider.MediaGpuError, match="runtime is unavailable"):
-        provider.QwenVulkanVisualTranscriber._runtime()
+    with pytest.raises(errors.MediaGpuError, match="runtime is unavailable"):
+        models.QwenVulkanVisualTranscriber._runtime()
 
 
 def test_create_binds_exact_bootstrap_artifacts_and_preflight(monkeypatch, tmp_path):
@@ -1017,11 +1021,11 @@ def test_create_binds_exact_bootstrap_artifacts_and_preflight(monkeypatch, tmp_p
     async def speech_preflight(_self):
         preflight_order.append("speech")
 
-    monkeypatch.setattr(provider.QwenVulkanVisualTranscriber, "preflight", vision_preflight)
+    monkeypatch.setattr(models.QwenVulkanVisualTranscriber, "preflight", vision_preflight)
     monkeypatch.setattr(
-        provider.QwenVulkanVisualTranscriber, "_runtime", staticmethod(vision_runtime)
+        models.QwenVulkanVisualTranscriber, "_runtime", staticmethod(vision_runtime)
     )
-    monkeypatch.setattr(provider.WhisperVulkanTranscriber, "preflight", speech_preflight)
+    monkeypatch.setattr(models.WhisperVulkanTranscriber, "preflight", speech_preflight)
     plugin = provider.create()
     assert requested_plugin_ids == [provider.PLUGIN_ID]
     assert plugin.plugin_id == provider.PLUGIN_ID
@@ -1031,34 +1035,33 @@ def test_create_binds_exact_bootstrap_artifacts_and_preflight(monkeypatch, tmp_p
 
     missing_lease = PluginBootstrap(provider.PLUGIN_ID, bootstrap.artifacts, None, None)
     monkeypatch.setattr(provider, "current_plugin_bootstrap", lambda _plugin_id: missing_lease)
-    with pytest.raises(provider.MediaGpuError) as excinfo:
+    with pytest.raises(errors.MediaGpuError) as excinfo:
         provider.create()
     assert str(excinfo.value) == "GPU accelerator grant is unavailable"
 
     projector_path.unlink()
     monkeypatch.setattr(provider, "current_plugin_bootstrap", lambda _plugin_id: bootstrap)
-    with pytest.raises(provider.MediaGpuError) as excinfo:
+    with pytest.raises(errors.MediaGpuError) as excinfo:
         provider.create()
     assert str(excinfo.value) == "the visual projector is unavailable"
 
 
-def test_public_provider_exports_are_bounded():
+def test_provider_exports_only_its_composition_root():
     assert provider.__all__ == [
-        "AvMediaAdapter",
-        "DocumentPageTranscriber",
+        "OCR_DET_ARTIFACT_ID",
+        "OCR_REC_ARTIFACT_ID",
+        "PLUGIN_ID",
         "PROVIDER_ID",
-        "PresentationArchiveTranscriber",
-        "QwenVulkanVisualTranscriber",
-        "MediaGpuError",
-        "VulkanLease",
-        "WhisperVulkanTranscriber",
+        "SPEECH_ARTIFACT_ID",
+        "VISION_ARTIFACT_ID",
+        "VISION_PROJECTOR",
         "create",
     ]
-    assert provider.AvMediaAdapter.__module__.endswith(".formats")
-    assert provider.WhisperVulkanTranscriber.__module__.endswith(".models")
-    assert provider.QwenVulkanVisualTranscriber.__module__.endswith(".models")
-    assert provider.DocumentPageTranscriber.__module__.endswith(".documents")
-    assert provider.PresentationArchiveTranscriber.__module__.endswith(".presentations")
+    for name in ("_open_document", "_close_whisper", "_demux_duration_ms", "SpeechTranscript"):
+        assert not hasattr(provider, name), name
+
+
+SEVEN_B_VISION_ARTIFACT_ID = "qwen2-5-vl-7b-instruct"
 
 
 def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path):
@@ -1073,7 +1076,7 @@ def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path):
     (tmp_path / provider.VISION_PROJECTOR).touch()
     artifacts = (
         BootstrapArtifact(
-            provider.LEGACY_VISION_ARTIFACT_ID,
+            SEVEN_B_VISION_ARTIFACT_ID,
             "1.0.0",
             "gguf",
             "vl",
@@ -1101,7 +1104,7 @@ def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path):
         artifacts,
         None,
         lease_path,
-        model_choice=provider.LEGACY_VISION_ARTIFACT_ID,
+        model_choice=SEVEN_B_VISION_ARTIFACT_ID,
     )
     monkeypatch.setattr(provider, "current_plugin_bootstrap", lambda _plugin_id: chosen)
 

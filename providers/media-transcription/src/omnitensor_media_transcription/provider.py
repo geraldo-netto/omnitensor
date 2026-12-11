@@ -1,48 +1,22 @@
-"""Composition facade for qualified multimedia transcription adapters."""
-
-# ruff: noqa: F401 -- compatibility facade intentionally re-exports legacy names.
+"""Composition root that wires the qualified multimedia transcription adapters."""
 
 from __future__ import annotations
 
 import asyncio
-import importlib.metadata
-import importlib.resources
 
 from omnitensor.plugins.media_transcription import (
     MediaProviderIdentity,
     MediaTranscriptionPlugin,
-    SpeechTranscript,
 )
 from omnitensor.sdk import current_plugin_bootstrap
 
-from .documents import DocumentPageTranscriber, _open_document, _read_page
+from .documents import DocumentPageTranscriber
 from .enrichment import EnrichedVisualTranscriber
 from .errors import MediaGpuError
-from .formats import (
-    AUDIO_SAMPLE_RATE,
-    AUDIO_WINDOW_SAMPLES,
-    MAX_RENDER_DIMENSION,
-    AvMediaAdapter,
-    _demux_duration_ms,
-    _duration_ms,
-    _frame_at_or_after,
-    _resampled_chunks,
-    _sample_timestamps,
-    _svg_output_size,
-    _WindowBuffer,
-)
-from .models import (
-    QwenVulkanVisualTranscriber,
-    VulkanLease,
-    WhisperVulkanTranscriber,
-    _close_whisper,
-)
+from .formats import AvMediaAdapter
+from .models import QwenVulkanVisualTranscriber, VulkanLease, WhisperVulkanTranscriber
 from .ocr import VulkanOcr
-from .presentations import (
-    PresentationArchiveTranscriber,
-    _joined_slide_text,
-    _slide_description,
-)
+from .presentations import PresentationArchiveTranscriber
 
 PLUGIN_ID = "media-transcription"
 PROVIDER_ID = "media-transcription-vulkan"
@@ -51,7 +25,6 @@ PROVIDER_ID = "media-transcription-vulkan"
 # only local model that reads Hebrew nearly perfectly. The 7B stays declared
 # and selectable, so switching back is one set-profile-model away.
 VISION_ARTIFACT_ID = "qwen3-5-9b-q4-k-m"
-LEGACY_VISION_ARTIFACT_ID = "qwen2-5-vl-7b-instruct"
 SPEECH_ARTIFACT_ID = "whisper-small-multilingual"
 VISION_PROJECTOR = "mmproj.gguf"
 OCR_DET_ARTIFACT_ID = "ppocrv6-medium-det"
@@ -123,13 +96,12 @@ def create() -> MediaTranscriptionPlugin:
 
 
 __all__ = [
-    "AvMediaAdapter",
-    "DocumentPageTranscriber",
+    "OCR_DET_ARTIFACT_ID",
+    "OCR_REC_ARTIFACT_ID",
+    "PLUGIN_ID",
     "PROVIDER_ID",
-    "PresentationArchiveTranscriber",
-    "QwenVulkanVisualTranscriber",
-    "MediaGpuError",
-    "VulkanLease",
-    "WhisperVulkanTranscriber",
+    "SPEECH_ARTIFACT_ID",
+    "VISION_ARTIFACT_ID",
+    "VISION_PROJECTOR",
     "create",
 ]

@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import omnitensor_media_transcription.archives as archives
+import omnitensor_media_transcription.errors as errors
 import omnitensor_media_transcription.models as models
 import omnitensor_media_transcription.presentations as presentations
 import omnitensor_media_transcription.provider as provider
@@ -61,16 +62,16 @@ class _Lease:
 def test_model_constructors_preserve_every_qualified_dependency(tmp_path):
     lease_path = tmp_path / "lease"
     lease_path.touch()
-    lease = provider.VulkanLease(lease_path)
+    lease = models.VulkanLease(lease_path)
     assert lease._path == lease_path
 
-    with pytest.raises(provider.MediaGpuError) as error:
-        provider.VulkanLease(tmp_path / "missing")
+    with pytest.raises(errors.MediaGpuError) as error:
+        models.VulkanLease(tmp_path / "missing")
     assert str(error.value) == "GPU accelerator lease is unavailable"
 
     decoder = object()
     speech_path = tmp_path / "speech.bin"
-    whisper = provider.WhisperVulkanTranscriber(speech_path, decoder, lease)
+    whisper = models.WhisperVulkanTranscriber(speech_path, decoder, lease)
     assert whisper._model_path == speech_path
     assert whisper._decoder is decoder
     assert whisper._lease is lease
@@ -78,7 +79,7 @@ def test_model_constructors_preserve_every_qualified_dependency(tmp_path):
 
     vision_path = tmp_path / "vision.gguf"
     projector_path = tmp_path / "mmproj.gguf"
-    qwen = provider.QwenVulkanVisualTranscriber(vision_path, projector_path, lease)
+    qwen = models.QwenVulkanVisualTranscriber(vision_path, projector_path, lease)
     assert qwen._model_path == vision_path
     assert qwen._projector_path == projector_path
     assert qwen._lease is lease
@@ -116,7 +117,7 @@ def test_whisper_load_uses_exact_vulkan_configuration(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "pywhispercpp.model", model_module)
 
     model_path = tmp_path / "whisper.bin"
-    transcriber = provider.WhisperVulkanTranscriber(model_path, object(), _Lease())
+    transcriber = models.WhisperVulkanTranscriber(model_path, object(), _Lease())
     model, logs = transcriber._load()
 
     assert observed == {
@@ -137,16 +138,16 @@ def test_whisper_load_uses_exact_vulkan_configuration(monkeypatch, tmp_path):
     assert transcriber._device_proven is True
 
     context = model._ctx
-    provider._close_whisper(model)
+    models._close_whisper(model)
     assert model._ctx is None
     assert native.freed == [context]
 
 
 def test_whisper_load_reports_exact_runtime_and_device_failures(monkeypatch, tmp_path):
-    transcriber = provider.WhisperVulkanTranscriber(tmp_path / "whisper.bin", object(), _Lease())
+    transcriber = models.WhisperVulkanTranscriber(tmp_path / "whisper.bin", object(), _Lease())
     monkeypatch.setitem(sys.modules, "_pywhispercpp", None)
     monkeypatch.setitem(sys.modules, "pywhispercpp.model", None)
-    with pytest.raises(provider.MediaGpuError) as error:
+    with pytest.raises(errors.MediaGpuError) as error:
         transcriber._load()
     assert str(error.value) == "install pywhispercpp 1.5.0 from source with GGML_VULKAN=1"
 
@@ -165,7 +166,7 @@ def test_whisper_load_reports_exact_runtime_and_device_failures(monkeypatch, tmp
     model_module.Model = Model
     monkeypatch.setitem(sys.modules, "_pywhispercpp", native)
     monkeypatch.setitem(sys.modules, "pywhispercpp.model", model_module)
-    with pytest.raises(provider.MediaGpuError) as error:
+    with pytest.raises(errors.MediaGpuError) as error:
         transcriber._load()
     assert str(error.value) == "Whisper did not prove it loaded onto a Vulkan device"
     assert len(native.freed) == 1
@@ -200,7 +201,7 @@ def test_whisper_transcription_preserves_exact_inference_and_segment_bounds(tmp_
             cancellation.raise_if_cancelled()
             yield 0, audio
 
-    transcriber = provider.WhisperVulkanTranscriber(tmp_path / "whisper.bin", Decoder(), _Lease())
+    transcriber = models.WhisperVulkanTranscriber(tmp_path / "whisper.bin", Decoder(), _Lease())
     transcriber._load = lambda: (model, ())
     cancellation = CancellationController()
     transcript = transcriber._transcribe_sync(tmp_path / "voice.wav", cancellation)
@@ -267,7 +268,7 @@ def test_every_window_is_transcribed_and_its_times_are_absolute(tmp_path):
             yield 16_000 * 300, window
             yield 16_000 * 600, SimpleNamespace(size=16_000 * 5)
 
-    transcriber = provider.WhisperVulkanTranscriber(tmp_path / "whisper.bin", Decoder(), _Lease())
+    transcriber = models.WhisperVulkanTranscriber(tmp_path / "whisper.bin", Decoder(), _Lease())
     transcriber._load = lambda: (Model(), ())
     transcript = transcriber._transcribe_sync(tmp_path / "long.wav", CancellationController())
 
@@ -289,7 +290,7 @@ def test_a_recording_with_no_audio_never_loads_a_model(tmp_path):
         def decode_audio_windows(_source, _cancellation):
             return iter(())
 
-    transcriber = provider.WhisperVulkanTranscriber(tmp_path / "whisper.bin", Decoder(), _Lease())
+    transcriber = models.WhisperVulkanTranscriber(tmp_path / "whisper.bin", Decoder(), _Lease())
     transcriber._load = lambda: loads.append(True) or (None, ())
     assert transcriber._transcribe_sync(
         tmp_path / "silent.wav", CancellationController()
@@ -297,8 +298,8 @@ def test_a_recording_with_no_audio_never_loads_a_model(tmp_path):
     assert loads == []
 
 
-def _qwen_transcriber(tmp_path) -> provider.QwenVulkanVisualTranscriber:
-    return provider.QwenVulkanVisualTranscriber(
+def _qwen_transcriber(tmp_path) -> models.QwenVulkanVisualTranscriber:
+    return models.QwenVulkanVisualTranscriber(
         tmp_path / "vision.gguf",
         tmp_path / "mmproj.gguf",
         _Lease(),
@@ -434,7 +435,7 @@ def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path, monkeypa
     """OMNI-0649: text and vision honor the same service placement setting."""
     monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, str(gpu_layers))
     lease = _Lease()
-    transcriber = provider.QwenVulkanVisualTranscriber(
+    transcriber = models.QwenVulkanVisualTranscriber(
         tmp_path / "vision.gguf",
         tmp_path / "mmproj.gguf",
         lease,
@@ -503,7 +504,7 @@ def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path, monkeypa
 
 def test_qwen_load_releases_resources_and_reports_exact_unproved_offload(tmp_path):
     lease = _Lease()
-    transcriber = provider.QwenVulkanVisualTranscriber(
+    transcriber = models.QwenVulkanVisualTranscriber(
         tmp_path / "vision.gguf",
         tmp_path / "mmproj.gguf",
         lease,
@@ -539,7 +540,7 @@ def test_qwen_load_releases_resources_and_reports_exact_unproved_offload(tmp_pat
             self.closed = True
 
     transcriber._runtime = lambda: (Llama, native, Handler)
-    with pytest.raises(provider.MediaGpuError) as error:
+    with pytest.raises(errors.MediaGpuError) as error:
         transcriber._ensure_loaded()
     assert str(error.value) == "Qwen VL did not prove a Vulkan load"
     assert observed["handler"]._exit_stack.closed is True
@@ -550,8 +551,8 @@ def test_qwen_load_releases_resources_and_reports_exact_unproved_offload(tmp_pat
 def test_qwen_runtime_and_whisper_context_failures_are_exact(monkeypatch):
     monkeypatch.setitem(sys.modules, "llama_cpp", None)
     monkeypatch.setitem(sys.modules, "llama_cpp.llama_chat_format", None)
-    with pytest.raises(provider.MediaGpuError) as error:
-        provider.QwenVulkanVisualTranscriber._runtime()
+    with pytest.raises(errors.MediaGpuError) as error:
+        models.QwenVulkanVisualTranscriber._runtime()
     assert str(error.value) == "Vulkan llama-cpp-python runtime is unavailable"
 
     native = types.ModuleType("_pywhispercpp")
@@ -560,7 +561,7 @@ def test_qwen_runtime_and_whisper_context_failures_are_exact(monkeypatch):
     monkeypatch.setitem(sys.modules, "_pywhispercpp", native)
     context = object()
     model = SimpleNamespace(_ctx=context)
-    provider._close_whisper(model)
+    models._close_whisper(model)
     assert model._ctx is None
     assert native.freed == [context]
 
@@ -998,7 +999,7 @@ def test_create_wires_one_shared_adapter_lease_and_vision_into_every_port(monkey
     assert plugin._documents._vision is plugin._vision
 
     projector_path.unlink()
-    with pytest.raises(provider.MediaGpuError) as error:
+    with pytest.raises(errors.MediaGpuError) as error:
         provider.create()
     assert str(error.value) == "the visual projector is unavailable"
 
@@ -1017,6 +1018,6 @@ def test_the_gpu_layer_knob_reaches_the_vision_load(monkeypatch):
     monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, " 24 ")
     assert models._gpu_layer_budget() == 24
     monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, "many")
-    with pytest.raises(provider.MediaGpuError) as refusal:
+    with pytest.raises(errors.MediaGpuError) as refusal:
         models._gpu_layer_budget()
     assert "must be an integer, not 'many'" in str(refusal.value)
