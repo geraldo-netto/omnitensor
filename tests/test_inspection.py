@@ -179,6 +179,15 @@ def test_an_entry_publishes_the_manifests_input_schema_verbatim():
     assert entry["inputSchema"] is not plugin.manifest["plugin"]["schemas"]["input"]
 
 
+def test_the_contract_refuses_an_entry_without_its_input_schema():
+    """Every manifest declares a payload contract, so every entry publishes it."""
+    entry = plugin_inventory_entry(resolved(), resolve_artifact=ready)
+    del entry["inputSchema"]
+    document = {"version": PLUGIN_INVENTORY_VERSION, "generatedAt": 0, "plugins": [entry]}
+
+    assert validate_document(INVENTORY_SCHEMA, document) != []
+
+
 def test_an_entry_carries_the_stored_configuration_and_its_revision():
     entry = plugin_inventory_entry(
         resolved(configuration=SECRET_SCHEMA),

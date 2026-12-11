@@ -41,7 +41,8 @@
         "artifacts",
         "permissions",
         "configurationSchema",
-        "secretConfigurationKeys"
+        "secretConfigurationKeys",
+        "inputSchema"
       ],
       "properties": {
         "id": {
@@ -205,7 +206,7 @@
           "maxProperties": 64
         },
         "inputSchema": {
-          "description": "Verbatim copy of the manifest's plugin.schemas.input: what this workload accepts as a job payload. Optional, like workerDetail: an entry that always carried it would be a field an older consumer rejects.",
+          "description": "Verbatim copy of the manifest's plugin.schemas.input: what this workload accepts as a job payload. Every manifest declares one, so every entry carries it.",
           "type": "object"
         },
         "configuration": {

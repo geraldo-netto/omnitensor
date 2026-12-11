@@ -116,7 +116,7 @@ def plugin_inventory_entry(
     declared = list(declaration["permissions"])
     granted = set(granted_permissions)
     configuration_schema = declaration["schemas"]["configuration"]
-    input_schema = declaration["schemas"].get("input")
+    input_schema = declaration["schemas"]["input"]
     secret_keys = secret_configuration_keys(configuration_schema)
     return {
         "id": plugin.plugin_id,
@@ -154,10 +154,8 @@ def plugin_inventory_entry(
         "configurationSchema": configuration_schema,
         "secretConfigurationKeys": list(secret_keys),
         # Verbatim from the manifest, so a consumer can build the payload a
-        # job submission is validated against. Optional, like workerDetail:
-        # an entry that always carried it would be a field an older consumer
-        # rejects.
-        **({"inputSchema": copy.deepcopy(input_schema)} if isinstance(input_schema, dict) else {}),
+        # job submission is validated against. Every manifest declares one.
+        "inputSchema": copy.deepcopy(input_schema),
         # The stored values this workload actually runs on, with every
         # secret-marked key withheld — a stored value can be a resolved
         # secret reference. Absent, never null, when the manifest declares
