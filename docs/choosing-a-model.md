@@ -96,9 +96,11 @@ declaring the artifact in the workload's manifest — see
 Not every pinned artifact is one of these. A manifest pins everything the
 workload *uses*, and most workloads use a model nobody picks: the BGE embedder
 behind a document question, DictaLM behind a Hebrew target, Whisper behind a
-recording. Those declare `"selectable": false`, `describe-plugins` publishes
-that beside each artifact, and `set-profile-model` refuses them — choosing one
-would have ended at a worker that cannot do the work.
+recording. Every artifact states `"selectable"` explicitly — the manifest
+schema refuses one that does not — and those declare `"selectable": false`;
+`describe-plugins` publishes that beside each artifact, and
+`set-profile-model` refuses them — choosing one would have ended at a worker
+that cannot do the work.
 
 Candidates that were measured but not installed live in
 `~/.local/share/omnitensor/benchmark-candidates`, and

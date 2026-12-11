@@ -120,7 +120,12 @@ def sample_manifest(workload_id: str = "sample-workload", **requirement_override
             },
             "triggers": ["manual"],
             # A bundled profile declares the model it routes to as its artifact.
-            "artifacts": [{key: model[key] for key in ("id", "version", "format", "sha256")}]
+            "artifacts": [
+                {
+                    **{key: model[key] for key in ("id", "version", "format", "sha256")},
+                    "selectable": True,
+                }
+            ]
             if isinstance(model, dict) and model.get("sha256")
             else [],
             "permissions": [],

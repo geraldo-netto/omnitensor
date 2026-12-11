@@ -418,6 +418,7 @@ def test_provider_distribution_manifest_and_entry_point_identity_agree(plugin_id
             [
                 {
                     "id": reference.id,
+                    "selectable": True,
                     "version": reference.version,
                     "format": reference.format,
                     "sha256": reference.sha256,

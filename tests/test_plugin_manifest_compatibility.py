@@ -92,8 +92,8 @@ def test_every_bundled_workload_is_version_two_and_declares_its_model_artifact()
         model = manifest["requirements"]["model"]
         declared = (
             [
-                {"id": model["id"], "version": model["version"], "format": model["format"]}
-                | {"sha256": model["sha256"]}
+                {"id": model["id"], "selectable": True, "version": model["version"]}
+                | {"format": model["format"], "sha256": model["sha256"]}
             ]
             if model and model.get("sha256")
             else []

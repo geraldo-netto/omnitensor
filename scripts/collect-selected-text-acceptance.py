@@ -128,7 +128,7 @@ def _receipt_artifact_ids(
         matches = [
             item["id"]
             for item in declared
-            if item["sha256"] == digest and (item.get("selectable", True) is selectable)
+            if item["sha256"] == digest and item["selectable"] is selectable
         ]
         if len(matches) != 1:
             role = "selectable primary" if selectable else "fixed Hebrew"

@@ -105,6 +105,7 @@
     "artifacts": [
       {
         "id": "visual-library-classifier",
+        "selectable": true,
         "version": "1.2.0",
         "format": "ncnn",
         "sha256": "6a38784ab51f056e5ecdf208120f8a9174b74831255e66b74c4dd6bf755a4324"

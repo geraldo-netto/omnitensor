@@ -41,7 +41,7 @@ class ArtifactReadiness:
     # Whether a person may choose this as the workload's model. A manifest
     # pins every artifact the workload uses, and a client building a dropdown
     # from the list without this offers the embedder behind a question.
-    selectable: bool = True
+    selectable: bool
 
 
 def artifact_readiness(
@@ -56,9 +56,7 @@ def artifact_readiness(
     """
     readiness: list[ArtifactReadiness] = []
     for declared in plugin.manifest["plugin"]["artifacts"]:
-        # Absent means selectable, so a manifest written before the field
-        # keeps the meaning it had.
-        selectable = declared.get("selectable", True) is not False
+        selectable = declared["selectable"]
         try:
             resolution = resolve(declared["id"])
         except Exception as error:  # noqa: BLE001 - store failures are arbitrary

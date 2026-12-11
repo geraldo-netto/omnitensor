@@ -224,7 +224,7 @@ class InstalledPluginRuntime:
             for artifact in artifacts
             if isinstance(artifact, dict)
             and isinstance(artifact.get("id"), str)
-            and artifact.get("selectable", True) is not False
+            and artifact.get("selectable") is True
         )
 
     def configuration_spec(self, plugin_id: str) -> PluginConfigurationSpec | None:

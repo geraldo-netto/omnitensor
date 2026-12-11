@@ -59,7 +59,7 @@ def snapshot(plugins, workers=()) -> FakeSnapshot:
 
 
 def declared(identifier: str) -> dict:
-    return {"id": identifier, "version": "1.0.0", "format": "gguf"}
+    return {"id": identifier, "version": "1.0.0", "format": "gguf", "selectable": True}
 
 
 class TestWorkerHealth:
@@ -118,20 +118,22 @@ class TestArtifactReadiness:
         assert observation.artifact_readiness_state(()) is ArtifactReadiness.READY
 
     def test_every_artifact_ready_reads_ready(self):
-        items = (ArtifactItem("a", "1.0.0", "gguf", True, ""),)
+        items = (ArtifactItem("a", "1.0.0", "gguf", True, "", True),)
         assert observation.artifact_readiness_state(items) is ArtifactReadiness.READY
 
     def test_an_absent_artifact_reads_missing(self):
-        items = (ArtifactItem("a", "1.0.0", "gguf", False, "artifact is not installed"),)
+        items = (ArtifactItem("a", "1.0.0", "gguf", False, "artifact is not installed", True),)
         assert observation.artifact_readiness_state(items) is ArtifactReadiness.MISSING
 
     def test_a_digest_mismatch_reads_rejected_not_missing(self):
         # The file is there and is the wrong file, which is a different problem.
-        items = (ArtifactItem("a", "1.0.0", "gguf", False, "artifact sha256 mismatch"),)
+        items = (ArtifactItem("a", "1.0.0", "gguf", False, "artifact sha256 mismatch", True),)
         assert observation.artifact_readiness_state(items) is ArtifactReadiness.REJECTED
 
     def test_an_incompatible_artifact_says_so(self):
-        items = (ArtifactItem("a", "1.0.0", "gguf", False, "unsupported format for this lane"),)
+        items = (
+            ArtifactItem("a", "1.0.0", "gguf", False, "unsupported format for this lane", True),
+        )
         assert observation.artifact_readiness_state(items) is ArtifactReadiness.INCOMPATIBLE
 
     def test_readiness_reaches_the_registry(self):

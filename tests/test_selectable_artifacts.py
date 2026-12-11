@@ -52,9 +52,7 @@ def manifest(workload_id: str) -> dict:
 @pytest.mark.parametrize("workload_id", sorted(FIXED_ROLE))
 def test_an_artifact_the_workload_picks_for_itself_is_not_offered(workload_id):
     artifacts = manifest(workload_id)["plugin"]["artifacts"]
-    unselectable = {
-        artifact["id"] for artifact in artifacts if artifact.get("selectable", True) is False
-    }
+    unselectable = {artifact["id"] for artifact in artifacts if artifact["selectable"] is False}
 
     assert unselectable == FIXED_ROLE[workload_id]
 
@@ -87,34 +85,50 @@ def test_the_runtime_offers_exactly_what_the_manifest_says_may_be_chosen(workloa
     assert set(offered).isdisjoint(FIXED_ROLE[workload_id])
 
 
-def test_a_manifest_that_says_nothing_keeps_every_artifact_choosable():
-    """Absent means selectable, so an older manifest means what it meant."""
+@pytest.mark.parametrize("workload_id", sorted(FIXED_ROLE))
+def test_every_shipped_artifact_states_whether_it_may_be_chosen(workload_id):
+    """No artifact leaves the answer to a default."""
+    for artifact in manifest(workload_id)["plugin"]["artifacts"]:
+        assert isinstance(artifact["selectable"], bool), artifact["id"]
+
+
+def test_the_manifest_contract_refuses_an_artifact_that_does_not_say():
+    from omnitensor.registry import validate_document
+
+    document = manifest("event-extraction")
+    document["plugin"]["artifacts"][0].pop("selectable")
+
+    assert validate_document("workload-manifest.schema.json", document) != []
+
+
+def test_the_runtime_offers_nothing_a_manifest_does_not_call_choosable():
+    """A manifest that skipped validation still offers nothing by default."""
     from omnitensor.plugins.discovery import PluginSource
     from omnitensor.plugins.identity import ResolvedPlugin
     from omnitensor.plugins.loading import InstalledPluginRuntime
 
-    document = manifest("ask-selected-files")
+    document = manifest("event-extraction")
     for artifact in document["plugin"]["artifacts"]:
-        artifact.pop("selectable", None)
+        artifact.pop("selectable")
     plugin = ResolvedPlugin(
-        "ask-selected-files",
+        "event-extraction",
         document["version"],
         PluginSource.EXTERNAL,
-        "omnitensor-qwen-ask-selected-files",
+        "omnitensor-event-extraction",
         "0.2.0",
-        "ask-selected-files",
+        "event-extraction",
         "module:create",
-        MANIFESTS / "ask-selected-files.json",
+        MANIFESTS / "event-extraction.json",
         document,
     )
     runtime = InstalledPluginRuntime(ROOT / "workloads")
-    runtime._plugin = lambda plugin_id: plugin if plugin_id == "ask-selected-files" else None
+    runtime._plugin = lambda plugin_id: plugin if plugin_id == "event-extraction" else None
 
-    assert "bge-small-en-v1-5-ask-gpu" in runtime.declared_artifacts("ask-selected-files")
+    assert runtime.declared_artifacts("event-extraction") == ()
 
 
 def test_the_inventory_says_of_every_artifact_whether_it_may_be_chosen():
-    from omnitensor.inspection import ArtifactReadiness, plugin_inventory_entry
+    from omnitensor.inspection import plugin_inventory_entry
     from omnitensor.plugins.artifacts import ArtifactResolution
     from omnitensor.plugins.discovery import PluginSource
     from omnitensor.plugins.identity import ResolvedPlugin
@@ -146,7 +160,6 @@ def test_the_inventory_says_of_every_artifact_whether_it_may_be_chosen():
         "ppocrv6-medium-rec": False,
         "dictalm2-hebrew-q4-k-m": False,
     }
-    assert ArtifactReadiness("a", "1.0.0", "gguf", True, "").selectable is True
 
 
 def test_choosing_an_artifact_the_workload_picks_for_itself_is_refused():

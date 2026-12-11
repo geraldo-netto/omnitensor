@@ -277,6 +277,7 @@ def test_registry_loads_a_strict_plugin_manifest_v2(tmp_path):
             "version": "1.2.3",
             "format": "tflite-edgetpu",
             "sha256": "a" * 64,
+            "selectable": True,
         }
     ]
     manifest["plugin"]["permissions"] = ["read:/sys/class/hwmon/*"]

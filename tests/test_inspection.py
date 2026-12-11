@@ -54,7 +54,13 @@ def resolved(
 
 
 def artifact(artifact_id="sample-model", version="1.2.3", fmt="onnx"):
-    return {"id": artifact_id, "version": version, "format": fmt, "sha256": "a" * 64}
+    return {
+        "id": artifact_id,
+        "version": version,
+        "format": fmt,
+        "sha256": "a" * 64,
+        "selectable": True,
+    }
 
 
 def ready(_artifact_id):
@@ -71,8 +77,8 @@ def test_readiness_is_reported_for_every_declared_artifact():
     readiness = artifact_readiness(plugin, ready)
 
     assert readiness == (
-        ArtifactReadiness("sample-model", "1.2.3", "onnx", True, ""),
-        ArtifactReadiness("second-model", "2.0.0", "ncnn", True, ""),
+        ArtifactReadiness("sample-model", "1.2.3", "onnx", True, "", True),
+        ArtifactReadiness("second-model", "2.0.0", "ncnn", True, "", True),
     )
 
 
