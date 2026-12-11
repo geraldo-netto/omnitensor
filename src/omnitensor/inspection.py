@@ -124,7 +124,7 @@ def plugin_inventory_entry(
         "workerState": worker_state,
         # Why a worker is not running, or null when the runtime has nothing
         # to say.
-        "workerDetail": worker_detail[:300] if worker_detail else None,
+        "workerDetail": worker_detail or None,
         "protocol": {
             "minimum": declaration["protocol"]["minimum"],
             "maximum": declaration["protocol"]["maximum"],

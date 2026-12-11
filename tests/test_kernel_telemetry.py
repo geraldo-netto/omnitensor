@@ -821,9 +821,9 @@ def test_a_worker_failure_reason_reaches_the_inventory_only_when_there_is_one():
     failed = entry(worker_state="failed", worker_detail="ModuleNotFoundError: qwen")
     assert failed["workerDetail"] == "ModuleNotFoundError: qwen"
 
-    # Bounded, because it is rendered in a panel menu.
-    long = entry(worker_state="failed", worker_detail="x" * 500)
-    assert len(long["workerDetail"]) == 300
+    # Whole: a person is told all of why the worker is not running.
+    long = entry(worker_state="failed", worker_detail="x" * 5000)
+    assert long["workerDetail"] == "x" * 5000
 
     for document in (silent, failed, long):
         assert (

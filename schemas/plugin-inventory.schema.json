@@ -90,8 +90,7 @@
             "string",
             "null"
           ],
-          "minLength": 1,
-          "maxLength": 300
+          "minLength": 1
         },
         "protocol": {
           "type": "object",
