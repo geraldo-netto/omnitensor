@@ -19,14 +19,8 @@ from pathlib import Path
 from .atomicio import fsync_directory as _fsync_directory
 from .atomicio import write_bytes_atomic as _write_bytes_atomic
 from .lowlight_settings import LOW_LIGHT_CONFIGURATION_SPEC as LOW_LIGHT_CONFIGURATION_SPEC
-from .lowlight_settings import (
-    LOW_LIGHT_CONFIGURATION_VERSION as LOW_LIGHT_CONFIGURATION_VERSION,
-)
 from .lowlight_settings import LOW_LIGHT_WORKLOAD_ID as LOW_LIGHT_WORKLOAD_ID
 from .lowlight_settings import MAX_PATH_CHARACTERS as MAX_PATH_CHARACTERS
-from .lowlight_settings import (
-    _migrate_low_light_0_1_to_0_2 as _migrate_low_light_0_1_to_0_2,
-)
 from .plugins.settings import PluginSettingsError, PluginSettingsStore
 from .stable_error import StableError
 

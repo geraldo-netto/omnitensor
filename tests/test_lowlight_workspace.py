@@ -25,7 +25,11 @@ from omnitensor.lowlight import (
     publish_low_light_output,
     validate_low_light_workspace,
 )
-from omnitensor.plugins.settings import PluginConfigurationSpec, PluginSettingsStore
+from omnitensor.plugins.settings import (
+    PluginConfigurationSpec,
+    PluginSettingsError,
+    PluginSettingsStore,
+)
 from omnitensor.registry import load_schema
 
 
@@ -39,29 +43,16 @@ def _workspace(tmp_path: Path) -> tuple[LowLightWorkspace, Path]:
     return validate_low_light_workspace(source_root, output_root), source
 
 
-def test_lowlight_facade_preserves_the_extracted_settings_contract():
+def test_lowlight_uses_the_extracted_settings_contract():
     assert lowlight.LOW_LIGHT_CONFIGURATION_SPEC is (lowlight_settings.LOW_LIGHT_CONFIGURATION_SPEC)
-    assert lowlight.LOW_LIGHT_CONFIGURATION_VERSION == (
-        lowlight_settings.LOW_LIGHT_CONFIGURATION_VERSION
-    )
     assert lowlight.LOW_LIGHT_WORKLOAD_ID == lowlight_settings.LOW_LIGHT_WORKLOAD_ID
     assert lowlight.MAX_PATH_CHARACTERS == lowlight_settings.MAX_PATH_CHARACTERS
-    assert lowlight._migrate_low_light_0_1_to_0_2 is (
-        lowlight_settings._migrate_low_light_0_1_to_0_2
-    )
-    assert lowlight.LOW_LIGHT_CONFIGURATION_SPEC.migrations[0].transform is (
-        lowlight_settings._migrate_low_light_0_1_to_0_2
-    )
 
 
 def test_settings_specification_is_owned_by_the_extracted_module():
-    migration = lowlight_settings.LOW_LIGHT_CONFIGURATION_SPEC.migrations[0]
-
     assert lowlight_settings.LOW_LIGHT_CONFIGURATION_SPEC.plugin_id == ("low-light-enhancement")
     assert lowlight_settings.LOW_LIGHT_CONFIGURATION_SPEC.plugin_version == "0.2.0"
-    assert migration.source_version == "0.1.0"
-    assert migration.target_version == "0.2.0"
-    assert migration.transform.__module__ == "omnitensor.lowlight_settings"
+    assert lowlight_settings.LOW_LIGHT_CONFIGURATION_SPEC.migrations == ()
 
 
 def test_configuration_spec_uses_the_canonical_schema_without_semantic_drift(tmp_path):
@@ -158,47 +149,28 @@ def test_unconfigured_store_is_explicit(tmp_path):
     assert load_low_light_workspace(PluginSettingsStore(tmp_path)) is None
 
 
-def test_version_0_1_folder_settings_migrate_without_semantic_drift(tmp_path):
+def test_version_0_1_folder_settings_are_refused(tmp_path):
     source = tmp_path / "source"
     output = tmp_path / "output"
     source.mkdir()
     output.mkdir()
     store = PluginSettingsStore(tmp_path / "settings")
-    legacy = PluginConfigurationSpec(
+    older = PluginConfigurationSpec(
         plugin_id=LOW_LIGHT_CONFIGURATION_SPEC.plugin_id,
         plugin_version="0.1.0",
         schema=LOW_LIGHT_CONFIGURATION_SPEC.schema,
         defaults=LOW_LIGHT_CONFIGURATION_SPEC.defaults,
     )
-    stored = store.update(
-        legacy,
+    store.update(
+        older,
         expected_revision=0,
         configuration={"inputFolder": str(source), "outputFolder": str(output)},
     )
 
-    migrated = load_low_light_workspace(store)
+    with pytest.raises(PluginSettingsError) as refused:
+        load_low_light_workspace(store)
 
-    assert stored.revision == 1
-    assert migrated == ConfiguredLowLightWorkspace(
-        LowLightWorkspace(source.resolve(), output.resolve()),
-        2,
-    )
-    document = json.loads((tmp_path / "settings/low-light-enhancement.json").read_text())
-    assert document["pluginVersion"] == "0.2.0"
-
-
-@given(
-    source=st.one_of(st.none(), st.text(min_size=1, max_size=32)),
-    destination=st.one_of(st.none(), st.text(min_size=1, max_size=32)),
-)
-def test_property_version_0_2_migration_preserves_folder_values(source, destination):
-    legacy = {"inputFolder": source, "outputFolder": destination}
-
-    migrated = lowlight_settings._migrate_low_light_0_1_to_0_2(legacy)
-
-    assert lowlight.LOW_LIGHT_CONFIGURATION_VERSION == "0.2.0"
-    assert migrated == legacy
-    assert migrated is not legacy
+    assert refused.value.code == "migration-missing"
 
 
 def test_semantically_incomplete_or_noncanonical_persisted_settings_fail_closed(tmp_path):
