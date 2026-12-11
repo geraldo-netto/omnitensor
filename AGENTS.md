@@ -67,6 +67,14 @@ venv (`.venv/bin/python`, `.venv/bin/pip`) for every command.
   runtime itself flags as a CPU fallback. Never refuse work because only part of it
   fits — that is the capping rule wearing a lane costume.
 - Keep architecture proportional; record unavoidable compromises in `TODO.md`.
+- Do not add compatibility shims: no deprecated aliases, forwarding or re-export modules,
+  old-name fallbacks, legacy-format readers or migrations, or version branches kept only so
+  old callers, data, or configuration keep working. Change every caller and break the old
+  contract instead.
+- Do not add compatibility shims: no deprecated aliases, forwarding or re-export modules,
+  old-name fallbacks, legacy-format readers or migrations, or version branches kept only so
+  old callers, data, or configuration keep working. Change every caller and break the old
+  contract instead.
 
 ## Quality gates
 
