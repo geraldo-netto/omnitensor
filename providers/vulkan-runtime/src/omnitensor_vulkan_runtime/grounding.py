@@ -331,16 +331,6 @@ def _bind_evidence(
     return True
 
 
-def bind_selected_text_digests(
-    raw: str,
-    task: GenerationTask,
-    request: GenerationRequest,
-    store: PrivateFragmentStore,
-) -> str:
-    """Compatibility wrapper for the original selected-text binder."""
-    return bind_grounding_metadata(raw, task, request, store)
-
-
 def fragment_span(source) -> dict[str, int]:
     match = _SPAN_REFERENCE.search(source.reference)
     return (

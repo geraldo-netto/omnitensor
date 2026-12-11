@@ -1513,7 +1513,7 @@ def test_selected_text_digest_binding_leaves_unbindable_output_unchanged(raw, ta
     task = replace(_task(), task_id=task_id)
     request = GenerationRequest("job-1", task_id, references)
 
-    assert grounding.bind_selected_text_digests(raw, task, request, MemoryFragmentStore()) == raw
+    assert grounding.bind_grounding_metadata(raw, task, request, MemoryFragmentStore()) == raw
 
 
 @pytest.mark.parametrize(
@@ -1530,7 +1530,7 @@ def test_selected_text_digest_binding_refuses_wrong_model_citations(evidence):
     raw = json.dumps({"evidence": evidence})
 
     assert (
-        grounding.bind_selected_text_digests(
+        grounding.bind_grounding_metadata(
             raw,
             _task(),
             GenerationRequest(
