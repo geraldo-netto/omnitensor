@@ -17,6 +17,7 @@ from .desktop_history import revoke_desktop_history
 from .forecast import ForecastTrainer
 from .forecast_cli import ForecastCliDependencies
 from .forecast_cli import forecast_main as _forecast_main
+from .forecast_client import SocketForecastClient
 from .hardware import (
     HardwareHealthTrainer,
     load_hardware_history,
@@ -24,11 +25,7 @@ from .hardware import (
 )
 from .installation import available_targets, install_training
 from .network import NetworkAnomalyTrainer, load_network_replay
-from .runner import (
-    SocketForecastClient,
-    TrustedForecastRunner,
-    load_forecast_binding,
-)
+from .runner import TrustedForecastRunner, load_forecast_binding
 from .snapshot_recording import load_runtime_snapshot, record_runtime_snapshot
 from .storage import BackblazeDatasetBuilder, StorageTrainer
 from .training_install_cli import InstallCliDependencies, targets

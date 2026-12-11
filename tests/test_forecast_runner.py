@@ -12,11 +12,11 @@ from omnitensor.contract import build_contract_document
 from omnitensor.registry import Workload
 from omnitensor.telemetry_recorder import FeatureRow, TelemetryRecorder
 from omnitensor.training.cli import forecast_main
+from omnitensor.training.forecast_client import SocketForecastClient
 from omnitensor.training.runner import (
     MAX_WIRE_BYTES,
     REQUIRED_METHODS,
     ForecastRunError,
-    SocketForecastClient,
     TrustedForecastRunner,
     _load_catalog,
     _runtime_job_schema_versions,

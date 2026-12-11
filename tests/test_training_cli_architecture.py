@@ -23,10 +23,8 @@ from omnitensor.training import (
 ROOT = Path(__file__).parents[1]
 
 
-def test_runner_facade_reuses_the_extracted_contract_and_client():
-    assert runner.ForecastRunError is forecast_contracts.ForecastRunError
-    assert runner.ForecastClient is forecast_contracts.ForecastClient
-    assert runner.SocketForecastClient is forecast_client.SocketForecastClient
+def test_forecast_contract_and_client_belong_to_their_own_modules():
+    assert not hasattr(runner, "SocketForecastClient")
 
     for owner, home in (
         (forecast_contracts.ForecastRunError, forecast_contracts),

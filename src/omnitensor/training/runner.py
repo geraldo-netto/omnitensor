@@ -13,7 +13,6 @@ import math
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
-from typing import Protocol  # noqa: F401
 
 from omnitensor.telemetry_recorder import TelemetryRecorder
 from omnitensor.telemetry_types import FeatureRow
@@ -27,7 +26,6 @@ from ..registry import (
     load_workloads,
     validate_document,
 )
-from .forecast_client import SocketForecastClient  # noqa: F401
 from .forecast_contracts import ForecastClient, ForecastRunError
 
 MAX_WIRE_BYTES = 1024 * 1024
