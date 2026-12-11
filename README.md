@@ -93,8 +93,8 @@ applies inside Vulkan device enumeration too.
 
 ## Contract
 
-The JSON Schemas under [schemas/](schemas/) are canonical; the applet ships
-mirror copies. OmniTensor:
+The JSON Schemas under [schemas/](schemas/) are canonical; no client ships a
+copy. OmniTensor:
 
 - writes the runtime snapshot atomically (temp file + rename) to the
   applet's default `~/.local/state/xpu-workload-manager/state.json` path

@@ -661,58 +661,6 @@ def test_the_usable_lane_on_this_host_is_the_one_that_serves_jobs():
         assert reason != DEVICE_ABSENT
 
 
-def _applet_with_schema(root, schema: dict):
-    root.mkdir(parents=True, exist_ok=True)
-    (root / "runtime-snapshot.schema.json").write_text(json.dumps(schema), encoding="utf-8")
-    return root
-
-
-def test_an_applet_that_cannot_read_the_snapshot_is_named_at_install_time(tmp_path):
-    """The failure this catches reads to a user as a service that has stopped.
-
-    The applet validates a snapshot as a closed record, so a field the service
-    added and the installed payload does not know invalidates the whole
-    document — and "no runtime service is publishing state" is what the user
-    sees, which is what a dead service looks like too.
-    """
-    from omnitensor.acceptance_checks import check_applet_contract
-
-    older = {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "additionalProperties": False,
-        "required": ["version"],
-        "properties": {"version": {"const": 1}},
-    }
-    snapshot = tmp_path / "state.json"
-    snapshot.write_text(json.dumps({"version": 1, "inputs": {"roots": []}}), encoding="utf-8")
-    root = _applet_with_schema(tmp_path / "applet", older)
-
-    check = check_applet_contract(root, snapshot)
-
-    assert check.ok is False
-    assert "cannot read the snapshot this service publishes" in check.detail
-    assert "install the applet built from these contracts" in check.detail
-
-
-def test_an_applet_that_knows_the_field_passes(tmp_path):
-    from omnitensor.acceptance_checks import check_applet_contract
-
-    current = {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "additionalProperties": False,
-        "required": ["version"],
-        "properties": {"version": {"const": 1}, "inputs": {"type": "object"}},
-    }
-    snapshot = tmp_path / "state.json"
-    snapshot.write_text(json.dumps({"version": 1, "inputs": {"roots": []}}), encoding="utf-8")
-
-    check = check_applet_contract(_applet_with_schema(tmp_path / "applet", current), snapshot)
-
-    assert check.ok is True
-
-
 def test_a_directory_with_no_applet_in_it_is_a_broken_payload(tmp_path):
     from omnitensor.acceptance_checks import check_applet_contract
 
@@ -768,6 +716,22 @@ def test_a_panel_that_ships_no_schema_is_checked_on_what_it_actually_reads(tmp_p
     assert "reads the snapshot this service publishes" in check.detail
 
 
+def test_a_schema_beside_the_panel_is_not_a_contract_the_check_reads(tmp_path):
+    """The panel ships no schema, so a stray file there decides nothing."""
+    from omnitensor.acceptance_checks import check_applet_contract
+
+    snapshot = _published(tmp_path / "state.json")
+    root = _helper_applet(tmp_path / "applet", str(snapshot))
+    (root / "runtime-snapshot.schema.json").write_text(
+        json.dumps({"type": "object", "additionalProperties": False}), encoding="utf-8"
+    )
+
+    check = check_applet_contract(root, snapshot)
+
+    assert check.ok is True
+    assert "installed panel reads" in check.detail
+
+
 def test_a_snapshot_missing_what_the_panel_draws_is_named(tmp_path):
     from omnitensor.acceptance_checks import check_applet_contract
 
@@ -798,7 +762,7 @@ def test_a_panel_pointed_at_another_file_is_named_rather_than_read_as_a_dead_ser
 def test_an_unreadable_pair_is_reported_rather_than_raised(tmp_path):
     from omnitensor.acceptance_checks import check_applet_contract
 
-    root = _applet_with_schema(tmp_path / "applet", {"type": "object"})
+    root = _helper_applet(tmp_path / "applet", str(tmp_path / "absent.json"))
     check = check_applet_contract(root, tmp_path / "absent.json")
 
     assert check.ok is False

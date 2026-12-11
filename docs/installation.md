@@ -62,10 +62,8 @@ rather than turning up later as an outage:
 PASS  applet-contract: the installed panel reads the snapshot this service publishes
 ```
 
-The check adapts to what is installed: a panel that ships a mirrored
-`runtime-snapshot.schema.json` is still validated against it, and the current
-helper — which ships none — is checked on the fields it actually reads and on
-both sides naming the same file.
+The panel ships no schema of its own, so the check reads the fields it
+actually draws and confirms both sides name the same file.
 
 The service publishes one file and the Cinnamon applet reads it; that file is
 the only place the two meet. Each side names it independently, so moving it is
