@@ -14,12 +14,10 @@ from omnitensor.plugins.generation import (
     GenerationProviderDescriptor,
     GenerationRouter,
 )
+from omnitensor.plugins.operations import MAX_QUESTION_CHARACTERS, OPERATIONS
 from omnitensor.plugins.protocol import PluginContext, PluginRequest, PluginResultStatus
 from omnitensor.plugins.selected_text import (
-    MAX_LANGUAGE_CHARACTERS,
-    MAX_QUESTION_CHARACTERS,
     MAX_SELECTION_CHARACTERS,
-    OPERATIONS,
     PLUGIN_ID,
     READ_ONCE_PERMISSION,
     SelectedTextError,
@@ -30,6 +28,7 @@ from omnitensor.plugins.selected_text import (
     grounded_selected_text_result,
     selected_text_task,
 )
+from omnitensor.plugins.target_language import MAX_LANGUAGE_CHARACTERS
 from omnitensor.registry import validate_document, validate_workload_document
 from omnitensor.sdk import CancellationController, PluginProgress
 

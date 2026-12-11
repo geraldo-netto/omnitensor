@@ -28,12 +28,9 @@ from .generation import (
     parse_generation_task,
 )
 from .operations import (
-    ECHOED_SELECTION_REPROMPT,
     MAX_QUESTION_CHARACTERS,
     OPERATIONS,
-    RESTATEMENT_IS_A_NON_ANSWER,
     OperationPrompting,
-    operation_instruction,
     validated_language,
     validated_translation_routes,
 )
@@ -44,12 +41,9 @@ from .protocol import (
     ProgressReporter,
     ScaledProgressReporter,
 )
-from .target_language import MAX_LANGUAGE_CHARACTERS
 
 PLUGIN_ID = "selected-text-tools"
 READ_ONCE_PERMISSION = "clipboard:read-once"
-# The enum and its restatement rule live in the operations core (OMNI-0617
-# stage 0); re-exported here so every existing import keeps working.
 MAX_SELECTION_CHARACTERS = 32_768
 
 
@@ -346,17 +340,8 @@ class SelectedTextPrompting(OperationPrompting):
         super().__init__(PLUGIN_ID)
 
 
-def _operation_instruction(operation: object, language: object) -> str:
-    return operation_instruction(operation, language)
-
-
 __all__ = [
-    "ECHOED_SELECTION_REPROMPT",
-    "MAX_LANGUAGE_CHARACTERS",
-    "MAX_QUESTION_CHARACTERS",
     "MAX_SELECTION_CHARACTERS",
-    "OPERATIONS",
-    "RESTATEMENT_IS_A_NON_ANSWER",
     "PLUGIN_ID",
     "READ_ONCE_PERMISSION",
     "SelectedTextError",
