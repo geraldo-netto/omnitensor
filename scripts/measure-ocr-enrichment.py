@@ -108,8 +108,8 @@ async def _report(images, qwen, enriched) -> None:
         else:
             text = " ".join(line.text for line in merged.ocr_lines)
             print(f"  ocr lines: {len(merged.ocr_lines)}")
-            print(f"  ocr text:  {text[:120]}")
-        print(f"  model text: {merged.visible_text[:120]}")
+            print(f"  ocr text:  {text}")
+        print(f"  model text: {merged.visible_text}")
     print(
         f"\nmedian: model alone {statistics.median(model_ms):.0f} ms, "
         f"enriched {statistics.median(both_ms):.0f} ms, "

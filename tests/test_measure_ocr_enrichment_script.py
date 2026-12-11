@@ -190,3 +190,30 @@ def test_ocr_construction_failure_releases_the_vision_model(monkeypatch, tmp_pat
     assert _open_descriptors() - before == set()
     assert list(leases.iterdir()) == []
     assert recorder.events[-1] == "qwen-released"
+
+
+def test_report_prints_the_whole_text_read(monkeypatch, tmp_path, capsys):
+    """OMNI-0661: the measurement showed only the first 120 characters of
+    what the OCR lane and the vision model read, a ceiling on what a person
+    is told back. Both texts are printed whole, however long."""
+    recorder = Recorder()
+    _install_fakes(monkeypatch, recorder)
+    script = load("measure-ocr-enrichment.py")
+    model_text = "model " + "m" * 400 + " model-end"
+    ocr_words = ["ocr-start", "o" * 300, "ocr-end"]
+
+    class LongQwen:
+        async def transcribe(self, frame, _cancellation):
+            return VisualTranscript(frame.timestamp_ms, model_text, "a page")
+
+    class LongEnriched:
+        last_refusal = None
+
+        async def transcribe(self, frame, _cancellation):
+            lines = tuple(SimpleNamespace(text=word) for word in ocr_words)
+            return VisualTranscript(frame.timestamp_ms, model_text, "a page", ocr_lines=lines)
+
+    asyncio.run(script._report([tmp_path / "page.png"], LongQwen(), LongEnriched()))
+    out = capsys.readouterr().out
+    assert f"ocr text:  {' '.join(ocr_words)}\n" in out
+    assert f"model text: {model_text}\n" in out
