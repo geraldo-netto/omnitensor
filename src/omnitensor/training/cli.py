@@ -1,63 +1,45 @@
-"""Stable facade for offline training command-line entry points."""
-
-# ruff: noqa: F401 - compatibility facade deliberately re-exports old names
+"""Composition root for the offline training command-line entry points."""
 
 from __future__ import annotations
 
-import argparse
-import asyncio
-import json
 import os
-import sys
-from pathlib import Path
 
-from omnitensor.forecasting import ForecastError
-from omnitensor.preparation import ArtifactInstallationError, PreparationError
 from omnitensor.telemetry_recorder import TelemetryRecorder
-from omnitensor.telemetry_types import RecorderError
 
 from .. import paths
-from ..conversion import ConversionError
 from ..forecastresult import parse_forecast_reading
 from .build import (
-    BUILD_PROVENANCE_CONFIRMATION,
     BuildAdvisorTrainer,
     load_build_history,
 )
-from .contracts import TrainingError, TrainingSpec
 from .desktop import DesktopSuggestionTrainer, load_desktop_history
-from .desktop_history import DESKTOP_REVOCATION_CONFIRMATION, revoke_desktop_history
+from .desktop_history import revoke_desktop_history
 from .forecast import ForecastTrainer
 from .forecast_cli import ForecastCliDependencies
 from .forecast_cli import forecast_main as _forecast_main
 from .hardware import (
-    HARDWARE_LABEL_CONFIRMATION,
     HardwareHealthTrainer,
     load_hardware_history,
     parse_sensor_bindings,
 )
 from .installation import available_targets, install_training
-from .network import NORMAL_ONLY_CONFIRMATION, NetworkAnomalyTrainer, load_network_replay
+from .network import NetworkAnomalyTrainer, load_network_replay
 from .runner import (
-    ForecastRunError,
     SocketForecastClient,
     TrustedForecastRunner,
     load_forecast_binding,
 )
 from .snapshot_recording import load_runtime_snapshot, record_runtime_snapshot
-from .storage import BACKBLAZE_TERMS, BackblazeDatasetBuilder, StorageTrainer
-from .training_install_cli import InstallCliDependencies
+from .storage import BackblazeDatasetBuilder, StorageTrainer
+from .training_install_cli import InstallCliDependencies, targets
 from .training_install_cli import install_main as _install_main
-from .training_install_cli import targets as _targets
-from .training_record_cli import RecordCliDependencies
+from .training_record_cli import RecordCliDependencies, feature_values
 from .training_record_cli import desktop_revoke_main as _desktop_revoke_main
-from .training_record_cli import feature_values as _feature_values
 from .training_record_cli import record_main as _record_main
 from .training_record_cli import snapshot_record_main as _snapshot_record_main
-from .training_train_cli import TRAINER_DISPATCH, TrainingCliDependencies
+from .training_train_cli import TrainingCliDependencies, features
 from .training_train_cli import build_train_main as _build_train_main
 from .training_train_cli import desktop_train_main as _desktop_train_main
-from .training_train_cli import features as _features
 from .training_train_cli import hardware_train_main as _hardware_train_main
 from .training_train_cli import network_train_main as _network_train_main
 from .training_train_cli import storage_train_main as _storage_train_main
@@ -98,7 +80,7 @@ def _training_dependencies() -> TrainingCliDependencies:
         hardware_trainer=HardwareHealthTrainer,
         desktop_loader=load_desktop_history,
         desktop_trainer=DesktopSuggestionTrainer,
-        feature_parser=_features,
+        feature_parser=features,
         outputs={
             "forecast": DEFAULT_OUTPUT_ROOT,
             "storage": DEFAULT_STORAGE_OUTPUT,
@@ -116,7 +98,7 @@ def record_main(argv: list[str] | None = None) -> int:
         argv,
         dependencies=_record_dependencies(),
         records_root_default=DEFAULT_RECORDS_ROOT,
-        feature_parser=_feature_values,
+        feature_parser=feature_values,
     )
 
 
@@ -166,7 +148,7 @@ def install_main(argv: list[str] | None = None) -> int:
         ),
         artifact_root_default=DEFAULT_ARTIFACT_ROOT,
         bindings_root_default=DEFAULT_BINDINGS_ROOT,
-        target_parser=_targets,
+        target_parser=targets,
     )
 
 

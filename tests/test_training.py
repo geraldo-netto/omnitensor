@@ -18,7 +18,7 @@ from omnitensor.preparation import file_digest
 from omnitensor.registry import Workload
 from omnitensor.telemetry_recorder import FeatureRow, TelemetryRecorder
 from omnitensor.training import installation
-from omnitensor.training.cli import _feature_values, install_main, record_main, train_main
+from omnitensor.training.cli import install_main, record_main, train_main
 from omnitensor.training.compilers import (
     CompilationRequest,
     CompiledTarget,
@@ -33,6 +33,7 @@ from omnitensor.training.installation import (
     install_training,
     validated_targets,
 )
+from omnitensor.training.training_record_cli import feature_values
 
 
 class FakeExporter:
@@ -177,7 +178,7 @@ def test_window_count_and_target_offset_hold_for_bounded_history(count, window, 
     )
 )
 def test_feature_argument_parser_preserves_unique_finite_numbers(pairs):
-    parsed = _feature_values([f"{name}={value!r}" for name, value in pairs])
+    parsed = feature_values([f"{name}={value!r}" for name, value in pairs])
 
     assert tuple(parsed) == tuple(name for name, _value in pairs)
     assert parsed == {name: float(value) for name, value in pairs}

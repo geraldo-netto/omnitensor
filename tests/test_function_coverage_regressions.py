@@ -35,7 +35,7 @@ from omnitensor.plugins.ipc import (
     parse_ready,
 )
 from omnitensor.plugins.triggers import SourceStatus, Trigger, TriggerKind
-from omnitensor.training.cli import _features, _targets, install_main
+from omnitensor.training.cli import install_main
 from omnitensor.training.contracts import (
     TrainingError,
     TrainingReport,
@@ -47,6 +47,8 @@ from omnitensor.training.installation import (
     InstalledTraining,
     InstalledVariant,
 )
+from omnitensor.training.training_install_cli import targets
+from omnitensor.training.training_train_cli import features
 
 
 def training_spec() -> TrainingSpec:
@@ -431,10 +433,10 @@ def test_install_cli_help_is_an_operator_contract(capsys):
 
 def test_training_cli_rejects_empty_feature_and_target_lists():
     with pytest.raises(TrainingError) as feature_error:
-        _features(" , ")
+        features(" , ")
     assert feature_error.value.code == "features-invalid"
     assert feature_error.value.detail == "at least one feature is required"
     with pytest.raises(TrainingError) as target_error:
-        _targets(" , ")
+        targets(" , ")
     assert target_error.value.code == "targets-invalid"
     assert target_error.value.detail == "at least one target is required"

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from importrules import forbidden_imports
 
-import omnitensor.training.cli as facade
+import omnitensor.training.cli as cli
 import omnitensor.training.runner as runner
 from omnitensor.training import (
     forecast_cli,
@@ -40,36 +40,29 @@ def test_runner_facade_reuses_the_extracted_contract_and_client():
         pickle.loads(pickle.dumps(forecast_contracts.ForecastRunError("code", "detail")))
 
 
-def test_cli_facade_preserves_private_helpers_and_live_dependencies(monkeypatch):
-    assert facade._feature_values is training_record_cli.feature_values
-    assert facade._features is training_train_cli.features
-    assert facade._targets is training_install_cli.targets
-    for helper, home in (
-        (facade._feature_values, training_record_cli),
-        (facade._features, training_train_cli),
-        (facade._targets, training_install_cli),
-    ):
-        assert helper.__module__ == home.__name__
-        assert pickle.loads(pickle.dumps(helper)) is helper
+def test_cli_wires_leaf_parsers_and_live_dependencies(monkeypatch):
+    assert cli.feature_values is training_record_cli.feature_values
+    assert cli.features is training_train_cli.features
+    assert cli.targets is training_install_cli.targets
 
     trainer = object()
     recorder = object()
     loader = object()
     feature_parser = object()
-    monkeypatch.setattr(facade, "ForecastTrainer", trainer)
-    monkeypatch.setattr(facade, "TelemetryRecorder", recorder)
-    monkeypatch.setattr(facade, "load_forecast_binding", loader)
-    monkeypatch.setattr(facade, "_features", feature_parser)
+    monkeypatch.setattr(cli, "ForecastTrainer", trainer)
+    monkeypatch.setattr(cli, "TelemetryRecorder", recorder)
+    monkeypatch.setattr(cli, "load_forecast_binding", loader)
+    monkeypatch.setattr(cli, "features", feature_parser)
 
-    assert facade._training_dependencies().forecast_trainer is trainer
-    assert facade._training_dependencies().feature_parser is feature_parser
-    assert facade._record_dependencies().recorder_type is recorder
-    assert facade.forecast_main.__module__ == "omnitensor.training.cli"
+    assert cli._training_dependencies().forecast_trainer is trainer
+    assert cli._training_dependencies().feature_parser is feature_parser
+    assert cli._record_dependencies().recorder_type is recorder
+    assert cli.forecast_main.__module__ == "omnitensor.training.cli"
     dependencies = forecast_cli.ForecastCliDependencies(binding_loader=loader)
     assert dependencies.binding_loader is loader
 
 
-def test_forecast_training_resolves_the_live_facade_feature_parser(monkeypatch, tmp_path, capsys):
+def test_forecast_training_resolves_the_live_feature_parser(monkeypatch, tmp_path, capsys):
     observed = []
 
     class Trainer:
@@ -77,11 +70,11 @@ def test_forecast_training_resolves_the_live_facade_feature_parser(monkeypatch, 
             observed.append(spec.feature_names)
             return SimpleNamespace(samples=1, quality={})
 
-    monkeypatch.setattr(facade, "ForecastTrainer", Trainer)
-    monkeypatch.setattr(facade, "_features", lambda _text: ("patched",))
+    monkeypatch.setattr(cli, "ForecastTrainer", Trainer)
+    monkeypatch.setattr(cli, "features", lambda _text: ("patched",))
 
     assert (
-        facade.train_main(
+        cli.train_main(
             [
                 "--profile",
                 "resource-scheduler",
@@ -131,7 +124,7 @@ def test_trainer_dispatch_is_closed_ordered_and_read_only():
     }
 
 
-def test_cli_leaves_import_before_facade_without_backedges():
+def test_cli_leaves_import_before_composition_root_without_backedges():
     modules = (
         "forecast_contracts",
         "forecast_client",
@@ -164,7 +157,7 @@ def test_cli_leaves_import_before_facade_without_backedges():
     )
 
 
-def test_console_targets_stay_on_facade_and_numeric_promotion_stays_separate():
+def test_console_targets_stay_on_composition_root_and_numeric_promotion_stays_separate():
     # The trainer entry points ship with the trainers, in their own distribution.
     project = (ROOT / "packaging" / "omnitensor-training" / "pyproject.toml").read_text(
         encoding="utf-8"
@@ -185,7 +178,7 @@ def test_console_targets_stay_on_facade_and_numeric_promotion_stays_separate():
     for target in targets:
         assert f'"omnitensor.training.cli:{target}"' in project
 
-    assert not hasattr(facade, "promote_main")
+    assert not hasattr(cli, "promote_main")
     assert not hasattr(training_install_cli, "promote_main")
     install_source = Path(training_install_cli.__file__).read_text(encoding="utf-8")
     assert "numeric_promotion" not in install_source
