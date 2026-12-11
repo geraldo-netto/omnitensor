@@ -52,6 +52,8 @@ from omnitensor.plugins import (
     offloop,
 )
 from omnitensor.plugins import loading as loading_module
+from omnitensor.plugins import loading_accelerator as accelerator_module
+from omnitensor.plugins import loading_staging as staging_module
 from omnitensor.plugins import worker as worker_module
 from omnitensor.plugins import worker_specs as worker_specs_module
 from omnitensor.plugins.liveness import CallHeartbeat, beating
@@ -286,7 +288,7 @@ def test_external_worker_spec_forwards_the_exact_launch_contract(tmp_path):
     provider = tmp_path / "provider"
     provider.mkdir()
 
-    spec = loading_module._external_worker_spec(
+    spec = worker_specs_module.external_worker_spec(
         plugin,
         executable="/opt/omnitensor/bin/python",
         import_paths=(str(provider),),
@@ -414,8 +416,8 @@ def test_external_worker_specs_pass_only_granted_declared_permissions(tmp_path):
     assert spec.argv[-2:] == ("--permission", permission)
     assert spec.sandbox is not None
     assert spec.sandbox.read_paths == (str(source),)
-    if loading_module._TIMEZONE_METADATA_ROOT.is_dir():
-        assert str(loading_module._TIMEZONE_METADATA_ROOT) in spec.sandbox.runtime_paths
+    if worker_specs_module.TIMEZONE_METADATA_ROOT.is_dir():
+        assert str(worker_specs_module.TIMEZONE_METADATA_ROOT) in spec.sandbox.runtime_paths
 
 
 def test_external_worker_specs_fail_closed_on_undeclared_grant(tmp_path):
@@ -608,7 +610,7 @@ def test_vulkan_sysfs_mounts_only_selected_render_device_identity(tmp_path, monk
 
     monkeypatch.setattr(Path, "stat", fake_stat)
 
-    assert loading_module._vulkan_sysfs_resources(
+    assert accelerator_module.vulkan_sysfs_resources(
         (Path("/dev/apex_0"), Path("/dev/dri/card0"), missing_render, render),
         char_root=char_root,
         devices_root=devices_root,
@@ -637,13 +639,13 @@ def test_vulkan_sysfs_ignores_non_drm_missing_and_escaped_identities(tmp_path, m
 
     monkeypatch.setattr(Path, "stat", fake_stat)
 
-    assert loading_module._vulkan_sysfs_resources(
+    assert accelerator_module.vulkan_sysfs_resources(
         (Path("/dev/apex_0"), Path("/dev/dri/renderD128")),
         char_root=char_root,
         devices_root=devices_root,
     ) == ((), ())
     link.unlink()
-    assert loading_module._vulkan_sysfs_resources(
+    assert accelerator_module.vulkan_sysfs_resources(
         (Path("/dev/dri/renderD128"),),
         char_root=char_root,
         devices_root=devices_root,
@@ -683,7 +685,7 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
             "companions": {"tokenizer.json": "b" * 64},
         }
     ]
-    argv = loading_module._worker_argv(
+    argv = worker_specs_module.worker_argv(
         plugin,
         "/usr/bin/python3",
         ("/site/a", "/site/b"),
@@ -711,39 +713,39 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
         "files:read-selected",
     ]
 
-    state_root = loading_module._prepare_worker_state_root(tmp_path / "nested" / "state")
+    state_root = worker_specs_module.prepare_worker_state_root(tmp_path / "nested" / "state")
     assert state_root == (tmp_path / "nested" / "state").resolve()
     assert state_root.stat().st_mode & 0o777 == 0o700
-    assert loading_module._prepare_worker_state_root(state_root) == state_root
-    assert loading_module._prepare_worker_state_root(None) is None
+    assert worker_specs_module.prepare_worker_state_root(state_root) == state_root
+    assert worker_specs_module.prepare_worker_state_root(None) is None
     with pytest.raises(ValueError) as relative_root:
-        loading_module._prepare_worker_state_root(Path("relative"))
+        worker_specs_module.prepare_worker_state_root(Path("relative"))
     assert str(relative_root.value) == "worker_state_root must be absolute"
 
-    plugin_state = loading_module._plugin_state_path(state_root, plugin.plugin_id)
+    plugin_state = worker_specs_module.plugin_state_path(state_root, plugin.plugin_id)
     assert plugin_state == (state_root / plugin.plugin_id).resolve()
     assert plugin_state.stat().st_mode & 0o777 == 0o700
-    assert loading_module._plugin_state_path(state_root, plugin.plugin_id) == plugin_state
-    assert loading_module._plugin_state_path(None, plugin.plugin_id) is None
+    assert worker_specs_module.plugin_state_path(state_root, plugin.plugin_id) == plugin_state
+    assert worker_specs_module.plugin_state_path(None, plugin.plugin_id) is None
     with pytest.raises(ValueError) as invalid_identity:
-        loading_module._plugin_state_path(state_root, "../plugin")
+        worker_specs_module.plugin_state_path(state_root, "../plugin")
     assert str(invalid_identity.value) == "plugin identity is invalid for state storage"
 
-    lease = loading_module._accelerator_lease_path(
+    lease = accelerator_module.accelerator_lease_path(
         state_root,
         frozenset({"accelerator:gpu"}),
         frozenset({"accelerator:gpu"}),
     )
     assert lease == (state_root / "_accelerator-gpu.lock").resolve()
     assert lease.stat().st_mode & 0o777 == 0o600
-    assert loading_module._accelerator_lease_path(None, frozenset(), frozenset()) is None
-    assert loading_module._accelerator_lease_path(state_root, frozenset(), frozenset()) is None
+    assert accelerator_module.accelerator_lease_path(None, frozenset(), frozenset()) is None
+    assert accelerator_module.accelerator_lease_path(state_root, frozenset(), frozenset()) is None
     both = frozenset({"accelerator:gpu", "accelerator:npu"})
     with pytest.raises(ValueError) as ambiguous_lease:
-        loading_module._accelerator_lease_path(state_root, both, both)
+        accelerator_module.accelerator_lease_path(state_root, both, both)
     assert str(ambiguous_lease.value) == "a plugin worker must use exactly one accelerator lease"
     assert (
-        loading_module._accelerator_lease_path(
+        accelerator_module.accelerator_lease_path(
             state_root,
             frozenset({"accelerator:gpu"}),
             frozenset({"accelerator:npu"}),
@@ -751,7 +753,7 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
         is None
     )
     assert (
-        loading_module._accelerator_lease_path(state_root, both, both - {"accelerator:npu"})
+        accelerator_module.accelerator_lease_path(state_root, both, both - {"accelerator:npu"})
         == lease
     )
 
@@ -762,13 +764,13 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
     npu.touch()
     tpu.touch()
     all_accelerators = both | {"accelerator:tpu"}
-    assert loading_module._accelerator_paths(
+    assert accelerator_module.accelerator_paths(
         all_accelerators,
         all_accelerators,
         {"gpu": gpu, "npu": npu, "tpu": tpu},
     ) == (gpu, npu, tpu)
     with pytest.raises(ValueError) as missing_device:
-        loading_module._accelerator_paths(
+        accelerator_module.accelerator_paths(
             both,
             frozenset({"accelerator:gpu"}),
             {"gpu": tmp_path / "missing"},
@@ -777,7 +779,7 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
 
     resolution = ArtifactResolution(True, tmp_path / "model.gguf", "ready", 4)
     calls = []
-    resolved = loading_module._resolved_artifacts(
+    resolved = worker_specs_module.resolved_artifacts(
         plugin,
         lambda reference: calls.append(reference) or resolution,
     )
@@ -790,8 +792,8 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
     )
     assert calls == [reference]
     assert resolved == ((reference, resolution),)
-    assert loading_module._resolved_artifacts(plugin, None) == ()
-    assert loading_module._artifact_bootstrap(reference, resolution) == (
+    assert worker_specs_module.resolved_artifacts(plugin, None) == ()
+    assert worker_specs_module.artifact_bootstrap(reference, resolution) == (
         '{"companions":{"tokenizer.json":"'
         + "b" * 64
         + '"},"format":"gguf","id":"qwen-model","licenseSpdx":"","path":"'
@@ -1041,7 +1043,7 @@ def test_loading_stage_payload_contract_and_repeated_cancellation(tmp_path, monk
     real_rmtree = loading_module.shutil.rmtree
     removed = []
 
-    def stage(*_args):
+    def stage(*_args, **_options):
         started.set()
         release.wait()
         return {"sources": []}, abandoned
@@ -1054,7 +1056,7 @@ def test_loading_stage_payload_contract_and_repeated_cancellation(tmp_path, monk
         removed.append((path, ignore_errors))
         real_rmtree(path, ignore_errors=ignore_errors)
 
-    monkeypatch.setattr(loading_module, "_stage_selected_sources", stage)
+    monkeypatch.setattr(staging_module, "stage_selected_sources", stage)
     monkeypatch.setattr(loading_module, "_cleanup_abandoned_staging", cleanup)
     monkeypatch.setattr(loading_module.shutil, "rmtree", remove)
 
@@ -1087,14 +1089,14 @@ def test_stage_payload_cancelled_during_cleanup_stays_cancelled(tmp_path, monkey
     cleanup_started = asyncio.Event()
     release_cleanup = asyncio.Event()
 
-    def stage(*_args):
+    def stage(*_args, **_options):
         raise RuntimeError("staging failed")
 
     async def cleanup(_staging_task):
         cleanup_started.set()
         await release_cleanup.wait()
 
-    monkeypatch.setattr(loading_module, "_stage_selected_sources", stage)
+    monkeypatch.setattr(staging_module, "stage_selected_sources", stage)
     monkeypatch.setattr(loading_module, "_cleanup_abandoned_staging", cleanup)
 
     async def scenario():
@@ -1400,22 +1402,22 @@ def test_selected_source_broker_refuses_aliases_duplicates_and_missing_root(tmp_
 def test_selected_source_broker_refuses_missing_empty_and_unopenable_files(tmp_path, monkeypatch):
     missing = tmp_path / "missing.txt"
     with pytest.raises(PluginWorkerError) as absent:
-        loading_module._canonical_selected_source(missing)
+        staging_module.canonical_selected_source(missing)
     assert absent.value.code == "selected-file-unavailable"
 
     empty = tmp_path / "empty.txt"
     empty.touch()
-    descriptor = loading_module._open_selected_source(empty)
+    descriptor = staging_module.open_selected_source(empty)
     try:
         with pytest.raises(PluginWorkerError) as invalid:
-            loading_module._validate_selected_source_stat(os.fstat(descriptor))
+            staging_module.validate_selected_source_stat(os.fstat(descriptor))
         assert invalid.value.code == "selected-file-invalid"
     finally:
         os.close(descriptor)
 
-    monkeypatch.setattr(loading_module.os, "open", lambda *_args: (_ for _ in ()).throw(OSError()))
+    monkeypatch.setattr(staging_module.os, "open", lambda *_args: (_ for _ in ()).throw(OSError()))
     with pytest.raises(PluginWorkerError) as unavailable:
-        loading_module._open_selected_source(empty)
+        staging_module.open_selected_source(empty)
     assert unavailable.value.code == "selected-file-unavailable"
 
 
@@ -1967,16 +1969,16 @@ def test_installed_runtime_maps_terminal_worker_results_and_cleans_staging(tmp_p
 
 def test_selected_file_broker_contract_boundaries_and_cleanup(tmp_path, monkeypatch):
     broker = tmp_path / "nested" / "broker"
-    prepared = loading_module._prepare_selected_files_root(broker)
+    prepared = staging_module.prepare_selected_files_root(broker)
     assert prepared == broker.resolve()
     assert prepared.stat().st_mode & 0o777 == 0o700
     with pytest.raises(ValueError) as relative:
-        loading_module._prepare_selected_files_root(Path("relative"))
+        staging_module.prepare_selected_files_root(Path("relative"))
     assert str(relative.value) == "selected_files_root must be absolute"
 
     for sources in (None, (), [], [""], [1]):
         with pytest.raises(PluginWorkerError) as invalid:
-            loading_module._stage_selected_sources(
+            staging_module.stage_selected_sources(
                 prepared, "external-example", "job-1", {"sources": sources}
             )
         assert (invalid.value.code, invalid.value.detail) == (
@@ -1988,7 +1990,7 @@ def test_selected_file_broker_contract_boundaries_and_cleanup(tmp_path, monkeypa
     source.write_text("event", encoding="utf-8")
     for plugin_id, job_id in (("../plugin", "job-1"), ("plugin", "job/1")):
         with pytest.raises(PluginWorkerError) as invalid:
-            loading_module._stage_selected_sources(
+            staging_module.stage_selected_sources(
                 prepared, plugin_id, job_id, {"sources": [str(source)]}
             )
         assert (invalid.value.code, invalid.value.detail) == (
@@ -1997,12 +1999,12 @@ def test_selected_file_broker_contract_boundaries_and_cleanup(tmp_path, monkeypa
         )
 
     progress = []
-    rewritten, staged = loading_module._stage_selected_sources(
+    rewritten, staged = staging_module.stage_selected_sources(
         prepared,
         "external-example",
         "job-1",
         {"sources": [str(source)], "locale": "en"},
-        progress.append,
+        observer=progress.append,
     )
     assert staged.name.startswith("job-1-")
     assert staged.parent == prepared / "external-example"
@@ -2033,8 +2035,8 @@ def test_selected_file_broker_contract_boundaries_and_cleanup(tmp_path, monkeypa
         copied.append((path, destination, index, observed, progress))
         return destination / f"{index:02d}" / "source.txt"
 
-    monkeypatch.setattr(loading_module, "_copy_selected_source", fake_copy)
-    rewritten, staged = loading_module._stage_selected_sources(
+    monkeypatch.setattr(staging_module, "copy_selected_source", fake_copy)
+    rewritten, staged = staging_module.stage_selected_sources(
         prepared,
         "external-example",
         "job-all",
@@ -2050,9 +2052,9 @@ def test_selected_file_broker_contract_boundaries_and_cleanup(tmp_path, monkeypa
     def fail_copy(*_arguments):
         raise RuntimeError("copy failed")
 
-    monkeypatch.setattr(loading_module, "_copy_selected_source", fail_copy)
+    monkeypatch.setattr(staging_module, "copy_selected_source", fail_copy)
     with pytest.raises(RuntimeError, match="copy failed"):
-        loading_module._stage_selected_sources(
+        staging_module.stage_selected_sources(
             prepared, "external-example", "job-fail", {"sources": [str(source)]}
         )
     assert list((prepared / "external-example").iterdir()) == []
@@ -2106,8 +2108,8 @@ def test_selected_file_copy_contracts_are_exact(tmp_path, monkeypatch):
         real_copy(reader, writer, length=length)
 
     monkeypatch.setattr(loading_module.shutil, "copyfileobj", copy)
-    first_copy = loading_module._copy_selected_source(first, staged, 0, observed)
-    second_copy = loading_module._copy_selected_source(second, staged, 1, observed)
+    first_copy = staging_module.copy_selected_source(first, staged, 0, observed)
+    second_copy = staging_module.copy_selected_source(second, staged, 1, observed)
     assert first_copy == staged / "00" / "FIRST.TXT"
     assert second_copy == staged / "01" / "second.bad-suffix-long"
     assert first_copy.read_text(encoding="utf-8") == "first"
@@ -2117,7 +2119,7 @@ def test_selected_file_copy_contracts_are_exact(tmp_path, monkeypatch):
 
     hard_link = tmp_path / "same-content-different-name.txt"
     hard_link.hardlink_to(first)
-    reused = loading_module._copy_selected_source(hard_link, staged, 2, observed)
+    reused = staging_module.copy_selected_source(hard_link, staged, 2, observed)
     assert reused == first_copy
     assert copy_calls == [1024 * 1024, 1024 * 1024]
 
@@ -2125,7 +2127,7 @@ def test_selected_file_copy_contracts_are_exact(tmp_path, monkeypatch):
 def test_selected_file_broker_uses_safe_fallback_for_unrepresentable_basename(tmp_path):
     candidate = tmp_path / "unsafe\\name.md"
 
-    assert loading_module._staged_source_name(candidate) == "selected-file.md"
+    assert staging_module.staged_source_name(candidate) == "selected-file.md"
 
 
 def test_selected_file_helpers_reject_exact_race_and_file_boundaries(tmp_path, monkeypatch):
@@ -2147,7 +2149,7 @@ def test_selected_file_helpers_reject_exact_race_and_file_boundaries(tmp_path, m
         ),
     ):
         with pytest.raises(PluginWorkerError) as error:
-            loading_module._canonical_selected_source(candidate)
+            staging_module.canonical_selected_source(candidate)
         assert (error.value.code, error.value.detail) == (code, detail)
 
     opened = []
@@ -2156,21 +2158,21 @@ def test_selected_file_helpers_reject_exact_race_and_file_boundaries(tmp_path, m
         opened.append((path, flags))
         raise OSError("denied")
 
-    monkeypatch.setattr(loading_module.os, "open", open_file)
+    monkeypatch.setattr(staging_module.os, "open", open_file)
     with pytest.raises(PluginWorkerError) as unavailable:
-        loading_module._open_selected_source(source)
+        staging_module.open_selected_source(source)
     assert unavailable.value.code == "selected-file-unavailable"
     assert unavailable.value.detail.startswith("selected source cannot be opened")
     assert str(source) in unavailable.value.detail
     assert opened == [
         (
             source,
-            loading_module.os.O_RDONLY | loading_module.os.O_CLOEXEC | loading_module.os.O_NOFOLLOW,
+            staging_module.os.O_RDONLY | staging_module.os.O_CLOEXEC | staging_module.os.O_NOFOLLOW,
         )
     ]
 
     regular = source.stat()
-    loading_module._validate_selected_source_stat(
+    staging_module.validate_selected_source_stat(
         os.stat_result(
             (
                 regular.st_mode,
@@ -2179,7 +2181,7 @@ def test_selected_file_helpers_reject_exact_race_and_file_boundaries(tmp_path, m
                 regular.st_nlink,
                 regular.st_uid,
                 regular.st_gid,
-                loading_module.MAX_SELECTED_SOURCE_BYTES,
+                staging_module.MAX_SELECTED_SOURCE_BYTES,
                 regular.st_atime,
                 regular.st_mtime,
                 regular.st_ctime,
@@ -2203,43 +2205,43 @@ def test_selected_file_helpers_reject_exact_race_and_file_boundaries(tmp_path, m
                     1,
                     1,
                     1,
-                    loading_module.MAX_SELECTED_SOURCE_BYTES + 1,
+                    staging_module.MAX_SELECTED_SOURCE_BYTES + 1,
                     1,
                     1,
                     1,
                 )
             ),
-            f"selected source is {loading_module.MAX_SELECTED_SOURCE_BYTES + 1} bytes, "
-            f"over the {loading_module.MAX_SELECTED_SOURCE_BYTES} a selected file may "
+            f"selected source is {staging_module.MAX_SELECTED_SOURCE_BYTES + 1} bytes, "
+            f"over the {staging_module.MAX_SELECTED_SOURCE_BYTES} a selected file may "
             "be staged at",
         ),
         (tmp_path.stat(), "selected source is not a regular file"),
     ):
         with pytest.raises(PluginWorkerError) as invalid:
-            loading_module._validate_selected_source_stat(status)
+            staging_module.validate_selected_source_stat(status)
         assert (invalid.value.code, invalid.value.detail) == ("selected-file-invalid", detail)
 
     destination = tmp_path / "destination"
     destination.write_text("event", encoding="utf-8")
-    assert not loading_module._selected_source_changed(regular, regular, destination)
+    assert not staging_module.selected_source_changed(regular, regular, destination)
     changed = list(regular)
     changed[1] += 1
-    assert loading_module._selected_source_changed(regular, os.stat_result(changed), destination)
+    assert staging_module.selected_source_changed(regular, os.stat_result(changed), destination)
     changed = list(regular)
     changed[6] += 1
-    assert loading_module._selected_source_changed(regular, os.stat_result(changed), destination)
+    assert staging_module.selected_source_changed(regular, os.stat_result(changed), destination)
     changed = list(regular)
     changed[8] += 1
-    assert loading_module._selected_source_changed(regular, os.stat_result(changed), destination)
+    assert staging_module.selected_source_changed(regular, os.stat_result(changed), destination)
     destination.write_text("different", encoding="utf-8")
-    assert loading_module._selected_source_changed(regular, regular, destination)
+    assert staging_module.selected_source_changed(regular, regular, destination)
 
 
-@given(size=st.integers(min_value=1, max_value=loading_module.MAX_SELECTED_SOURCE_BYTES))
+@given(size=st.integers(min_value=1, max_value=staging_module.MAX_SELECTED_SOURCE_BYTES))
 def test_selected_file_broker_accepts_every_size_through_the_published_ceiling(size):
     status = os.stat_result((stat.S_IFREG | 0o600, 1, 1, 1, 1, 1, size, 1, 1, 1))
 
-    loading_module._validate_selected_source_stat(status)
+    staging_module.validate_selected_source_stat(status)
 
 
 def test_selected_file_broker_accepts_reported_large_video_size(tmp_path):
@@ -2248,7 +2250,7 @@ def test_selected_file_broker_accepts_reported_large_video_size(tmp_path):
     status = list(source.stat())
     status[6] = 1_035_844_658
 
-    loading_module._validate_selected_source_stat(os.stat_result(status))
+    staging_module.validate_selected_source_stat(os.stat_result(status))
 
 
 def test_selected_file_copy_contains_race_and_copy_errors(tmp_path, monkeypatch):
@@ -2257,22 +2259,22 @@ def test_selected_file_copy_contains_race_and_copy_errors(tmp_path, monkeypatch)
     source = tmp_path / "source.txt"
     source.write_text("event", encoding="utf-8")
 
-    monkeypatch.setattr(loading_module, "_selected_source_changed", lambda *_args: True)
+    monkeypatch.setattr(staging_module, "selected_source_changed", lambda *_args: True)
     with pytest.raises(PluginWorkerError) as changed:
-        loading_module._copy_selected_source(source, staged, 0, {})
+        staging_module.copy_selected_source(source, staged, 0, {})
     assert (changed.value.code, changed.value.detail) == (
         "selected-file-changed",
         "selected source changed while it was copied",
     )
 
-    monkeypatch.setattr(loading_module, "_selected_source_changed", lambda *_args: False)
+    monkeypatch.setattr(staging_module, "selected_source_changed", lambda *_args: False)
     monkeypatch.setattr(
         loading_module.shutil,
         "copyfileobj",
         lambda *_args, **_options: (_ for _ in ()).throw(OSError("disk")),
     )
     with pytest.raises(PluginWorkerError) as unavailable:
-        loading_module._copy_selected_source(source, staged, 1, {})
+        staging_module.copy_selected_source(source, staged, 1, {})
     assert (unavailable.value.code, unavailable.value.detail) == (
         "selected-file-unavailable",
         "selected source cannot be copied",
@@ -3157,7 +3159,7 @@ class TestCarryingAModelChoiceToTheWorker:
     def spec(self, tmp_path, model_choice=""):
         provider = tmp_path / "provider"
         provider.mkdir(exist_ok=True)
-        return loading_module._external_worker_spec(
+        return worker_specs_module.external_worker_spec(
             _resolved(tmp_path=tmp_path),
             executable="/opt/omnitensor/bin/python",
             import_paths=(str(provider),),
@@ -3358,7 +3360,7 @@ def test_selected_source_outside_the_input_roots_says_so(tmp_path):
     absent = tmp_path / "outside-every-root.txt"
 
     with pytest.raises(PluginWorkerError) as refusal:
-        loading_module._open_selected_source(absent)
+        staging_module.open_selected_source(absent)
 
     assert refusal.value.code == "selected-file-unavailable"
     assert "OMNITENSOR_INPUT_ROOTS" in refusal.value.detail

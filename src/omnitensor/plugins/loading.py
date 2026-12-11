@@ -6,7 +6,6 @@ import asyncio
 import copy
 import functools
 import logging
-import os
 import shutil
 import sys
 import time
@@ -20,15 +19,12 @@ from typing import Protocol, runtime_checkable
 import jsonschema
 
 from ..job_ports import JobDispatchError
-from . import loading_accelerator as _accelerator
 from . import loading_staging as _staging
-from . import worker_specs as _specs
-from .artifacts import ArtifactReference as _ArtifactReference
-from .artifacts import ArtifactResolution as _ArtifactResolution
 from .configuration_spec import manifest_configuration_spec
 from .discovery import PluginSource, discover_plugin_metadata
 from .identity import PluginCatalog, ResolvedPlugin, resolve_plugin_identities
 from .liveness import report as _report_liveness
+from .loading_staging import prepare_selected_files_root
 from .manifest_compatibility import resolve_plugin_compatibility
 from .offloop import run_off_loop as _run_off_loop
 from .protocol import JsonObject, PluginProgress, PluginRequest, PluginResultStatus
@@ -42,45 +38,15 @@ from .settings import (
 from .supervisor import PluginWorkerSupervisor
 from .supervisor_diagnostics import WorkerState, WorkerStatus
 from .supervisor_process import AsyncioSubprocessLauncher
-from .supervisor_process import WorkerSpec as _WorkerSpec
 from .supervisor_session import PluginWorkerError
+from .worker_specs import (
+    ArtifactProvider,
+    executable_path,
+    external_worker_specs,
+    prepare_worker_state_root,
+    worker_import_paths_tuple,
+)
 
-ArtifactReference = _ArtifactReference
-ArtifactResolution = _ArtifactResolution
-WorkerSpec = _WorkerSpec
-
-MAX_WORKER_IMPORT_PATHS = _specs.MAX_WORKER_IMPORT_PATHS
-WORKER_CAPABILITIES = _specs.WORKER_CAPABILITIES
-MAX_SELECTED_SOURCES = _staging.MAX_SELECTED_SOURCES
-MAX_SELECTED_SOURCE_BYTES = _staging.MAX_SELECTED_SOURCE_BYTES
-_STAGING_COMPONENT = _staging._STAGING_COMPONENT
-_ACCELERATOR_PERMISSIONS = _accelerator.ACCELERATOR_PERMISSIONS
-_VULKAN_METADATA_ROOTS = _accelerator.VULKAN_METADATA_ROOTS
-_TIMEZONE_METADATA_ROOT = _specs.TIMEZONE_METADATA_ROOT
-_SYS_CHAR_ROOT = _accelerator.SYS_CHAR_ROOT
-_SYS_DEVICES_ROOT = _accelerator.SYS_DEVICES_ROOT
-
-ArtifactProvider = _specs.ArtifactProvider
-external_worker_specs = _specs.external_worker_specs
-_external_worker_spec = _specs.external_worker_spec
-_worker_argv = _specs.worker_argv
-_artifact_bootstrap = _specs.artifact_bootstrap
-_artifact_paths = _specs.artifact_paths
-_prepare_selected_files_root = _staging.prepare_selected_files_root
-_prepare_worker_state_root = _specs.prepare_worker_state_root
-_plugin_state_path = _specs.plugin_state_path
-_accelerator_lease_path = _accelerator.accelerator_lease_path
-_resolved_artifacts = _specs.resolved_artifacts
-_accelerator_paths = _accelerator.accelerator_paths
-_vulkan_sysfs_resources = _accelerator.vulkan_sysfs_resources
-_staged_source_name = _staging.staged_source_name
-_canonical_selected_source = _staging.canonical_selected_source
-_open_selected_source = _staging.open_selected_source
-_selected_source_changed = _staging.selected_source_changed
-entry_points_from_distributions = _specs.entry_points_from_distributions
-_executable = _specs.executable_path
-_import_paths = _specs.worker_import_paths_tuple
-_trusted_runtime_paths = _specs.trusted_runtime_paths
 LOGGER = logging.getLogger(__name__)
 GRANT_REFRESH_SECONDS = 0.25
 STAGING_PROGRESS_INTERVAL_SECONDS = 5.0
@@ -194,13 +160,13 @@ class InstalledPluginRuntime:
         # Workers run unbounded: no delegated cgroup, no CPU or memory ceiling.
         self._supervisor = supervisor or PluginWorkerSupervisor(AsyncioSubprocessLauncher())
         self._entry_points_provider = entry_points_provider
-        self._python_executable = _executable(python_executable)
-        self._worker_import_paths = _import_paths(worker_import_paths)
+        self._python_executable = executable_path(python_executable)
+        self._worker_import_paths = worker_import_paths_tuple(worker_import_paths)
         self._grant_source = grant_source or _DenyAllGrants()
         self._progress_sink = progress_sink
         self._clock_ms = clock_ms or (lambda: max(1, int(time.time() * 1000)))
-        self._selected_files_root = _prepare_selected_files_root(selected_files_root)
-        self._worker_state_root = _prepare_worker_state_root(worker_state_root)
+        self._selected_files_root = prepare_selected_files_root(selected_files_root)
+        self._worker_state_root = prepare_worker_state_root(worker_state_root)
         self._resolve_artifact = resolve_artifact
         self._accelerator_devices = accelerator_devices or (lambda: {})
         self._profile_accelerator_devices = profile_accelerator_devices
@@ -588,12 +554,14 @@ class InstalledPluginRuntime:
             )
         staging = asyncio.create_task(
             _run_off_loop(
-                _stage_selected_sources,
-                self._selected_files_root,
-                plugin_id,
-                job_id,
-                payload,
-                _StagingProgressRelay(job_id, self._progress_sink, self._clock_ms),
+                functools.partial(
+                    _staging.stage_selected_sources,
+                    self._selected_files_root,
+                    plugin_id,
+                    job_id,
+                    payload,
+                    observer=_StagingProgressRelay(job_id, self._progress_sink, self._clock_ms),
+                )
             )
         )
         try:
@@ -821,49 +789,6 @@ class InstalledPluginRuntime:
         """Restart workers so a changed profile lease drops the old device."""
         await self.stop()
         return await self.start()
-
-
-def _stage_selected_sources(
-    root: Path,
-    plugin_id: str,
-    job_id: str,
-    payload: Mapping[str, object],
-    observer: _staging.StagingObserver | None = None,
-) -> tuple[dict, Path]:
-    return _staging.stage_selected_sources(
-        root,
-        plugin_id,
-        job_id,
-        payload,
-        copier=_copy_selected_source,
-        observer=observer,
-        maximum_sources=MAX_SELECTED_SOURCES,
-    )
-
-
-def _copy_selected_source(
-    source: str,
-    staged: Path,
-    index: int,
-    observed: dict[tuple[int, int], Path],
-    progress: _staging.CopyObserver | None = None,
-) -> Path:
-    return _staging.copy_selected_source(
-        source,
-        staged,
-        index,
-        observed,
-        progress,
-        change_detector=_selected_source_changed,
-        maximum_bytes=MAX_SELECTED_SOURCE_BYTES,
-    )
-
-
-def _validate_selected_source_stat(status: os.stat_result) -> None:
-    _staging.validate_selected_source_stat(
-        status,
-        maximum_bytes=MAX_SELECTED_SOURCE_BYTES,
-    )
 
 
 class _ProgressSink:

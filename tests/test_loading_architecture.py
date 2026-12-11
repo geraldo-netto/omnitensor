@@ -13,36 +13,31 @@ from importrules import forbidden_imports, imported_modules
 
 import omnitensor.job_ports as job_ports
 from omnitensor.plugins import loading, worker_specs
-from omnitensor.plugins import loading_accelerator as accelerator
 from omnitensor.plugins import loading_staging as staging
 from omnitensor.plugins.sandbox import SELECTED_FILES_PERMISSION
 from omnitensor.plugins.supervisor_session import PluginWorkerError
 
 ROOT = Path(__file__).parents[1]
-LEGACY_MODULE = "omnitensor.plugins.loading"
+LOADING_MODULE = "omnitensor.plugins.loading"
 
 
-def test_loading_facade_keeps_exact_contract_and_new_owner_identities():
+def test_loading_owns_its_runtime_contracts_and_keeps_no_leaf_aliases():
     assert loading.JobDispatchError is job_ports.JobDispatchError
     assert loading.JobDispatchError.__module__ == "omnitensor.job_ports"
-    assert loading.ArtifactProvider is worker_specs.ArtifactProvider
-    assert loading.ArtifactProvider.__module__ == "omnitensor.plugins.worker_specs"
-    assert pickle.loads(pickle.dumps(loading.ArtifactProvider)) is loading.ArtifactProvider
-
-    assert loading._external_worker_spec is worker_specs.external_worker_spec
-    assert loading._worker_argv is worker_specs.worker_argv
-    assert loading._artifact_bootstrap is worker_specs.artifact_bootstrap
-    assert loading._artifact_paths is worker_specs.artifact_paths
-    assert loading._prepare_worker_state_root is worker_specs.prepare_worker_state_root
-    assert loading._plugin_state_path is worker_specs.plugin_state_path
-    assert loading._resolved_artifacts is worker_specs.resolved_artifacts
-    assert loading._accelerator_lease_path is accelerator.accelerator_lease_path
-    assert loading._accelerator_paths is accelerator.accelerator_paths
-    assert loading._vulkan_sysfs_resources is accelerator.vulkan_sysfs_resources
-    assert loading._prepare_selected_files_root is staging.prepare_selected_files_root
-    assert loading._staged_source_name is staging.staged_source_name
-    assert loading._canonical_selected_source is staging.canonical_selected_source
-    assert loading._open_selected_source is staging.open_selected_source
+    assert worker_specs.ArtifactProvider.__module__ == "omnitensor.plugins.worker_specs"
+    for alias in (
+        "_external_worker_spec",
+        "_worker_argv",
+        "_prepare_worker_state_root",
+        "_accelerator_lease_path",
+        "_prepare_selected_files_root",
+        "_stage_selected_sources",
+        "_copy_selected_source",
+        "_validate_selected_source_stat",
+        "MAX_SELECTED_SOURCES",
+        "WorkerSpec",
+    ):
+        assert not hasattr(loading, alias), alias
 
     for contract in (
         loading.PermissionGrantSource,
@@ -51,11 +46,11 @@ def test_loading_facade_keeps_exact_contract_and_new_owner_identities():
         loading.InstalledPluginSnapshot,
         loading.InstalledPluginRuntime,
     ):
-        assert contract.__module__ == LEGACY_MODULE
+        assert contract.__module__ == LOADING_MODULE
         assert pickle.loads(pickle.dumps(contract)) is contract
 
 
-def test_loading_leaves_import_before_facade_without_cycles():
+def test_loading_leaves_import_before_loading_without_cycles():
     leaf_names = ("loading_staging", "loading_accelerator", "worker_specs")
     assert (
         forbidden_imports(
@@ -116,13 +111,13 @@ def test_cancelled_runtime_waits_for_staging_thread_and_removes_result(tmp_path,
     started = threading.Event()
     release = threading.Event()
 
-    def delayed_stage(_root, _plugin_id, _job_id, payload, _observer=None):
+    def delayed_stage(_root, _plugin_id, _job_id, payload, *, observer=None):
         created.mkdir()
         started.set()
         release.wait(timeout=5)
         return dict(payload), created
 
-    monkeypatch.setattr(loading, "_stage_selected_sources", delayed_stage)
+    monkeypatch.setattr(staging, "stage_selected_sources", delayed_stage)
     runtime = loading.InstalledPluginRuntime(tmp_path, selected_files_root=broker)
     runtime._granted = {"external-example": frozenset({SELECTED_FILES_PERMISSION})}
 
@@ -148,13 +143,13 @@ def test_repeated_cancellation_cannot_abandon_staging_result(tmp_path, monkeypat
     started = threading.Event()
     release = threading.Event()
 
-    def delayed_stage(_root, _plugin_id, _job_id, payload, _observer=None):
+    def delayed_stage(_root, _plugin_id, _job_id, payload, *, observer=None):
         created.mkdir()
         started.set()
         release.wait(timeout=5)
         return dict(payload), created
 
-    monkeypatch.setattr(loading, "_stage_selected_sources", delayed_stage)
+    monkeypatch.setattr(staging, "stage_selected_sources", delayed_stage)
     runtime = loading.InstalledPluginRuntime(tmp_path, selected_files_root=broker)
     runtime._granted = {"external-example": frozenset({SELECTED_FILES_PERMISSION})}
 

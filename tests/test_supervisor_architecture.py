@@ -93,7 +93,6 @@ def test_supervisor_exposes_only_what_it_uses_and_keeps_owner_identity():
     assert loading.PluginWorkerError is session.PluginWorkerError
     assert loading.WorkerState is diagnostics.WorkerState
     assert loading.WorkerStatus is diagnostics.WorkerStatus
-    assert loading.WorkerSpec is process.WorkerSpec
     assert loading_staging.PluginWorkerError is session.PluginWorkerError
     assert worker_specs.WorkerSpec is process.WorkerSpec
 
