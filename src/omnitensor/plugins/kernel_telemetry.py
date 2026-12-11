@@ -42,7 +42,6 @@ AGGREGATE_VERSION = 1
 MAX_SERIES = 64
 MAX_BUCKETS = 64
 MAX_NAME_LENGTH = 64
-MAX_DETAIL_LENGTH = 240
 MAX_COUNT = 2**53 - 1
 # Scale from a histogram's declared unit to the microseconds the feature
 # names promise. A unit absent here cannot be converted and yields no feature.
@@ -132,7 +131,7 @@ class KernelAggregate:
         return {
             "version": AGGREGATE_VERSION,
             "state": str(self.state),
-            "detail": self.detail[:MAX_DETAIL_LENGTH],
+            "detail": self.detail,
             "collectedAtMs": self.collected_at_ms,
             "histograms": [item.document() for item in self.histograms],
             "counters": [item.document() for item in self.counters],

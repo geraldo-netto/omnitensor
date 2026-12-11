@@ -5,7 +5,11 @@ import asyncio
 import pytest
 
 from omnitensor.plugins.collection import CollectionError, ReplaySource, SourceSnapshot
-from omnitensor.plugins.kernel_telemetry import parse_aggregate
+from omnitensor.plugins.kernel_telemetry import (
+    KernelAggregate,
+    KernelTelemetryState,
+    parse_aggregate,
+)
 from omnitensor.plugins.resource_collection import (
     RESOURCE_METADATA_PERMISSION,
     RESOURCE_PLUGIN_ID,
@@ -113,6 +117,21 @@ def test_kernel_histograms_become_bounded_scheduler_features():
         "kernelBlockIoP50UpperUs": 2.0,
         "kernelBlockIoP95UpperUs": 2.0,
     }
+
+
+def test_a_long_kernel_detail_is_collected_whole():
+    """OMNI-0667: collected-output capped kernelTelemetry.detail at 240
+    characters to match the slice; both are gone, so the whole detail is
+    validated and collected."""
+    detail = "helper-invalid " + "x" * 5000 + " end"
+
+    class InvalidKernelSource:
+        def read(self):
+            return KernelAggregate(KernelTelemetryState.HELPER_INVALID, detail)
+
+    payload = collect(collector(kernel_source=InvalidKernelSource()))
+
+    assert payload["kernelTelemetry"]["detail"] == detail
 
 
 def test_invalid_kernel_extension_is_refused_before_churn_commit():

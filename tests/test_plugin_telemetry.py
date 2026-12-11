@@ -11,7 +11,6 @@ from omnitensor.plugins import (
     MAX_PLUGIN_ACTIVE_JOBS,
     MAX_PLUGIN_QUEUE_DEPTH,
     MAX_TELEMETRY_COUNTER,
-    MAX_TELEMETRY_DETAIL_CHARS,
     MAX_TELEMETRY_TIMESTAMP_MS,
     ArtifactReadiness,
     PipelineStage,
@@ -147,7 +146,7 @@ def test_success_lifecycle_tracks_stage_queue_deadline_retry_and_last_success():
     assert succeeded.successes == 1
 
 
-def test_failure_records_bounded_stable_error_without_erasing_last_success():
+def test_failure_records_stable_error_without_erasing_last_success():
     registry = PluginTelemetryRegistry()
     registry.register("failure-plugin")
     registry.queue_job("failure-plugin")
@@ -159,7 +158,7 @@ def test_failure_records_bounded_stable_error_without_erasing_last_success():
     failed = registry.fail(
         "failure-plugin",
         "executor-failed",
-        "x" * (MAX_TELEMETRY_DETAIL_CHARS + 10),
+        "executor stopped",
         completed_at_ms=8,
     )
 
@@ -168,8 +167,25 @@ def test_failure_records_bounded_stable_error_without_erasing_last_success():
     assert failed.failures == 1
     assert failed.last_success_at_ms == 4
     assert failed.last_error_code == "executor-failed"
-    assert failed.last_error_detail == "x" * MAX_TELEMETRY_DETAIL_CHARS
+    assert failed.last_error_detail == "executor stopped"
     assert failed.last_error_at_ms == 8
+
+
+def test_failure_and_deadline_details_are_recorded_whole():
+    """OMNI-0667: both details were sliced to 240 characters, so a person
+    was told only part of why a plugin failed or overran its deadline."""
+    registry = PluginTelemetryRegistry()
+    registry.register("long-detail-plugin")
+    registry.queue_job("long-detail-plugin")
+    registry.start_job("long-detail-plugin")
+    failure = "failure " + "f" * 5000 + " end"
+    overrun = "deadline " + "d" * 5000 + " end"
+
+    deadline = registry.deadline("long-detail-plugin", overrun, observed_at_ms=3)
+    failed = registry.fail("long-detail-plugin", "executor-failed", failure, completed_at_ms=4)
+
+    assert deadline.last_error_detail == overrun
+    assert failed.last_error_detail == failure
 
 
 def test_cancel_handles_active_then_queued_and_drop_is_queue_only():

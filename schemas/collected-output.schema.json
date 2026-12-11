@@ -294,8 +294,7 @@
           ]
         },
         "detail": {
-          "type": "string",
-          "maxLength": 240
+          "type": "string"
         },
         "collectedAtMs": {
           "type": "integer",

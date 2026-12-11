@@ -135,7 +135,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "MAX_SUPERVISED_WORKERS": (".supervisor_process", "MAX_SUPERVISED_WORKERS"),
     "MAX_SANDBOX_PATHS": (".sandbox", "MAX_SANDBOX_PATHS"),
     "MAX_TELEMETRY_COUNTER": (".telemetry", "MAX_TELEMETRY_COUNTER"),
-    "MAX_TELEMETRY_DETAIL_CHARS": (".telemetry", "MAX_TELEMETRY_DETAIL_CHARS"),
     "MAX_TELEMETRY_PLUGINS": (".telemetry", "MAX_TELEMETRY_PLUGINS"),
     "MAX_TELEMETRY_TIMESTAMP_MS": (".telemetry", "MAX_TELEMETRY_TIMESTAMP_MS"),
     "MAX_WORKER_IMPORT_PATHS": (".worker_specs", "MAX_WORKER_IMPORT_PATHS"),

@@ -671,6 +671,15 @@ def test_an_aggregate_describes_itself_for_the_snapshot():
     assert described["state"] == "ready"
 
 
+def test_an_aggregate_publishes_its_whole_detail():
+    """OMNI-0667: the detail was sliced to 240 characters, so a person was
+    told only part of why the kernel helper's aggregate was refused."""
+    detail = "helper-invalid " + "x" * 5000 + " end"
+    aggregate = KernelAggregate(KernelTelemetryState.HELPER_INVALID, detail)
+
+    assert aggregate.document()["detail"] == detail
+
+
 def test_scheduler_features_summarize_both_latency_histograms_without_identity():
     aggregate = parse_aggregate(
         document(
@@ -736,11 +745,6 @@ def test_scheduler_percentiles_are_bounded_for_every_valid_histogram(buckets):
 
 def test_unusable_telemetry_never_invents_scheduler_features():
     assert AbsentAggregateSource().read().scheduler_features() == {}
-
-
-def test_snapshot_detail_is_bounded_even_when_an_os_error_is_not():
-    aggregate = KernelAggregate(KernelTelemetryState.HELPER_UNREACHABLE, "x" * 500)
-    assert len(aggregate.document()["detail"]) == 240
 
 
 def test_identity_nested_in_a_plain_mapping_is_refused():

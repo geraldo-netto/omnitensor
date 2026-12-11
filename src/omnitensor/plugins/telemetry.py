@@ -14,7 +14,6 @@ MAX_TELEMETRY_PLUGINS = 128
 MAX_PLUGIN_QUEUE_DEPTH = 1_000_000
 MAX_PLUGIN_ACTIVE_JOBS = 1024
 MAX_TELEMETRY_COUNTER = 1_000_000_000
-MAX_TELEMETRY_DETAIL_CHARS = 240
 MAX_TELEMETRY_TIMESTAMP_MS = 9_007_199_254_740_991
 PLUGIN_TELEMETRY_CONTRACT_VERSION = 1
 _ERROR_CODE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -199,7 +198,7 @@ class PluginTelemetryRegistry:
                 current_stage=PipelineStage.TERMINAL,
                 health=PluginTelemetryHealth.DEGRADED,
                 last_error_code=code,
-                last_error_detail=detail[:MAX_TELEMETRY_DETAIL_CHARS],
+                last_error_detail=detail,
                 last_error_at_ms=completed_at_ms,
                 failures=_increment(current.failures),
             )
@@ -249,7 +248,7 @@ class PluginTelemetryRegistry:
                 current,
                 health=PluginTelemetryHealth.DEGRADED,
                 last_error_code="deadline-exceeded",
-                last_error_detail=detail[:MAX_TELEMETRY_DETAIL_CHARS],
+                last_error_detail=detail,
                 last_error_at_ms=observed_at_ms,
                 deadline_exceeded=_increment(current.deadline_exceeded),
             )
