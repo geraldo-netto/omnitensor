@@ -29,7 +29,7 @@ class _UnavailableSelectedGpuExecutor:
 
 
 class ExecutorSet(dict):
-    """Legacy backend view plus one executor and queue identity per device."""
+    """Default executor per backend plus one executor and queue identity per device."""
 
     def __init__(self, aliases: dict, devices: tuple, device_executors: dict) -> None:
         super().__init__(aliases)
