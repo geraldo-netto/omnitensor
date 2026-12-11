@@ -627,10 +627,11 @@ def test_a_runtime_the_executor_refuses_is_not_reported_as_usable():
 
 def test_an_absent_device_is_an_install_that_is_waiting_not_one_that_is_wrong():
     """A Coral that is not plugged in does not make tflite-runtime unusable."""
-    from omnitensor.acceptance_probes import _runtime_verdict
+    from omnitensor.acceptance_probes import UNUSABLE, USABLE, runtime_state
 
-    assert _runtime_verdict("tflite_runtime") in (None, "tflite-runtime is not installed")
-    assert _runtime_verdict("not-a-runtime") is None
+    state, reason = runtime_state("tflite_runtime")
+    assert state != UNUSABLE or reason == "tflite-runtime is not installed"
+    assert runtime_state("not-a-runtime") == (USABLE, "")
 
 
 def test_a_runtime_nothing_can_import_still_reports_its_remedy():
@@ -646,17 +647,17 @@ def test_a_runtime_nothing_can_import_still_reports_its_remedy():
 def test_the_usable_lane_on_this_host_is_the_one_that_serves_jobs():
     """Whatever this machine has, the check and dispatch must agree about it."""
     from omnitensor.acceptance_checks import BACKEND_RUNTIMES
-    from omnitensor.acceptance_probes import _runtime_verdict
+    from omnitensor.acceptance_probes import UNUSABLE, runtime_state
     from omnitensor.executors.base import DEVICE_ABSENT
 
     for backend, module, _remedy in BACKEND_RUNTIMES:
-        verdict = _runtime_verdict(module)
-        if verdict is None:
+        state, reason = runtime_state(module)
+        if state != UNUSABLE:
             continue
         # Anything reported unusable must be a refusal the executor actually
         # makes, not a sentence this check invented.
-        assert isinstance(verdict, str) and verdict, f"{backend}:{module}"
-        assert verdict != DEVICE_ABSENT
+        assert isinstance(reason, str) and reason, f"{backend}:{module}"
+        assert reason != DEVICE_ABSENT
 
 
 def _applet_with_schema(root, schema: dict):

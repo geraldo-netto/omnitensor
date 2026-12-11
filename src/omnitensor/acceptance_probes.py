@@ -55,16 +55,6 @@ def runtime_state(module: str) -> tuple[str, str]:
     return UNUSABLE, availability.reason
 
 
-def _runtime_verdict(module: str) -> str | None:
-    """Why this runtime cannot be used, or ``None`` when it can.
-
-    Kept for callers that only branch on usable/unusable; ``runtime_state``
-    is the one that can tell absent hardware apart.
-    """
-    state, reason = runtime_state(module)
-    return reason if state == UNUSABLE else None
-
-
 class SystemdUserServiceProbe:
     """:class:`ServiceProbe` over ``systemctl --user``."""
 

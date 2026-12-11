@@ -32,7 +32,6 @@ def test_acceptance_values_pickle_through_the_module_that_defines_them():
         "check_backends": "omnitensor.acceptance_checks",
         "verify_installation": "omnitensor.acceptance_checks",
         "_executor_for": "omnitensor.acceptance_probes",
-        "_runtime_verdict": "omnitensor.acceptance_probes",
         "_run_command": "omnitensor.acceptance_probes",
         "load_applet_checksums": "omnitensor.acceptance_cli",
         "build_default_report": "omnitensor.acceptance_cli",
@@ -81,7 +80,6 @@ def test_backend_and_executor_private_seams_are_live(monkeypatch):
     executor = SimpleNamespace(availability=lambda: available)
     monkeypatch.setattr(probes, "_executor_for", lambda module: executor)
     assert probes.runtime_state("sample-runtime") == (probes.UNUSABLE, "broken")
-    assert probes._runtime_verdict("sample-runtime") == "broken"
 
     def explode():
         raise OSError
@@ -89,7 +87,6 @@ def test_backend_and_executor_private_seams_are_live(monkeypatch):
     exploding = SimpleNamespace(availability=explode)
     monkeypatch.setattr(probes, "_executor_for", lambda module: exploding)
     assert probes.runtime_state("sample-runtime") == (probes.UNUSABLE, "OSError")
-    assert probes._runtime_verdict("sample-runtime") == "OSError"
 
     # Absent hardware is its own state: the install is waiting, not wrong.
     absent = SimpleNamespace(available=False, code="device-absent", reason="no Coral is present")
@@ -97,7 +94,6 @@ def test_backend_and_executor_private_seams_are_live(monkeypatch):
         probes, "_executor_for", lambda module: SimpleNamespace(availability=lambda: absent)
     )
     assert probes.runtime_state("sample-runtime") == (probes.DEVICE_MISSING, "no Coral is present")
-    assert probes._runtime_verdict("sample-runtime") is None
 
 
 def test_workload_root_failure_stays_a_failed_check(monkeypatch):
