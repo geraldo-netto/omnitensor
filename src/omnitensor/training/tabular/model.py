@@ -35,8 +35,3 @@ class BuildAdvisorModel:
             )
             for column, intercept in enumerate(self.intercepts)
         )
-
-
-# The neutral names are the package's vocabulary.
-TabularExample = BuildExample
-NormalizedLogisticModel = BuildAdvisorModel

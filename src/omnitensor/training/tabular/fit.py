@@ -65,7 +65,7 @@ def population_normalization(
 def unchecked_normalized_features(
     features: Sequence[float], means: Sequence[float], scales: Sequence[float]
 ) -> tuple[float, ...]:
-    """Normalize an already validated family row without changing legacy failures."""
+    """Normalize a row its family already validated, adding no refusals of its own."""
     return tuple(
         (value - mean) / scale for value, mean, scale in zip(features, means, scales, strict=True)
     )

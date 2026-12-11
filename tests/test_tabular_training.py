@@ -15,7 +15,6 @@ from omnitensor.training.tabular import (
     BuildAdvisorModel,
     BuildExample,
     JsonlPolicy,
-    TabularExample,
     binary_auc,
     binary_class_counts,
     chronological_split,
@@ -60,7 +59,7 @@ def training_error(call) -> TrainingError:
 
 def test_build_symbols_are_canonical_shared_objects():
     assert build.BuildExample is hardware.BuildExample is desktop.BuildExample
-    assert build.BuildExample is BuildExample is TabularExample
+    assert build.BuildExample is BuildExample
     assert build.BuildAdvisorModel is hardware.BuildAdvisorModel
     assert build.BuildAdvisorModel is desktop.BuildAdvisorModel is BuildAdvisorModel
     assert BuildExample.__name__ == "BuildExample"
@@ -128,8 +127,8 @@ def test_chronological_split_is_lossless_ordered_and_nonempty(size):
 
 def test_population_floors_and_balanced_fit_are_policy_driven():
     examples = (
-        TabularExample(0, (1.0, 5.0), 0, (), ()),
-        TabularExample(1, (1.0, 7.0), 1, (), ()),
+        BuildExample(0, (1.0, 5.0), 0, (), ()),
+        BuildExample(1, (1.0, 7.0), 1, (), ()),
     )
     means, storage_scales = population_normalization(
         examples, lambda item: item.features, scale_floor=1.0
@@ -194,8 +193,8 @@ def test_metrics_class_floors_and_unit_bounds_are_shared_without_drift():
     assert ranked_auc(scored, empty_class_detail=None) == 0.875
     assert binary_auc(scored) == 0.875
     examples = (
-        TabularExample(0, (), 0, (), ()),
-        TabularExample(1, (), 1, (), ()),
+        BuildExample(0, (), 0, (), ()),
+        BuildExample(1, (), 1, (), ()),
     )
     assert binary_class_counts(examples, lambda item: item.build_failed) == (1, 1)
     require_binary_class_floor(examples, lambda item: item.build_failed, 1, "unused")

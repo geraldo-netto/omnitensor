@@ -17,8 +17,6 @@ from .jsonl import JsonlPolicy, load_bounded_jsonl, parse_jsonl_line
 from .model import (
     BuildAdvisorModel,
     BuildExample,
-    NormalizedLogisticModel,
-    TabularExample,
 )
 from .onnx import (
     checked_model,
@@ -33,8 +31,6 @@ __all__ = [
     "BuildAdvisorModel",
     "BuildExample",
     "JsonlPolicy",
-    "NormalizedLogisticModel",
-    "TabularExample",
     "binary_auc",
     "binary_class_counts",
     "checked_model",

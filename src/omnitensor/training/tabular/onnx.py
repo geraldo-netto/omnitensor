@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from ..contracts import TrainingError
-from .model import NormalizedLogisticModel
+from .model import BuildAdvisorModel
 
 
 def load_onnx_dependency() -> tuple[object, object, object]:
@@ -38,7 +38,7 @@ def checked_model(graph: object, onnx: object, helper: object) -> object:
 
 
 def normalized_logistic_model(
-    model: NormalizedLogisticModel,
+    model: BuildAdvisorModel,
     *,
     graph_name: str,
     intercept_name: str,
