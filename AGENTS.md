@@ -71,10 +71,6 @@ venv (`.venv/bin/python`, `.venv/bin/pip`) for every command.
   old-name fallbacks, legacy-format readers or migrations, or version branches kept only so
   old callers, data, or configuration keep working. Change every caller and break the old
   contract instead.
-- Do not add compatibility shims: no deprecated aliases, forwarding or re-export modules,
-  old-name fallbacks, legacy-format readers or migrations, or version branches kept only so
-  old callers, data, or configuration keep working. Change every caller and break the old
-  contract instead.
 
 ## Quality gates
 
