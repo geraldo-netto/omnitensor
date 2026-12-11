@@ -171,7 +171,7 @@ class TestAskSelectedFiles:
 
         output = succeeded(
             "ask-selected-files",
-            {"sources": [source], "question": "What is the total due?"},
+            {"sources": [source], "operation": "ask", "question": "What is the total due?"},
             "document-question-result",
         )
 
@@ -292,7 +292,11 @@ class TestTheRefusalsAreHonest:
         outside = tmp_path / "outside.txt"
         outside.write_text(INVOICE, encoding="utf-8")
         request_id = f"e2e-outside-{int(time.time() * 1000)}"
-        payload = {"sources": [str(outside)], "question": "What is the total due?"}
+        payload = {
+            "sources": [str(outside)],
+            "operation": "ask",
+            "question": "What is the total due?",
+        }
 
         acknowledgement = asyncio.run(
             call_control(

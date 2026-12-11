@@ -10,8 +10,8 @@ discards every extracted span.
 
 Since stage 2 of the operations-core migration
 ([operations-core-migration.md](operations-core-migration.md), OMNI-0617) the
-input takes an optional `operation` — `ask` (the default every existing payload
-means), `explain`, `summarize`, `rewrite`, `translate`, or `extract-tasks`. A
+input names a required `operation` — `ask`, `explain`, `summarize`, `rewrite`,
+`translate`, or `extract-tasks`; a payload without one is refused. A
 `question` is required exactly when asking and a `language` exactly when
 translating. Ask keeps the retrieval-and-citation pipeline unchanged; the four
 transformations run over the whole extracted content with the shared

@@ -470,15 +470,14 @@ def test_request_validation_admits_exactly_the_contract(operation, question, lan
     if language is not None:
         payload["language"] = language
     candidate = PluginRequest("job-1", "ask-selected-files", "manual", payload, 1, None)
-    effective = "ask" if operation is None else operation
     valid = (
-        effective in FILE_OPERATIONS
-        and (question is not None) == (effective == "ask")
-        and (language is not None) == (effective == "translate")
+        operation in FILE_OPERATIONS
+        and (question is not None) == (operation == "ask")
+        and (language is not None) == (operation == "translate")
     )
     if valid:
         assert plugin._validate_request(candidate) == (  # noqa: SLF001
-            effective,
+            operation,
             question,
             language,
         )

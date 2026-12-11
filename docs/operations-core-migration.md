@@ -381,6 +381,8 @@ Green because: no manifest, schema, task, or id changes; pure refactor + re-expo
   `default "ask"`) to the input schema; keep `question` required only via a conditional
   (`if operation==ask then require question`); bump manifest version 1.1.0→1.2.0.
 - `document_qa.py._validate_request` accepts the absent field as `"ask"`.
+- Superseded once every caller named it: `operation` is now required (manifest 2.0.0), and the
+  worker refuses a payload without it rather than reading its absence as `"ask"`.
 - Keep `document_question_task` prompt bytes unchanged in this stage (digest `6d1711…` survives;
   xpuwlm's ASK_ACTION_QUESTIONS comment :57–60 records that payload-only changes don't need
   re-qualification).

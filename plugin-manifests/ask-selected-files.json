@@ -1,7 +1,7 @@
 {
  "manifestVersion": 2,
  "id": "ask-selected-files",
- "version": "1.3.0",
+ "version": "2.0.0",
  "capabilities": [
   "explicit-file-selection",
   "grounded-document-question-answering"
@@ -43,7 +43,8 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-     "sources"
+     "sources",
+     "operation"
     ],
     "properties": {
      "sources": {
@@ -63,7 +64,7 @@
       "maxLength": 4096
      },
      "operation": {
-      "description": "Which shared operation to run over the selected files (OMNI-0617 stage 2). Optional and defaulting to ask, so every existing caller stays valid; question is required exactly when asking and language exactly when translating.",
+      "description": "Which shared operation to run over the selected files (OMNI-0617 stage 2). Required; question is required exactly when asking and language exactly when translating.",
       "enum": [
        "ask",
        "explain",
@@ -71,8 +72,7 @@
        "rewrite",
        "translate",
        "extract-tasks"
-      ],
-      "default": "ask"
+      ]
      },
      "language": {
       "description": "The translation target, accepted only when operation is translate.",
@@ -85,22 +85,11 @@
     "allOf": [
      {
       "if": {
-       "anyOf": [
-        {
-         "not": {
-          "required": [
-           "operation"
-          ]
-         }
-        },
-        {
-         "properties": {
-          "operation": {
-           "const": "ask"
-          }
-         }
+       "properties": {
+        "operation": {
+         "const": "ask"
         }
-       ]
+       }
       },
       "then": {
        "required": [

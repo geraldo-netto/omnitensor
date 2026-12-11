@@ -33,6 +33,7 @@ MANIFESTS = ROOT / "plugin-manifests"
 CLIENT_PAYLOADS = {
     "ask-selected-files": {
         "sources": ["/home/person/omnitensor-inputs/invoice.txt"],
+        "operation": "ask",
         "question": "What is the total due?",
     },
     "selected-text-tools": {

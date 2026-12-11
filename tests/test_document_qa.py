@@ -137,6 +137,7 @@ def request(source: Path, **payload) -> PluginRequest:
         "manual",
         {
             "sources": [str(source)],
+            "operation": "ask",
             "question": "Why does Mars look red?",
             **payload,
         },
@@ -614,7 +615,7 @@ async def test_request_contract_refuses_identity_trigger_and_question(
         "job-1",
         plugin_id,
         trigger,
-        {"sources": [str(source)], "question": question},
+        {"sources": [str(source)], "operation": "ask", "question": question},
         1,
         None,
     )
@@ -634,14 +635,15 @@ async def test_request_validation_trims_question_accepts_exact_bound_and_has_exa
     assert plugin._validate_request(padded) == ("ask", "question", None)  # noqa: SLF001
     exact = request(source, question="x" * 4096)
     assert plugin._validate_request(exact) == ("ask", "x" * 4096, None)  # noqa: SLF001
-    # Stage 1 of the operations core (OMNI-0625): an explicit ask is the
-    # same request the absent field has always meant. Since stage 2
-    # (OMNI-0617) the other operations dispatch, but never with a question,
-    # and an operation outside the shared enum is refused by the worker's
-    # own guard as well as by the schema.
-    explicit = request(source, question="question")
-    explicit.payload["operation"] = "ask"
-    assert plugin._validate_request(explicit) == ("ask", "question", None)  # noqa: SLF001
+    # Every payload names its operation: one without it is refused by the
+    # worker's own guard as well as by the schema. Since stage 2 (OMNI-0617)
+    # the other operations dispatch, but never with a question, and an
+    # operation outside the shared enum is refused too.
+    unnamed = request(source, question="question")
+    del unnamed.payload["operation"]
+    with pytest.raises(DocumentQuestionError) as absent:
+        plugin._validate_request(unnamed)  # noqa: SLF001
+    assert absent.value.code == "operation-invalid"
     questioned = request(source, question="question")
     questioned.payload["operation"] = "summarize"
     with pytest.raises(DocumentQuestionError) as refused:
@@ -1148,12 +1150,12 @@ def test_the_span_index_and_the_answer_contract_are_their_own_modules():
     assert document_spans.DocumentQuestionError is document_answer.DocumentQuestionError
 
 
-def test_the_operation_field_defaults_to_ask_and_defends_the_contract():
-    """Stages 1 and 2 of the operations core (OMNI-0625, OMNI-0617).
+def test_the_operation_field_is_required_and_defends_the_contract():
+    """The operations core (OMNI-0617 stage 2).
 
-    Absent means ask — every payload ever sent stays valid — and since
-    stage 2 the field admits the whole shared enum, with question required
-    exactly when asking and language exactly when translating.
+    Every payload names its operation from the whole shared enum, with
+    question required exactly when asking and language exactly when
+    translating.
     """
     import json
     import pathlib
@@ -1167,15 +1169,14 @@ def test_the_operation_field_defaults_to_ask_and_defends_the_contract():
     )
     schema = manifest["plugin"]["schemas"]["input"]
     operation = schema["properties"]["operation"]
-    assert operation["default"] == "ask"
+    assert "default" not in operation
     assert set(operation["enum"]) == FILE_OPERATIONS
-    assert "operation" not in schema["required"]
-    assert manifest["version"] == "1.3.0"
+    assert "operation" in schema["required"]
+    assert manifest["version"] == "2.0.0"
 
     validator = Draft202012Validator(schema)
     sources = ["/home/person/omnitensor-inputs/invoice.txt"]
     accepted = (
-        {"sources": sources, "question": "What is due?"},
         {"sources": sources, "question": "What is due?", "operation": "ask"},
         {"sources": sources, "operation": "summarize"},
         {"sources": sources, "operation": "translate", "language": "Hebrew"},
@@ -1183,10 +1184,13 @@ def test_the_operation_field_defaults_to_ask_and_defends_the_contract():
     )
     refused = (
         # A question outside ask, a translate without its target, a language
-        # outside translate, and an ask with no question at all.
+        # outside translate, an ask with no question at all, and a payload
+        # that names no operation.
         {"sources": sources, "operation": "summarize", "question": "What is due?"},
         {"sources": sources, "operation": "translate"},
         {"sources": sources, "operation": "explain", "language": "Hebrew"},
+        {"sources": sources, "operation": "ask"},
+        {"sources": sources, "question": "What is due?"},
         {"sources": sources},
     )
     for payload in accepted:

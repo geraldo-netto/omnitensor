@@ -299,12 +299,11 @@ class DocumentQuestionPlugin(ManagedPlugin):
                 "request-invalid", "selected-file questions are manual only"
             )
         self.permissions.require(READ_PERMISSION)
-        # The operation joined the wire contract as optional-with-default
-        # (OMNI-0625): an absent field is the ask every payload has always
-        # meant. Since stage 2 (OMNI-0617) the whole shared enum dispatches
-        # here. Checked as well as schema-validated because a worker defends
-        # its own contract, not just the schema's.
-        operation = request.payload.get("operation", "ask")
+        # Every payload names its operation, and since stage 2 (OMNI-0617)
+        # the whole shared enum dispatches here. Checked as well as
+        # schema-validated because a worker defends its own contract, not
+        # just the schema's.
+        operation = request.payload.get("operation")
         if operation not in FILE_OPERATIONS:
             raise DocumentQuestionError(
                 "operation-invalid", "selected-file operation is unsupported"
