@@ -68,9 +68,6 @@ BGE_REFERENCE = ArtifactReference(
 )
 
 
-# Compatibility alias retained for callers that catch the old public name.
-GenerationInstallationError = PinnedArtifactInstallationError
-
 _SOURCE_ERRORS = PinnedSourceErrors(
     "provider artifact is unavailable",
     "provider artifacts must be absolute regular files",
@@ -97,7 +94,7 @@ def install_generation_artifacts(
 ) -> dict[str, object]:
     """Verify every input first, then atomically install each immutable version."""
     if accepted_model_license != "Apache-2.0" or accepted_bge_license != "MIT":
-        raise GenerationInstallationError(
+        raise PinnedArtifactInstallationError(
             "license acceptance must explicitly name Apache-2.0 and MIT"
         )
     expected = (
@@ -152,7 +149,7 @@ def _verify_source(path: Path, digest: str, exact_size: int | None) -> None:
         digest,
         exact_size,
         errors=_SOURCE_ERRORS,
-        error_type=GenerationInstallationError,
+        error_type=PinnedArtifactInstallationError,
         digest_file=file_digest,
     )
 
@@ -195,7 +192,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         _parser(),
         argv,
         invoke,
-        errors=(GenerationInstallationError, ArtifactInstallationError, OSError),
+        errors=(PinnedArtifactInstallationError, ArtifactInstallationError, OSError),
     )
 
 

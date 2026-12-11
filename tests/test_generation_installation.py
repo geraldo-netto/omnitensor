@@ -16,7 +16,6 @@ from omnitensor.generation_installation import (
     DEFAULT_GENERATION_MODEL_REFERENCE,
     GENERATION_MODEL_REFERENCE,
     GenerationArtifactSources,
-    GenerationInstallationError,
     install_generation_artifacts,
 )
 from omnitensor.plugins import PluginMetadata, PluginSource, resolve_plugin_identities
@@ -112,7 +111,7 @@ def test_installer_verifies_and_atomically_installs_shared_qwen_and_bge(tmp_path
 def test_installer_requires_exact_explicit_license_acceptance(tmp_path, qwen_license, bge_license):
     sources = GenerationArtifactSources(*(tmp_path / name for name in ("a", "b", "c", "d", "e")))
 
-    with pytest.raises(GenerationInstallationError, match="explicitly name Apache-2.0 and MIT"):
+    with pytest.raises(PinnedArtifactInstallationError, match="explicitly name Apache-2.0 and MIT"):
         install_generation_artifacts(
             tmp_path / "artifacts",
             sources,
@@ -149,7 +148,7 @@ def test_installer_verifies_every_source_before_creating_the_store(
     monkeypatch.setattr(installation, "ArtifactInstaller", UnexpectedInstaller)
 
     with pytest.raises(
-        GenerationInstallationError, match="size does not match|digest does not match"
+        PinnedArtifactInstallationError, match="size does not match|digest does not match"
     ):
         install_generation_artifacts(
             tmp_path / "artifacts",
@@ -163,22 +162,22 @@ def test_source_verification_refuses_missing_relative_wrong_size_and_wrong_diges
     tmp_path, monkeypatch
 ):
     missing = tmp_path / "missing"
-    with pytest.raises(GenerationInstallationError) as missing_error:
+    with pytest.raises(PinnedArtifactInstallationError) as missing_error:
         installation._verify_source(missing, "0" * 64, None)
     assert str(missing_error.value) == "provider artifact is unavailable"
 
     relative = Path("relative-model.gguf")
     monkeypatch.chdir(tmp_path)
     relative.write_bytes(b"model")
-    with pytest.raises(GenerationInstallationError) as relative_error:
+    with pytest.raises(PinnedArtifactInstallationError) as relative_error:
         installation._verify_source(relative, hashlib.sha256(b"model").hexdigest(), None)
     assert str(relative_error.value) == "provider artifacts must be absolute regular files"
 
     absolute = relative.resolve()
-    with pytest.raises(GenerationInstallationError) as size_error:
+    with pytest.raises(PinnedArtifactInstallationError) as size_error:
         installation._verify_source(absolute, hashlib.sha256(b"model").hexdigest(), 6)
     assert str(size_error.value) == "Qwen GGUF size does not match its pinned release"
-    with pytest.raises(GenerationInstallationError) as digest_error:
+    with pytest.raises(PinnedArtifactInstallationError) as digest_error:
         installation._verify_source(absolute, "0" * 64, 5)
     assert str(digest_error.value) == "provider artifact digest does not match its manifest"
 
@@ -189,7 +188,7 @@ def test_default_qwen_pin_refuses_arbitrary_nonrelease_bytes(content):
         source = Path(directory, "model.gguf").resolve()
         source.write_bytes(content)
 
-        with pytest.raises(GenerationInstallationError, match="size does not match"):
+        with pytest.raises(PinnedArtifactInstallationError, match="size does not match"):
             installation._verify_source(
                 source,
                 DEFAULT_GENERATION_MODEL_REFERENCE.sha256,
@@ -220,8 +219,7 @@ def test_installed_document_is_the_exact_bounded_public_receipt(tmp_path):
 
 
 def test_qwen_error_name_is_a_compatible_shared_alias():
-    assert GenerationInstallationError is PinnedArtifactInstallationError
-    assert str(GenerationInstallationError("refused")) == "refused"
+    assert str(PinnedArtifactInstallationError("refused")) == "refused"
 
 
 def test_qwen_verifier_preserves_digest_and_error_monkeypatch_hooks(tmp_path, monkeypatch):
@@ -239,7 +237,7 @@ def test_qwen_verifier_preserves_digest_and_error_monkeypatch_hooks(tmp_path, mo
     class HookError(PinnedArtifactInstallationError):
         pass
 
-    monkeypatch.setattr(installation, "GenerationInstallationError", HookError)
+    monkeypatch.setattr(installation, "PinnedArtifactInstallationError", HookError)
     monkeypatch.setattr(installation, "file_digest", lambda _path: "0" * 64)
     with pytest.raises(HookError, match="digest does not match"):
         installation._verify_source(source, digest, None)
@@ -314,7 +312,7 @@ def test_cli_exposes_stable_installation_refusal(tmp_path, monkeypatch):
     monkeypatch.setattr(
         installation,
         "install_generation_artifacts",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(GenerationInstallationError("refused")),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(PinnedArtifactInstallationError("refused")),
     )
     repeated = [
         "--default-qwen-model",

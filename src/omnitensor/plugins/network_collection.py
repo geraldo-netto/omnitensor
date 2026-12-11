@@ -11,7 +11,6 @@ from .collection import (
     BoundedCollector,
     CollectionError,
     CollectionPermissionGate,
-    _now_ms,  # noqa: F401 - retained private compatibility alias
 )
 from .triggers import CollectorReadiness
 

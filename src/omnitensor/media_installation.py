@@ -78,9 +78,6 @@ OCR_REC_REFERENCE = ArtifactReference(
 )
 
 
-# Compatibility alias retained for callers that catch the old public name.
-MediaInstallationError = PinnedArtifactInstallationError
-
 _SOURCE_ERRORS = PinnedSourceErrors(
     "media artifact is unavailable",
     "media artifacts must be absolute regular files",
@@ -112,7 +109,9 @@ def install_media_artifacts(
 ) -> dict[str, object]:
     """Verify every source first, then atomically install both model families."""
     if accepted_model_license != "Apache-2.0" or accepted_whisper_license != "MIT":
-        raise MediaInstallationError("license acceptance must explicitly name Apache-2.0 and MIT")
+        raise PinnedArtifactInstallationError(
+            "license acceptance must explicitly name Apache-2.0 and MIT"
+        )
     expected = (
         (sources.vision_model, VISION_REFERENCE.sha256, VISION_MODEL_SIZE_BYTES),
         (
@@ -194,7 +193,7 @@ def _verify_source(path: Path, digest: str, exact_size: int) -> None:
         digest,
         exact_size,
         errors=_SOURCE_ERRORS,
-        error_type=MediaInstallationError,
+        error_type=PinnedArtifactInstallationError,
         digest_file=file_digest,
     )
 
@@ -247,7 +246,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         _parser(),
         argv,
         invoke,
-        errors=(MediaInstallationError, ArtifactInstallationError, OSError),
+        errors=(PinnedArtifactInstallationError, ArtifactInstallationError, OSError),
     )
 
 

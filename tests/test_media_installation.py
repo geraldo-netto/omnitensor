@@ -10,7 +10,6 @@ import pytest
 import omnitensor.media_installation as installation
 from omnitensor.media_installation import (
     MediaArtifactSources,
-    MediaInstallationError,
     install_media_artifacts,
 )
 from omnitensor.plugins.artifact_installation import (
@@ -146,7 +145,7 @@ def test_installer_requires_exact_license_acceptance(tmp_path, qwen, whisper):
         *(tmp_path / name for name in ("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"))
     )
 
-    with pytest.raises(MediaInstallationError, match="explicitly name Apache-2.0 and MIT"):
+    with pytest.raises(PinnedArtifactInstallationError, match="explicitly name Apache-2.0 and MIT"):
         install_media_artifacts(
             tmp_path / "artifacts",
             sources,
@@ -164,7 +163,7 @@ def test_all_sources_verify_before_store_creation(tmp_path, monkeypatch):
             raise AssertionError("store touched before all source verification")
 
     monkeypatch.setattr(installation, "ArtifactInstaller", UnexpectedInstaller)
-    with pytest.raises(MediaInstallationError, match="size does not match"):
+    with pytest.raises(PinnedArtifactInstallationError, match="size does not match"):
         install_media_artifacts(
             tmp_path / "artifacts",
             sources,
@@ -174,24 +173,23 @@ def test_all_sources_verify_before_store_creation(tmp_path, monkeypatch):
 
 
 def test_source_verifier_refuses_missing_relative_size_and_digest(tmp_path, monkeypatch):
-    with pytest.raises(MediaInstallationError, match="unavailable"):
+    with pytest.raises(PinnedArtifactInstallationError, match="unavailable"):
         installation._verify_source(tmp_path / "missing", "0" * 64, 1)
 
     monkeypatch.chdir(tmp_path)
     relative = Path("relative.bin")
     relative.write_bytes(b"model")
     digest = hashlib.sha256(b"model").hexdigest()
-    with pytest.raises(MediaInstallationError, match="absolute regular"):
+    with pytest.raises(PinnedArtifactInstallationError, match="absolute regular"):
         installation._verify_source(relative, digest, 5)
-    with pytest.raises(MediaInstallationError, match="size does not match"):
+    with pytest.raises(PinnedArtifactInstallationError, match="size does not match"):
         installation._verify_source(relative.resolve(), digest, 6)
-    with pytest.raises(MediaInstallationError, match="digest does not match"):
+    with pytest.raises(PinnedArtifactInstallationError, match="digest does not match"):
         installation._verify_source(relative.resolve(), "0" * 64, 5)
 
 
 def test_shared_verifier_preserves_alias_monkeypatch_and_symlink_contract(tmp_path, monkeypatch):
-    assert MediaInstallationError is PinnedArtifactInstallationError
-    assert str(MediaInstallationError("refused")) == "refused"
+    assert str(PinnedArtifactInstallationError("refused")) == "refused"
     content = b"model"
     source = _source(tmp_path, "source.bin", content)
     symlink = tmp_path / "source-link.bin"
@@ -213,7 +211,7 @@ def test_shared_verifier_preserves_alias_monkeypatch_and_symlink_contract(tmp_pa
     class HookError(PinnedArtifactInstallationError):
         pass
 
-    monkeypatch.setattr(installation, "MediaInstallationError", HookError)
+    monkeypatch.setattr(installation, "PinnedArtifactInstallationError", HookError)
     monkeypatch.setattr(installation, "file_digest", lambda _path: "0" * 64)
     with pytest.raises(HookError, match="digest does not match"):
         installation._verify_source(source, digest, len(content))
@@ -373,7 +371,7 @@ def test_cli_passes_sources_and_prints_receipt(tmp_path, monkeypatch, capsys):
 
 def test_cli_surfaces_stable_refusal(tmp_path, monkeypatch):
     def refused(*_args, **_kwargs):
-        raise MediaInstallationError("refused")
+        raise PinnedArtifactInstallationError("refused")
 
     monkeypatch.setattr(installation, "install_media_artifacts", refused)
     argv = ["--artifact-root", str(tmp_path)]

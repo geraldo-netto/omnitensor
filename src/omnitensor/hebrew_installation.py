@@ -28,9 +28,6 @@ DICTALM_REFERENCE = ArtifactReference(
 )
 
 
-# Compatibility alias retained for callers that catch the old public name.
-HebrewInstallationError = PinnedArtifactInstallationError
-
 _SOURCE_ERRORS = PinnedSourceErrors(
     "DictaLM artifact is unavailable",
     "DictaLM artifact must be an absolute regular file",
@@ -46,14 +43,14 @@ def install_hebrew_translation_model(
     accepted_license: str,
 ) -> dict[str, object]:
     if accepted_license != "Apache-2.0":
-        raise HebrewInstallationError("license acceptance must explicitly name Apache-2.0")
+        raise PinnedArtifactInstallationError("license acceptance must explicitly name Apache-2.0")
     source = Path(model_path)
     verify_pinned_source(
         source,
         DICTALM_REFERENCE.sha256,
         DICTALM_SIZE_BYTES,
         errors=_SOURCE_ERRORS,
-        error_type=HebrewInstallationError,
+        error_type=PinnedArtifactInstallationError,
         digest_file=file_digest,
     )
     installed = ArtifactInstaller(Path(artifact_root)).install(DICTALM_REFERENCE, source)
@@ -90,7 +87,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         _parser(),
         argv,
         invoke,
-        errors=(HebrewInstallationError, ArtifactInstallationError, OSError),
+        errors=(PinnedArtifactInstallationError, ArtifactInstallationError, OSError),
     )
 
 

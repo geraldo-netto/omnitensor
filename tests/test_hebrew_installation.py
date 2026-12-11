@@ -7,10 +7,7 @@ from pathlib import Path
 import pytest
 
 import omnitensor.hebrew_installation as installation
-from omnitensor.hebrew_installation import (
-    HebrewInstallationError,
-    install_hebrew_translation_model,
-)
+from omnitensor.hebrew_installation import install_hebrew_translation_model
 from omnitensor.plugins.artifact_installation import PinnedArtifactInstallationError
 from omnitensor.plugins.artifacts import ArtifactReference
 
@@ -54,20 +51,19 @@ def test_installer_verifies_and_atomically_installs_the_optional_model(tmp_path,
 
 
 def test_hebrew_error_name_is_a_compatible_shared_alias():
-    assert HebrewInstallationError is PinnedArtifactInstallationError
-    assert str(HebrewInstallationError("refused")) == "refused"
+    assert str(PinnedArtifactInstallationError("refused")) == "refused"
 
 
 @pytest.mark.parametrize("license_name", ["", "MIT", "apache-2.0"])
 def test_installer_requires_exact_license_acceptance(tmp_path, license_name):
-    with pytest.raises(HebrewInstallationError, match="explicitly name Apache-2.0"):
+    with pytest.raises(PinnedArtifactInstallationError, match="explicitly name Apache-2.0"):
         install_hebrew_translation_model(
             tmp_path / "artifacts", tmp_path / "missing", accepted_license=license_name
         )
 
 
 def test_installer_refuses_missing_relative_wrong_size_and_wrong_digest(tmp_path, monkeypatch):
-    with pytest.raises(HebrewInstallationError, match="artifact is unavailable"):
+    with pytest.raises(PinnedArtifactInstallationError, match="artifact is unavailable"):
         install_hebrew_translation_model(
             tmp_path / "artifacts",
             tmp_path / "missing",
@@ -76,17 +72,17 @@ def test_installer_refuses_missing_relative_wrong_size_and_wrong_digest(tmp_path
     source = _model(tmp_path, b"model")
     _pin(monkeypatch, b"other")
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(HebrewInstallationError, match="absolute regular file"):
+    with pytest.raises(PinnedArtifactInstallationError, match="absolute regular file"):
         install_hebrew_translation_model(
             tmp_path / "artifacts", Path(source.name), accepted_license="Apache-2.0"
         )
     monkeypatch.setattr(installation, "DICTALM_SIZE_BYTES", source.stat().st_size + 1)
-    with pytest.raises(HebrewInstallationError, match="size does not match"):
+    with pytest.raises(PinnedArtifactInstallationError, match="size does not match"):
         install_hebrew_translation_model(
             tmp_path / "artifacts", source, accepted_license="Apache-2.0"
         )
     monkeypatch.setattr(installation, "DICTALM_SIZE_BYTES", source.stat().st_size)
-    with pytest.raises(HebrewInstallationError, match="digest does not match"):
+    with pytest.raises(PinnedArtifactInstallationError, match="digest does not match"):
         install_hebrew_translation_model(
             tmp_path / "artifacts", source, accepted_license="Apache-2.0"
         )
@@ -133,7 +129,7 @@ def test_cli_exposes_stable_refusal(tmp_path, monkeypatch):
     monkeypatch.setattr(
         installation,
         "install_hebrew_translation_model",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(HebrewInstallationError("refused")),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(PinnedArtifactInstallationError("refused")),
     )
     with pytest.raises(SystemExit, match="refused"):
         installation.main(

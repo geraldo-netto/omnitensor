@@ -13,7 +13,6 @@ from .collection import (
     BoundedCollector,
     CollectionError,
     CollectionPermissionGate,
-    _now_ms,  # noqa: F401 - retained private compatibility alias
 )
 from .collection import (
     _strict_non_negative_integer_error as _non_negative_integer_error,
