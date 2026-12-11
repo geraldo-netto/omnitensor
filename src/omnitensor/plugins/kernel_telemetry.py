@@ -372,11 +372,12 @@ class UnixSocketAggregateSource:
         socket open left one byte of budget and blocked the whole timeout on
         a ``recv`` nothing would ever answer -- with a complete, valid
         document already in hand.  The delimiter says where the document
-        ends; EOF is still honoured, so an older helper keeps working.
+        ends, so a connection closed before it delivered a truncated one.
         """
         limit = self._max_aggregate_bytes
         chunks: list[bytes] = []
         total = 0
+        terminated = False
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
             stream.settimeout(self._timeout_seconds)
             stream.connect(str(self._socket_path))
@@ -388,11 +389,17 @@ class UnixSocketAggregateSource:
                 if end >= 0:
                     chunks.append(chunk[:end])
                     total += end
+                    terminated = True
                     break
                 chunks.append(chunk)
                 total += len(chunk)
         if total > limit:
             raise KernelTelemetryError("aggregate-too-large", f"aggregate exceeds {limit} bytes")
+        if not terminated:
+            raise KernelTelemetryError(
+                "aggregate-unterminated",
+                "helper closed the connection before the newline that ends an aggregate",
+            )
         return b"".join(chunks)
 
 

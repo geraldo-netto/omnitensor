@@ -151,7 +151,7 @@ def test_an_absent_helper_says_so_rather_than_reporting_zero(tmp_path):
 
 def test_an_aggregate_is_read_from_the_helper_socket(tmp_path):
     path = tmp_path / "bpf.sock"
-    serve_once(path, json.dumps(document()).encode())
+    serve_once(path, json.dumps(document()).encode() + b"\n")
 
     aggregate = UnixSocketAggregateSource(path).read()
 
@@ -161,7 +161,7 @@ def test_an_aggregate_is_read_from_the_helper_socket(tmp_path):
 
 def test_a_helper_that_sends_rubbish_is_reported_not_trusted(tmp_path):
     path = tmp_path / "bpf.sock"
-    serve_once(path, b"{ not json")
+    serve_once(path, b"{ not json\n")
 
     aggregate = UnixSocketAggregateSource(path).read()
 
@@ -171,12 +171,22 @@ def test_a_helper_that_sends_rubbish_is_reported_not_trusted(tmp_path):
 
 def test_a_helper_that_sends_identity_is_reported_as_invalid(tmp_path):
     path = tmp_path / "bpf.sock"
-    serve_once(path, json.dumps(document(pid=1234)).encode())
+    serve_once(path, json.dumps(document(pid=1234)).encode() + b"\n")
 
     aggregate = UnixSocketAggregateSource(path).read()
 
     assert aggregate.state is KernelTelemetryState.HELPER_INVALID
     assert "must not carry pid" in aggregate.detail
+
+
+def test_an_aggregate_closed_before_its_newline_is_refused(tmp_path):
+    path = tmp_path / "bpf.sock"
+    serve_once(path, json.dumps(document()).encode())
+
+    aggregate = UnixSocketAggregateSource(path).read()
+
+    assert aggregate.state is KernelTelemetryState.HELPER_INVALID
+    assert "closed the connection before the newline" in aggregate.detail
 
 
 def test_an_oversized_aggregate_is_refused(tmp_path):
