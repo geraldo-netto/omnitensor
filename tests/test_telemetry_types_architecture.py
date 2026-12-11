@@ -10,8 +10,6 @@ import omnitensor.forecasting as forecasting
 import omnitensor.telemetry_recorder as recorder
 import omnitensor.telemetry_types as types
 from omnitensor.plugins import build_ingestion, hardware_collection, network_collection, triggers
-from omnitensor.plugins import forecasting as legacy_forecasting
-from omnitensor.plugins import recorder as legacy_recorder
 
 ROOT = Path(__file__).parents[1]
 
@@ -75,24 +73,21 @@ def test_neutral_telemetry_types_are_exact_legacy_reexports():
         (types.NetworkCounters, network_collection.NetworkCounters),
         (types.NetworkLinkSample, network_collection.NetworkLinkSample),
         (types.NetworkSnapshot, network_collection.NetworkSnapshot),
-        (types.FeatureRow, legacy_recorder.FeatureRow),
-        (types.RecorderError, legacy_recorder.RecorderError),
-        (types.ForecastError, legacy_forecasting.ForecastError),
-        (types.ForecastQuality, legacy_forecasting.ForecastQuality),
-        (types.LinearForecaster, legacy_forecasting.LinearForecaster),
+        (types.FeatureRow, recorder.FeatureRow),
+        (types.RecorderError, recorder.RecorderError),
+        (types.ForecastError, forecasting.ForecastError),
+        (types.ForecastQuality, forecasting.ForecastQuality),
+        (types.LinearForecaster, forecasting.LinearForecaster),
     )
     assert all(neutral is legacy for neutral, legacy in pairs)
 
 
-def test_neutral_implementations_preserve_legacy_facade_identity():
-    assert recorder.TelemetryRecorder is legacy_recorder.TelemetryRecorder
-    assert recorder.validated_features is legacy_recorder.validated_features
-    assert recorder.feature_matrix is legacy_recorder.feature_matrix
-    assert forecasting.fit_forecaster is legacy_forecasting.fit_forecaster
-    assert (
-        forecasting.evaluate_forecast_predictions
-        is legacy_forecasting.evaluate_forecast_predictions
-    )
+def test_neutral_implementations_name_their_own_modules():
+    for value in (recorder.TelemetryRecorder, recorder.validated_features, recorder.feature_matrix):
+        assert value.__module__ == "omnitensor.telemetry_recorder"
+    package = ROOT / "src/omnitensor/plugins"
+    assert not (package / "recorder.py").exists()
+    assert not (package / "forecasting.py").exists()
 
 
 def test_moved_values_pickle_through_the_module_that_defines_them():

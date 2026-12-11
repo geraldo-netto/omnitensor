@@ -9,8 +9,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from omnitensor.contract import build_contract_document
-from omnitensor.plugins.recorder import FeatureRow, TelemetryRecorder
 from omnitensor.registry import Workload
+from omnitensor.telemetry_recorder import FeatureRow, TelemetryRecorder
 from omnitensor.training.cli import forecast_main
 from omnitensor.training.runner import (
     MAX_WIRE_BYTES,

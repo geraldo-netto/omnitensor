@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omnitensor.plugins.forecasting import (
+from omnitensor.forecasting import (
     MIN_TRAINING_ROWS,
     ForecastError,
     ForecastQuality,
@@ -16,7 +16,7 @@ from omnitensor.plugins.forecasting import (
     fit_forecaster,
     fit_forecaster_async,
 )
-from omnitensor.plugins.recorder import TelemetryRecorder, feature_matrix
+from omnitensor.telemetry_recorder import TelemetryRecorder, feature_matrix
 
 
 def ramp(count=40, window=3):

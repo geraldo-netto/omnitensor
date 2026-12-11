@@ -274,7 +274,3 @@ def feature_matrix(
         inputs.append(tuple(row))
         targets.append(float(target.features.get(names[0], 0.0)))
     return tuple(inputs), tuple(targets)
-
-
-for _legacy_value in (TelemetryRecorder, validated_features, feature_matrix):
-    _legacy_value.__module__ = "omnitensor.plugins.recorder"

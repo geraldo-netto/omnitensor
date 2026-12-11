@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from omnitensor.plugins.recorder import (
+from omnitensor.telemetry_recorder import (
     MAX_FEATURES,
     FeatureRow,
     RecorderError,

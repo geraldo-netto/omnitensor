@@ -14,9 +14,9 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from omnitensor.plugins.artifacts import ArtifactResolver
-from omnitensor.plugins.recorder import FeatureRow, TelemetryRecorder
 from omnitensor.preparation import file_digest
 from omnitensor.registry import Workload
+from omnitensor.telemetry_recorder import FeatureRow, TelemetryRecorder
 from omnitensor.training import installation
 from omnitensor.training.cli import _feature_values, install_main, record_main, train_main
 from omnitensor.training.compilers import (
