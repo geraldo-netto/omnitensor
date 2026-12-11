@@ -6,7 +6,13 @@ import os
 from pathlib import Path
 
 import pytest
-from conftest import add_pcie_tpu, sample_manifest, sample_plugin_manifest, write_workload
+from conftest import (
+    add_pcie_tpu,
+    sample_manifest,
+    sample_plugin_manifest,
+    snapshot_blocks,
+    write_workload,
+)
 
 import omnitensor.plugins.kernel_telemetry as kernel_telemetry
 import omnitensor.plugins.telemetry as plugin_telemetry
@@ -50,7 +56,9 @@ def test_snapshot_default_timestamp_floors_at_the_first_epoch_millisecond(
     add_pcie_tpu(fake_nodes)
     monkeypatch.setattr(snapshot_module.time, "time", lambda: epoch_seconds)
 
-    document = build_snapshot(devices=detect_devices(fake_nodes), metrics={}, profiles={})
+    document = build_snapshot(
+        devices=detect_devices(fake_nodes), metrics={}, profiles={}, **snapshot_blocks()
+    )
 
     assert document["generatedAt"] == 1
 
@@ -64,6 +72,7 @@ def test_snapshot_metric_conversion_and_refusal_are_exact(fake_nodes):
         metrics={"queueDepth": 7.9, "runningProfiles": "3"},
         profiles={},
         generated_at_ms=1,
+        **snapshot_blocks(),
     )
 
     assert document["metrics"] == {"queueDepth": 7, "runningProfiles": 3}
@@ -73,6 +82,7 @@ def test_snapshot_metric_conversion_and_refusal_are_exact(fake_nodes):
             metrics={"queueDepth": None},
             profiles={},
             generated_at_ms=1,
+            **snapshot_blocks(),
         )
     assert str(caught.value) == "metrics queueDepth is not an integer: None"
 
@@ -85,6 +95,7 @@ def test_snapshot_is_contract_valid_and_written_atomically(fake_nodes, tmp_path)
         metrics={"queueDepth": 3, "runningProfiles": 1},
         profiles={"hardware-health": {"status": "running", "queued": 3, "detail": "sampling"}},
         generated_at_ms=1_700_000_000_000,
+        **snapshot_blocks(),
     )
     assert snapshot["version"] == 1
     assert snapshot["devices"][0]["backend"] == "tpu"
@@ -106,8 +117,8 @@ def test_snapshot_optionally_publishes_versioned_bounded_plugin_telemetry(fake_n
         devices=detect_devices(fake_nodes),
         metrics={},
         profiles={},
-        plugin_telemetry=telemetry.documents(),
         generated_at_ms=1,
+        **snapshot_blocks(plugin_telemetry=telemetry.documents()),
     )
 
     assert snapshot["pluginTelemetry"] == {
@@ -117,7 +128,11 @@ def test_snapshot_optionally_publishes_versioned_bounded_plugin_telemetry(fake_n
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
 
-def test_snapshot_without_plugin_telemetry_keeps_the_version_one_shape(fake_nodes):
+@pytest.mark.parametrize(
+    "block", ["inputs", "selectedFiles", "kernelTelemetry", "pluginTelemetry", "policy"]
+)
+def test_a_snapshot_missing_any_block_is_refused(fake_nodes, block):
+    """Every block is required: there is no shorter version-one shape."""
     add_pcie_tpu(fake_nodes)
 
     snapshot = build_snapshot(
@@ -125,13 +140,14 @@ def test_snapshot_without_plugin_telemetry_keeps_the_version_one_shape(fake_node
         metrics={},
         profiles={},
         generated_at_ms=1,
+        **snapshot_blocks(),
     )
+    snapshot.pop(block)
 
-    assert snapshot["version"] == 1
-    assert "pluginTelemetry" not in snapshot
+    assert validate_document("runtime-snapshot.schema.json", snapshot) != []
 
 
-def test_snapshot_optionally_publishes_bounded_kernel_telemetry(fake_nodes):
+def test_snapshot_publishes_bounded_kernel_telemetry(fake_nodes):
     add_pcie_tpu(fake_nodes)
     kernel = {
         "version": 1,
@@ -150,7 +166,7 @@ def test_snapshot_optionally_publishes_bounded_kernel_telemetry(fake_nodes):
         metrics={},
         profiles={},
         generated_at_ms=1,
-        kernel_telemetry=kernel,
+        **snapshot_blocks(kernel_telemetry=kernel),
     )
 
     assert snapshot["kernelTelemetry"] == kernel
@@ -182,14 +198,14 @@ def test_plugin_telemetry_schema_rejects_excess_cardinality(fake_nodes):
             devices=detect_devices(fake_nodes),
             metrics={},
             profiles={},
-            plugin_telemetry=[document] * 129,
             generated_at_ms=1,
+            **snapshot_blocks(plugin_telemetry=[document] * 129),
         )
 
 
 def test_snapshot_with_no_devices_is_rejected_by_contract(tmp_path):
     with pytest.raises(ValueError, match="devices"):
-        build_snapshot(devices=[], metrics={}, profiles={})
+        build_snapshot(devices=[], metrics={}, profiles={}, **snapshot_blocks())
 
 
 @pytest.mark.parametrize("bad", [None, "garbage", 3 + 4j, float("nan"), [1]])
@@ -197,7 +213,9 @@ def test_snapshot_raises_value_error_for_non_integer_metrics(fake_nodes, bad):
     add_pcie_tpu(fake_nodes)
     devices = detect_devices(fake_nodes)
     with pytest.raises(ValueError):
-        build_snapshot(devices=devices, metrics={"queueDepth": bad}, profiles={})
+        build_snapshot(
+            devices=devices, metrics={"queueDepth": bad}, profiles={}, **snapshot_blocks()
+        )
 
 
 def test_registry_wraps_malformed_json_in_manifest_error(tmp_path):
@@ -669,12 +687,20 @@ def test_an_unchanged_snapshot_is_not_revalidated_against_the_schema(monkeypatch
     devices = detect_devices(fake_nodes)
 
     first = snapshot_module.build_snapshot(
-        devices=devices, profiles={}, metrics={}, generated_at_ms=1
+        devices=devices,
+        profiles={},
+        metrics={},
+        generated_at_ms=1,
+        **snapshot_blocks(),
     )
     assert len(calls) == 1
 
     later = snapshot_module.build_snapshot(
-        devices=devices, profiles={}, metrics={}, generated_at_ms=2
+        devices=devices,
+        profiles={},
+        metrics={},
+        generated_at_ms=2,
+        **snapshot_blocks(),
     )
     assert len(calls) == 1, "only generatedAt moved"
     assert later["generatedAt"] != first["generatedAt"]
@@ -685,5 +711,6 @@ def test_an_unchanged_snapshot_is_not_revalidated_against_the_schema(monkeypatch
         profiles={},
         metrics={"queueDepth": 1, "runningProfiles": 0},
         generated_at_ms=3,
+        **snapshot_blocks(),
     )
     assert len(calls) == 2

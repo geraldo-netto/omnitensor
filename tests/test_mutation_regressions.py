@@ -11,7 +11,7 @@ import json
 import time
 
 import pytest
-from conftest import sample_manifest, write_workload
+from conftest import sample_manifest, snapshot_blocks, write_workload
 
 from omnitensor.control import CONTROL_VERSION, ControlService, build_control_service
 from omnitensor.discovery import (
@@ -229,7 +229,7 @@ def test_snapshot_publishes_every_device_it_is_given():
     """
 
     devices = [device_kwargs(index) for index in range(17)]
-    snapshot = build_snapshot(devices=devices, metrics={}, profiles={})
+    snapshot = build_snapshot(devices=devices, metrics={}, profiles={}, **snapshot_blocks())
     assert len(snapshot["devices"]) == 17
     assert snapshot["devices"][0]["id"] == "gpu-renderD128"
     assert snapshot["devices"][-1]["id"] == "gpu-renderD144"
@@ -242,6 +242,7 @@ def test_snapshot_defaults_are_exact():
         metrics={},
         profiles={},
         generated_at_ms=1234,
+        **snapshot_blocks(),
     )
     assert snapshot["version"] == 1
     assert snapshot["generatedAt"] == 1234
@@ -251,7 +252,9 @@ def test_snapshot_defaults_are_exact():
 
 
 def test_snapshot_generated_at_defaults_to_current_epoch_milliseconds():
-    snapshot = build_snapshot(devices=[device_kwargs()], metrics={}, profiles={})
+    snapshot = build_snapshot(
+        devices=[device_kwargs()], metrics={}, profiles={}, **snapshot_blocks()
+    )
     assert abs(snapshot["generatedAt"] - time.time() * 1000) < 60_000
 
 
@@ -261,10 +264,16 @@ def test_snapshot_metric_conversion_and_error_message():
         metrics={"queueDepth": 7.9, "runningProfiles": "3"},
         profiles={},
         generated_at_ms=1,
+        **snapshot_blocks(),
     )
     assert snapshot["metrics"] == {"queueDepth": 7, "runningProfiles": 3}
     with pytest.raises(ValueError, match="metrics queueDepth is not an integer: None"):
-        build_snapshot(devices=[device_kwargs()], metrics={"queueDepth": None}, profiles={})
+        build_snapshot(
+            devices=[device_kwargs()],
+            metrics={"queueDepth": None},
+            profiles={},
+            **snapshot_blocks(),
+        )
 
 
 def test_write_snapshot_leaves_only_the_target_file(tmp_path):

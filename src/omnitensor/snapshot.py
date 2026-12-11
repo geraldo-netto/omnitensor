@@ -102,17 +102,20 @@ def build_snapshot(
     metrics: dict,
     profiles: dict[str, dict],
     alerts: list[dict] | None = None,
-    plugin_telemetry: list[dict] | None = None,
+    *,
+    plugin_telemetry: list[dict],
+    inputs: dict,
+    selected_files: dict,
+    kernel_telemetry: dict,
+    policy: dict,
     generated_at_ms: int | None = None,
-    inputs: dict | None = None,
-    selected_files: dict | None = None,
-    kernel_telemetry: dict | None = None,
-    policy: dict | None = None,
 ) -> dict:
     """Build a contract-valid snapshot document.
 
     ``metrics`` must carry integer ``queueDepth`` and ``runningProfiles``;
-    per-device load rides on the device entries themselves.
+    per-device load rides on the device entries themselves. Every block the
+    schema declares is required: a document without one is not a snapshot
+    this service publishes, so there is no shorter shape to build.
     """
     snapshot = {
         "version": SNAPSHOT_VERSION,
@@ -124,22 +127,17 @@ def build_snapshot(
         },
         "profiles": profiles,
         "alerts": alerts or [],
-    }
-    if inputs is not None:
-        snapshot["inputs"] = inputs
-    if selected_files is not None:
-        snapshot["selectedFiles"] = selected_files
-    if plugin_telemetry is not None:
-        snapshot["pluginTelemetry"] = {
+        "inputs": inputs,
+        "selectedFiles": selected_files,
+        "pluginTelemetry": {
             "version": PLUGIN_TELEMETRY_VERSION,
             "plugins": plugin_telemetry,
-        }
-    if kernel_telemetry is not None:
-        snapshot["kernelTelemetry"] = kernel_telemetry
-    if policy is not None:
+        },
+        "kernelTelemetry": kernel_telemetry,
         # What a client changes, published from the store that enforces it, so
         # a client renders policy rather than remembering its own copy of it.
-        snapshot["policy"] = policy
+        "policy": policy,
+    }
     _validate_snapshot(snapshot)
     return snapshot
 

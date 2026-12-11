@@ -4,6 +4,8 @@ import ast
 from contextlib import contextmanager
 from pathlib import Path
 
+from conftest import snapshot_blocks
+
 from omnitensor import snapshot, telemetry_types
 from omnitensor.plugins import (
     collection,
@@ -50,7 +52,7 @@ def test_stable_identity_patterns_have_one_neutral_owner_per_contract():
 def test_snapshot_emits_the_plugin_telemetry_contract_owner_version(monkeypatch):
     assert snapshot.PLUGIN_TELEMETRY_VERSION == telemetry.PLUGIN_TELEMETRY_CONTRACT_VERSION
     monkeypatch.setattr(snapshot, "validate_document", lambda *_args: [])
-    document = snapshot.build_snapshot([], {}, {}, plugin_telemetry=[])
+    document = snapshot.build_snapshot([], {}, {}, **snapshot_blocks())
     assert document["pluginTelemetry"] == {
         "version": telemetry.PLUGIN_TELEMETRY_CONTRACT_VERSION,
         "plugins": [],

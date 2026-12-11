@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import fields
 
 import pytest
+from conftest import snapshot_blocks
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -119,6 +120,7 @@ def test_publish_redacts_bounds_and_emits_only_allowlisted_snapshot_fields():
         {},
         instance.documents(),
         generated_at_ms=1,
+        **snapshot_blocks(),
     )
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 

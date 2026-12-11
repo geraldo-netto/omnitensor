@@ -18,7 +18,7 @@ import asyncio
 import json
 
 import pytest
-from conftest import add_npu, add_pcie_tpu, sample_manifest, write_workload
+from conftest import add_npu, add_pcie_tpu, sample_manifest, snapshot_blocks, write_workload
 
 from omnitensor.discovery import Device
 from omnitensor.registry import validate_document
@@ -124,23 +124,24 @@ class TestTheContract:
             devices=[device()],
             metrics={"queueDepth": 0, "runningProfiles": 0},
             profiles={},
-            policy={"revision": 3, "paused": False, "profiles": {}},
+            **snapshot_blocks(policy={"revision": 3, "paused": False, "profiles": {}}),
         )
 
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []
         assert snapshot["policy"]["revision"] == 3
 
-    def test_policy_is_optional_so_an_older_reader_is_unaffected(self):
-        """Additive on purpose: the panel applet reads this file and knows
-        nothing about the block."""
+    def test_a_snapshot_without_policy_is_refused(self):
+        """Required: a client renders policy from here, so a snapshot that
+        leaves it out cannot be drawn without guessing."""
         snapshot = build_snapshot(
             devices=[device()],
             metrics={"queueDepth": 0, "runningProfiles": 0},
             profiles={},
+            **snapshot_blocks(),
         )
+        snapshot.pop("policy")
 
-        assert "policy" not in snapshot
-        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+        assert validate_document("runtime-snapshot.schema.json", snapshot) != []
 
     @pytest.mark.parametrize(
         "policy",
@@ -161,12 +162,12 @@ class TestTheContract:
         """A half-published policy is worse than none: a client cannot tell a
         profile it may govern from one the field forgot."""
         snapshot = {
-            "version": 1,
-            "generatedAt": 1_700_000_000_000,
-            "devices": [device().snapshot_entry()],
-            "metrics": {"queueDepth": 0, "runningProfiles": 0},
-            "profiles": {},
-            "alerts": [],
+            **build_snapshot(
+                devices=[device()],
+                metrics={"queueDepth": 0, "runningProfiles": 0},
+                profiles={},
+                **snapshot_blocks(),
+            ),
             "policy": policy,
         }
 
@@ -295,17 +296,19 @@ class TestChoosingAModel:
             devices=[device()],
             metrics={"queueDepth": 0, "runningProfiles": 0},
             profiles={},
-            policy={
-                "revision": 4,
-                "paused": False,
-                "profiles": {
-                    PROFILE: {
-                        "enabled": True,
-                        "weight": 1,
-                        "modelId": "dictalm2-hebrew-q4-k-m",
-                    }
-                },
-            },
+            **snapshot_blocks(
+                policy={
+                    "revision": 4,
+                    "paused": False,
+                    "profiles": {
+                        PROFILE: {
+                            "enabled": True,
+                            "weight": 1,
+                            "modelId": "dictalm2-hebrew-q4-k-m",
+                        }
+                    },
+                }
+            ),
         )
 
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 import pytest
+from conftest import snapshot_blocks
 
 from omnitensor.composition import ServiceEnvironment, _env_selected_file_roots
 from omnitensor.discovery import Device
@@ -54,7 +55,7 @@ def test_the_snapshot_carries_the_block_and_still_matches_the_contract(tmp_path)
         DEVICES,
         METRICS,
         {},
-        selected_files=selected_files_document([tmp_path]),
+        **snapshot_blocks(selected_files=selected_files_document([tmp_path])),
     )
 
     assert snapshot["selectedFiles"] == {
@@ -64,12 +65,12 @@ def test_the_snapshot_carries_the_block_and_still_matches_the_contract(tmp_path)
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
 
-def test_a_snapshot_without_the_block_is_still_valid():
-    """Absent means a runtime older than the field, and a client submits as before."""
-    snapshot = build_snapshot(DEVICES, METRICS, {})
+def test_a_snapshot_without_the_block_is_refused():
+    """Required: every snapshot says where a selected source can be read."""
+    snapshot = build_snapshot(DEVICES, METRICS, {}, **snapshot_blocks())
+    snapshot.pop("selectedFiles")
 
-    assert "selectedFiles" not in snapshot
-    assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+    assert validate_document("runtime-snapshot.schema.json", snapshot) != []
 
 
 def test_where_a_caller_stages_a_buffer_is_a_different_fact(tmp_path):
@@ -78,8 +79,10 @@ def test_where_a_caller_stages_a_buffer_is_a_different_fact(tmp_path):
         DEVICES,
         METRICS,
         {},
-        inputs={"roots": [str(tmp_path / "staging")], "maxBytes": 1024},
-        selected_files=selected_files_document([tmp_path / "home"]),
+        **snapshot_blocks(
+            inputs={"roots": [str(tmp_path / "staging")], "maxBytes": 1024},
+            selected_files=selected_files_document([tmp_path / "home"]),
+        ),
     )
 
     assert snapshot["inputs"]["roots"] == [str(tmp_path / "staging")]

@@ -232,10 +232,7 @@ def runtime_snapshot(
     result_summaries,
     plugin_telemetry,
     input_roots,
-    # Absent is empty rather than an error: a caller that has not been taught
-    # the roots publishes "this service reads no selected file", which is the
-    # true answer for a runtime nobody has configured them on.
-    selected_file_roots=(),
+    selected_file_roots,
     kernel_telemetry_source,
     profile_statuses_of=None,
 ) -> dict:

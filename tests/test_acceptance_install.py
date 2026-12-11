@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import add_pcie_tpu, sample_manifest, write_workload
+from conftest import add_pcie_tpu, sample_manifest, snapshot_blocks, write_workload
 
 from omnitensor.acceptance_checks import (
     REQUIRED_SCHEMAS,
@@ -76,6 +76,7 @@ def snapshot_file(tmp_path, fake_nodes, *, generated_at_ms=1_000_000):
         metrics={},
         profiles={},
         generated_at_ms=generated_at_ms,
+        **snapshot_blocks(),
     )
     path = tmp_path / "state.json"
     path.write_text(json.dumps(document), encoding="utf-8")

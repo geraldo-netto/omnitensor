@@ -7,10 +7,9 @@ the filesystem.  That leaves a caller unable to tell "I staged it in the wrong
 place" from "the service is not reading files at all", and unable to find the
 right place by trying.
 
-So the roots are published.  Optional in the contract, because a snapshot
-written before the field is still a valid snapshot; and empty rather than
-absent when nothing is configured, because "reads nothing" is a fact worth
-stating rather than a silence to interpret.
+So the roots are published.  Required in the contract, so every snapshot
+states them; and empty rather than absent when nothing is configured, because
+"reads nothing" is a fact worth stating rather than a silence to interpret.
 """
 
 from __future__ import annotations
@@ -19,6 +18,7 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import snapshot_blocks
 
 from omnitensor.discovery import Device
 from omnitensor.registry import _schema_path, validate_document
@@ -37,7 +37,7 @@ def devices() -> list[Device]:
 
 
 def snapshot(**overrides) -> dict:
-    return build_snapshot(devices(), METRICS, {}, **overrides)
+    return build_snapshot(devices(), METRICS, {}, **snapshot_blocks(**overrides))
 
 
 def test_the_configured_roots_are_published_as_the_service_sees_them():
@@ -50,9 +50,8 @@ def test_the_configured_roots_are_published_as_the_service_sees_them():
 
 
 def test_a_service_that_reads_nothing_says_so_rather_than_staying_silent():
-    """Empty is a fact; absent is a runtime too old to have one."""
+    """Empty is a fact, and it is published rather than left unsaid."""
     assert input_roots_document(()) == {"roots": [], "maxBytes": DEFAULT_MAX_TENSOR_BYTES}
-    assert "inputs" not in snapshot()
     assert snapshot(inputs=input_roots_document(()))["inputs"]["roots"] == []
 
 
@@ -77,11 +76,12 @@ def test_a_snapshot_carrying_the_block_is_contract_valid():
     assert document["inputs"]["maxBytes"] == DEFAULT_MAX_TENSOR_BYTES
 
 
-def test_the_block_is_optional_so_an_older_snapshot_still_validates():
+def test_a_snapshot_without_the_block_is_refused():
+    """Required: a document that leaves the roots unsaid is not a snapshot."""
     document = snapshot()
-    document.pop("inputs", None)
+    document.pop("inputs")
 
-    assert validate_document("runtime-snapshot.schema.json", document) == []
+    assert validate_document("runtime-snapshot.schema.json", document) != []
 
 
 def test_a_root_list_the_schema_refuses_never_reaches_a_reader():

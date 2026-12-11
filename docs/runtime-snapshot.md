@@ -1,46 +1,34 @@
-# Runtime snapshot evolution
+# Runtime snapshot
 
-The top-level runtime snapshot remains contract version `1`. Existing fields
-and their meanings are unchanged. Callers that do not supply plugin telemetry
-still receive the original six-field version-one document, so stored fixtures
-and readers of the original contract keep working.
+The runtime snapshot is contract version `1`, and every block the schema
+declares is required: `version`, `generatedAt`, `devices`, `metrics`,
+`profiles`, `alerts`, `inputs`, `selectedFiles`, `kernelTelemetry`,
+`pluginTelemetry` and `policy`. There is no shorter version-one shape. A
+document that leaves a block out — one written by an earlier runtime, or a
+stored fixture from before the block existed — is refused by the schema rather
+than read as an older dialect, and readers do not fall back to what they did
+before a block was published.
 
-The optional `pluginTelemetry` extension has its own version. Version `1`
-contains at most 128 plugin entries, sorted by plugin ID. Every entry has a
-fixed allowlist of health, current-stage, artifact-readiness, queue/activity,
-timestamp, and saturating-counter fields. Free-form diagnostic detail is not
-published. IDs, error codes, timestamps, counters, and cardinality are bounded
-by the canonical schema.
+`pluginTelemetry` has its own version. Version `1` contains at most 128 plugin
+entries, sorted by plugin ID. Every entry has a fixed allowlist of health,
+current-stage, artifact-readiness, queue/activity, timestamp, and
+saturating-counter fields. Free-form diagnostic detail is not published. IDs,
+error codes, timestamps, counters, and cardinality are bounded by the canonical
+schema. The service registers every installed version-two plugin manifest, and
+consumers inspect `pluginTelemetry.version` before using its entries.
 
-The service publishes the extension and registers every installed version-two
-plugin manifest. Consumers must inspect `pluginTelemetry.version` before using
-its entries and ignore the optional extension when they only implement the
-original snapshot view.
+## Consumers
 
-## Cinnamon compatibility
-
-Snapshot evolution is exercised from both ends. OmniTensor validates every
-published document against `schemas/runtime-snapshot.schema.json`; the Cinnamon
-applet's `tests/helpers/runtime-snapshot-fixtures.js` supplies the corresponding
-old and extended documents to both its generated schema validator and its
-runtime gateway regression tests.
-
-| Producer document | Cinnamon result |
-| --- | --- |
-| Version-one fields only | Accepted and rendered |
-| Optional `pluginTelemetry` version 1 | Validated, then safely ignored by the current view |
-| Alert with optional `resultRef` | Accepted without claiming the referenced result was fetched |
-| Unknown extension version or malformed reference | Rejected as a contract failure |
-
-This compatibility matrix is additive: an old snapshot stays usable, while a
-new field is never silently accepted without a schema and a deterministic
-consumer outcome. The applet regression
-`runtime-schema-validation-regression.test.js` proves the combined live shape
-(`pluginTelemetry` plus `resultRef`) as well as the original shape.
+OmniTensor validates every published document against
+`schemas/runtime-snapshot.schema.json` before writing it. The desktop client
+(`../xpuwlm`) and the Cinnamon panel (`../cinnamon-xpuwlm`) both refuse a
+document that omits a required block, and say so as a malformed snapshot
+rather than drawing defaults. A schema change is therefore made in all three
+repositories together.
 
 ## Kernel telemetry (`kernelTelemetry`)
 
-The optional version-one block publishes only aggregate run-queue and block-I/O
+The version-one block publishes only aggregate run-queue and block-I/O
 latency histograms plus monotonic counters. Series, bucket counts, names,
 timestamps, details, and integer magnitudes are all bounded. Process, user,
 cgroup, path, and payload identity is rejected by the helper reader before a
@@ -48,9 +36,7 @@ document can reach this contract.
 
 `state` distinguishes a ready sample from an absent, unreachable, or invalid
 helper. Those states carry empty measurements rather than invented zeroes: an
-idle kernel and an unavailable probe are not the same observation. The
-Cinnamon applet validates this optional block and safely ignores it until a
-view needs it, so either producer shape remains usable.
+idle kernel and an unavailable probe are not the same observation.
 
 The `resource-scheduler` collector consumes the same aggregate. It exposes
 sample counts plus P50 and P95 log2-bucket upper bounds for the declared
@@ -59,7 +45,7 @@ while deterministic scheduling enforcement remains outside accelerator code.
 
 ## Input roots (`inputs`)
 
-The optional `inputs` block states where a caller may stage a referenced input
+The `inputs` block states where a caller may stage a referenced input
 buffer and how large one may be. It exists because a caller cannot discover
 those paths any other way: a path outside the configured roots is refused with
 the same answer as a path that does not exist, deliberately, so that refusals
@@ -69,9 +55,7 @@ useless for finding the right directory.
 `roots` is bounded at eight entries and `maxBytes` restates the per-reference
 byte ceiling the service enforces. Empty roots mean the service will read no
 referenced file at all, which is the default: referencing a file is a
-capability, not something that is on unless configured off. An absent block
-means a runtime older than the field. Both refuse every reference, so a
-consumer that treats them identically is correct.
+capability, not something that is on unless configured off.
 
 The block is republished on every tick rather than fixed at startup, so a
 consumer that cached it would keep offering a directory the service has stopped

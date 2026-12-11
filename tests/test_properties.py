@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from conftest import sample_plugin_manifest
+from conftest import sample_plugin_manifest, snapshot_blocks
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
@@ -588,6 +588,7 @@ def test_build_snapshot_is_schema_valid_or_value_error(devices, metrics, profile
             metrics=metrics,
             profiles=profiles,
             generated_at_ms=generated_at,
+            **snapshot_blocks(),
         )
     except ValueError:
         return

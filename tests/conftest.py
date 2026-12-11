@@ -8,6 +8,7 @@ import pytest
 from hypothesis import HealthCheck, settings
 
 from omnitensor.discovery import DiscoveryPaths
+from omnitensor.plugins.kernel_telemetry import KernelAggregate, KernelTelemetryState
 
 # Deterministic, faster hypothesis runs under mutation testing so kills are
 # reproducible and the mutmut wall clock stays bounded.
@@ -64,6 +65,24 @@ def add_gpu(
         vendor_dir.mkdir(parents=True)
         (vendor_dir / "vendor").write_text(f"{vendor}\n")
         (vendor_dir / "device").write_text(f"{device}\n")
+
+
+def snapshot_blocks(**overrides) -> dict:
+    """Every block ``build_snapshot`` requires, as an unconfigured idle runtime
+    publishes them: no roots, no telemetry helper, no plugin, no policy yet.
+
+    The schema requires all five, so a test that only cares about one of them
+    overrides that one and takes the rest from here.
+    """
+    blocks = {
+        "plugin_telemetry": [],
+        "inputs": {"roots": [], "maxBytes": 0},
+        "selected_files": {"roots": [], "maxBytes": 0},
+        "kernel_telemetry": KernelAggregate(KernelTelemetryState.HELPER_ABSENT).document(),
+        "policy": {"revision": 0, "paused": False, "profiles": {}},
+    }
+    blocks.update(overrides)
+    return blocks
 
 
 def sample_manifest(workload_id: str = "sample-workload", **requirement_overrides) -> dict:

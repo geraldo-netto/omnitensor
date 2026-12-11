@@ -7,6 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from omnitensor.plugins.kernel_telemetry import KernelAggregate, KernelTelemetryState
 from omnitensor.telemetry_recorder import RecorderError, TelemetryRecorder
 from omnitensor.training.cli import snapshot_record_main
 from omnitensor.training.snapshot_recording import (
@@ -37,6 +38,11 @@ def runtime_snapshot(*, timestamp=1_000, queue_depth=3, running_profiles=2):
         },
         "profiles": {},
         "alerts": [],
+        "inputs": {"roots": [], "maxBytes": 0},
+        "selectedFiles": {"roots": [], "maxBytes": 0},
+        "kernelTelemetry": KernelAggregate(KernelTelemetryState.HELPER_ABSENT).document(),
+        "pluginTelemetry": {"version": 1, "plugins": []},
+        "policy": {"revision": 0, "paused": False, "profiles": {}},
     }
 
 
