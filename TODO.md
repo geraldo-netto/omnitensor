@@ -4,6 +4,7 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
+| OMNI-0668 | open | low | s | Remove the remaining ceilings on what a person is told back, found while closing OMNI-0661/0667: `telemetry_observation.py:127` publishes a classifier summary `title=str(named)[:120]` although `summaries.publish` bounds no title; `gguf.py:118` slices the model name to `[:120]`; `schemas/event-extraction-result.schema.json` caps `detail` and every event `text` at `maxLength: 500`; `schemas/runtime-refusal.schema.json` caps `message` at 500; `schemas/file-organizer-answer.schema.json` and `file-organizer-result.schema.json` cap `reason` at 2048 and `proposedFolder` at 240. Confirm each is person-facing (file names at 255 are a filesystem limit, not this), drop slice and bound together, and coordinate any schema the xpuwlm client or cinnamon-xpuwlm applet copies. Related client-side ceiling, not fixable here: xpuwlm `domain/telemetry.py:154` and `domain/snapshot/normalize.py:44` pass `kernelTelemetry.detail` and device details through `safe_text(..., 240)`. |
 
 ## Blocked / Deferred
 
