@@ -329,14 +329,15 @@ class StubExecutor:
         return InferenceResult(outputs=[self._marker], duration_ms=0.0)
 
 
-def test_composite_dispatches_by_extension_and_prefers_vulkan():
+def test_composite_dispatches_by_declared_format_and_has_no_filename_route():
     vulkan = StubExecutor({"ncnn"}, True, marker="vulkan")
     onnx = StubExecutor({"onnx"}, True, marker="onnx")
     composite = CompositeGpuExecutor([vulkan, onnx])
     assert composite.availability().available is True
     assert composite.model_formats == {"ncnn", "onnx"}
-    assert composite.run("model.param", []).outputs == ["vulkan"]
-    assert composite.run("model.onnx", []).outputs == ["onnx"]
+    assert composite.run_for_format("ncnn", "model.param", []).outputs == ["vulkan"]
+    assert composite.run_for_format("onnx", "model.onnx", []).outputs == ["onnx"]
+    assert not hasattr(composite, "run")
 
 
 @pytest.mark.parametrize(
@@ -423,7 +424,7 @@ def test_composite_reports_joined_reasons_and_missing_runtime():
     assert availability.available is False
     assert availability.reason == "no vulkan; no provider"
     with pytest.raises(RuntimeError, match="No available GPU runtime"):
-        composite.run("model.param", [])
+        composite.run_for_format("ncnn", "model.param", [])
 
     empty = CompositeGpuExecutor([])
     assert empty.availability().reason == "No GPU runtime configured"

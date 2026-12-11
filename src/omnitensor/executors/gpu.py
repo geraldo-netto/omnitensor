@@ -121,8 +121,8 @@ class CompositeGpuExecutor:
 
     Tries sub-executors in construction order (Vulkan/ncnn first, ONNX
     Runtime second) so a machine with any Vulkan driver serves GPU work
-    without CUDA or ROCm. Scheduler dispatch uses the declared model format;
-    legacy direct ``run`` calls retain their filename-based routing contract.
+    without CUDA or ROCm. Every call names the model format the manifest
+    declares; a file name never chooses the runtime.
     """
 
     backend = "gpu"
@@ -177,10 +177,6 @@ class CompositeGpuExecutor:
     ) -> InferenceResult:
         """Run the lane selected by the manifest's declared model format."""
         return self._executor_for(model_format, model_path).run(model_path, inputs)
-
-    def run(self, model_path: str, inputs: list) -> InferenceResult:
-        model_format = "ncnn" if model_path.endswith(".param") else "onnx"
-        return self.run_for_format(model_format, model_path, inputs)
 
     def close(self) -> None:
         """Close every runtime this composite owns."""

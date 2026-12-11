@@ -116,8 +116,12 @@ def run_executor(
     *,
     model_format: str | None = None,
 ) -> InferenceResult:
-    """Run through an optional declared-format capability when available."""
-    if model_format is not None and isinstance(executor, FormatAwareExecutor):
+    """Run one inference; a multi-runtime executor needs the declared format."""
+    if isinstance(executor, FormatAwareExecutor):
+        if model_format is None:
+            raise RuntimeError(
+                f"{executor.backend} routes by declared model format and none was given"
+            )
         return executor.run_for_format(model_format, model_path, inputs)
     return executor.run(model_path, inputs)
 

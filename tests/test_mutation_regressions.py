@@ -700,11 +700,11 @@ def test_composite_forwards_exact_arguments():
 
     inner = Recording()
     composite = CompositeGpuExecutor([inner])
-    composite.run("model.param", [7, 8])
+    composite.run_for_format("ncnn", "model.param", [7, 8])
     assert inner.calls == [("model.param", [7, 8])]
 
 
-def test_optional_format_execution_preserves_the_legacy_executor_contract():
+def test_format_aware_execution_requires_the_declared_format():
     class FormatAware:
         backend = "gpu"
         model_formats = frozenset({"ncnn"})
@@ -733,11 +733,9 @@ def test_optional_format_execution_preserves_the_legacy_executor_contract():
 
     aware = FormatAware()
     assert run_executor(aware, "misleading.onnx", [1], model_format="ncnn").outputs == ["ncnn"]
-    assert run_executor(aware, "legacy.param", [2]).outputs == ["legacy"]
-    assert aware.calls == [
-        ("format", "ncnn", "misleading.onnx", [1]),
-        ("legacy", "legacy.param", [2]),
-    ]
+    with pytest.raises(RuntimeError, match="gpu routes by declared model format"):
+        run_executor(aware, "model.param", [2])
+    assert aware.calls == [("format", "ncnn", "misleading.onnx", [1])]
 
     legacy = Legacy()
     result = run_executor(legacy, "model.param", [3], model_format="ncnn")
