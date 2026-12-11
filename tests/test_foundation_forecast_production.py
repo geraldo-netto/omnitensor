@@ -27,7 +27,8 @@ from omnitensor.training.foundation_forecast_production import (
     select_median_quantile,
     select_point_forecast,
 )
-from omnitensor.training.recipes import FetchedModelSource, ModelRecipeError, load_model_recipe
+from omnitensor.training.recipe_model import FetchedModelSource, ModelRecipeError
+from omnitensor.training.recipe_registry import load_model_recipe
 
 
 def _context(value: float = 0.0) -> tuple[float, ...]:

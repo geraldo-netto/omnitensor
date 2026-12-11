@@ -19,7 +19,8 @@ from omnitensor.training.production_pipeline import (
     validate_onnx_io,
     width_checked_dot,
 )
-from omnitensor.training.recipes import FetchedModelSource, ModelRecipeError, load_model_recipe
+from omnitensor.training.recipe_model import FetchedModelSource, ModelRecipeError
+from omnitensor.training.recipe_registry import load_model_recipe
 
 
 @dataclass(frozen=True)

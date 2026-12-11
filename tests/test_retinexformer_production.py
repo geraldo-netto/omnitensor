@@ -17,7 +17,8 @@ from hypothesis import strategies as st
 from onnx import TensorProto, helper
 
 import omnitensor.training.retinexformer_production as production
-from omnitensor.training.recipes import FetchedModelSource, ModelRecipeError, load_model_recipe
+from omnitensor.training.recipe_model import FetchedModelSource, ModelRecipeError
+from omnitensor.training.recipe_registry import load_model_recipe
 from omnitensor.training.retinexformer_production import (
     RETINEXFORMER_IMAGE_COMPONENTS,
     PinnedRetinexformerLoader,

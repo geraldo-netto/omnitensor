@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from ..atomicio import JsonTooLargeError, read_json_bounded
@@ -87,9 +86,9 @@ def load_model_recipe(path: Path | str) -> ModelRecipe:
     )
 
 
-def bundled_model_recipe_root(module_file: Path | str | None = None) -> Path:
+def bundled_model_recipe_root() -> Path:
     """Return the source-checkout or installed-wheel recipe catalog."""
-    package_root = Path(module_file or __file__).resolve().parents[1]
+    package_root = Path(__file__).resolve().parents[1]
     for candidate in (package_root / "model-recipes", package_root.parents[1] / "model-recipes"):
         if candidate.is_dir():
             return candidate
@@ -100,7 +99,6 @@ def load_bundled_model_recipes(
     *,
     root: Path | None = None,
     maximum_recipes: int = MAX_BUNDLED_RECIPES,
-    loader: Callable[[Path | str], ModelRecipe] = load_model_recipe,
 ) -> tuple[ModelRecipe, ...]:
     """Load the complete bounded catalog and reject ambiguous package contents."""
     catalog_root = root if root is not None else bundled_model_recipe_root()
@@ -115,7 +113,7 @@ def load_bundled_model_recipes(
     for path in paths:
         if path.is_symlink() or not path.is_file():
             raise ModelRecipeError("recipe-catalog-invalid", f"unsafe recipe entry: {path.name}")
-        recipe = loader(path)
+        recipe = load_model_recipe(path)
         if path.name != f"{recipe.id}.json":
             raise ModelRecipeError(
                 "recipe-catalog-invalid", f"recipe filename does not match id: {path.name}"
@@ -128,8 +126,6 @@ def resolve_model_recipe_path(
     reference: str | Path,
     *,
     root: Path | None = None,
-    root_resolver: Callable[[], Path] = bundled_model_recipe_root,
-    refused: Mapping[str, str] = REFUSED_BUNDLED_RECIPES,
 ) -> Path:
     """Resolve an explicit path or one traversal-safe bundled recipe id."""
     path = Path(reference).expanduser()
@@ -138,9 +134,9 @@ def resolve_model_recipe_path(
     text = str(reference)
     if not _RECIPE_ID.fullmatch(text):
         return path
-    if text in refused:
-        raise ModelRecipeError("recipe-refused", refused[text])
-    catalog_root = root if root is not None else root_resolver()
+    if text in REFUSED_BUNDLED_RECIPES:
+        raise ModelRecipeError("recipe-refused", REFUSED_BUNDLED_RECIPES[text])
+    catalog_root = root if root is not None else bundled_model_recipe_root()
     bundled = catalog_root / f"{text}.json"
     if not bundled.is_file() or bundled.is_symlink():
         raise ModelRecipeError("recipe-not-found", f"no bundled model recipe is named {text}")

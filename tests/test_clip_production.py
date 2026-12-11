@@ -27,7 +27,8 @@ from omnitensor.training.clip_production import (
     normalize_clip_rgb,
     produce_clip_source,
 )
-from omnitensor.training.recipes import FetchedModelSource, ModelRecipeError, load_model_recipe
+from omnitensor.training.recipe_model import FetchedModelSource, ModelRecipeError
+from omnitensor.training.recipe_registry import load_model_recipe
 
 
 def _basis(index: int, *, width: int = CLIP_EMBEDDING_WIDTH) -> tuple[float, ...]:

@@ -41,7 +41,8 @@ from omnitensor.training.document_model_cpu_reference import (
     _producer_cpu_reference_runner,
 )
 from omnitensor.training.embedding_production import EmbeddingGateEvidence
-from omnitensor.training.recipes import FetchedModelSource, load_model_recipe
+from omnitensor.training.recipe_model import FetchedModelSource
+from omnitensor.training.recipe_registry import load_model_recipe
 
 
 def _tokens() -> TokenizedText:

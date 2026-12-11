@@ -16,21 +16,24 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from omnitensor.training.recipe_cli import fetch_main, list_main
-from omnitensor.training.recipe_fetch import _fetch_model_sources
-from omnitensor.training.recipes import (
-    HttpsSourceTransport,
-    ModelRecipeError,
-    ModelSource,
-    _installed_source_matches,
-    _source_download_uri,
-    _source_file_matches,
-    _validate_download_response_uri,
-    _validate_https_uri,
-    bundled_model_recipe_root,
+from omnitensor.training.recipe_fetch import (
+    _fetch_model_sources,
     fetch_model_sources,
+    installed_source_matches,
+    source_file_matches,
+)
+from omnitensor.training.recipe_model import ModelRecipeError, ModelSource
+from omnitensor.training.recipe_registry import (
+    bundled_model_recipe_root,
     load_bundled_model_recipes,
     load_model_recipe,
     resolve_model_recipe_path,
+)
+from omnitensor.training.recipe_transport import HttpsSourceTransport
+from omnitensor.training.recipe_uri_policy import (
+    source_download_uri,
+    validate_download_response_uri,
+    validate_https_uri,
 )
 
 
@@ -286,9 +289,9 @@ def test_bundled_recipe_reference_resolves_id_path_and_refuses_unknown(tmp_path)
 
 
 def test_bundled_recipe_root_reports_missing_catalog(tmp_path, monkeypatch):
-    pretend_module = tmp_path / "site/omnitensor/training/recipes.py"
+    pretend_module = tmp_path / "site/omnitensor/training/recipe_registry.py"
     pretend_module.parent.mkdir(parents=True)
-    monkeypatch.setattr("omnitensor.training.recipes.__file__", str(pretend_module))
+    monkeypatch.setattr("omnitensor.training.recipe_registry.__file__", str(pretend_module))
 
     with pytest.raises(ModelRecipeError) as missing:
         bundled_model_recipe_root()
@@ -298,14 +301,14 @@ def test_bundled_recipe_root_reports_missing_catalog(tmp_path, monkeypatch):
 
 
 def test_bundled_recipe_root_prefers_installed_then_uses_source_layout(tmp_path, monkeypatch):
-    pretend_module = tmp_path / "site/omnitensor/training/recipes.py"
+    pretend_module = tmp_path / "site/omnitensor/training/recipe_registry.py"
     pretend_module.parent.mkdir(parents=True)
     package_root = pretend_module.resolve().parents[1]
     installed = package_root / "model-recipes"
     source = package_root.parents[1] / "model-recipes"
     installed.mkdir()
     source.mkdir()
-    monkeypatch.setattr("omnitensor.training.recipes.__file__", str(pretend_module))
+    monkeypatch.setattr("omnitensor.training.recipe_registry.__file__", str(pretend_module))
 
     assert bundled_model_recipe_root() == installed
 
@@ -316,7 +319,9 @@ def test_bundled_recipe_root_prefers_installed_then_uses_source_layout(tmp_path,
 def test_bundled_catalog_rejects_empty_oversize_symlink_and_misnamed_entry(tmp_path, monkeypatch):
     catalog = tmp_path / "catalog"
     catalog.mkdir()
-    monkeypatch.setattr("omnitensor.training.recipes.bundled_model_recipe_root", lambda: catalog)
+    monkeypatch.setattr(
+        "omnitensor.training.recipe_registry.bundled_model_recipe_root", lambda: catalog
+    )
 
     with pytest.raises(ModelRecipeError) as empty:
         load_bundled_model_recipes()
@@ -341,12 +346,12 @@ def test_bundled_catalog_rejects_empty_oversize_symlink_and_misnamed_entry(tmp_p
     assert mismatched.value.detail == "recipe filename does not match id: wrong.json"
 
     wrong.rename(catalog / "bge-small-en-v1-5.json")
-    monkeypatch.setattr("omnitensor.training.recipes.MAX_BUNDLED_RECIPES", 1)
-    assert [recipe.id for recipe in load_bundled_model_recipes()] == ["bge-small-en-v1-5"]
+    assert [recipe.id for recipe in load_bundled_model_recipes(maximum_recipes=1)] == [
+        "bge-small-en-v1-5"
+    ]
 
-    monkeypatch.setattr("omnitensor.training.recipes.MAX_BUNDLED_RECIPES", 0)
     with pytest.raises(ModelRecipeError) as oversized:
-        load_bundled_model_recipes()
+        load_bundled_model_recipes(maximum_recipes=0)
     assert oversized.value.code == "recipe-catalog-invalid"
     assert oversized.value.detail == "bundled model recipe catalog is too large"
 
@@ -924,10 +929,12 @@ def test_concurrent_source_publish_rechecks_the_winner(tmp_path, monkeypatch, ma
         return matching
 
     monkeypatch.setattr(
-        "omnitensor.training.recipes.os.rename",
+        "omnitensor.training.recipe_fetch.os.rename",
         lambda *_args: (_ for _ in ()).throw(FileExistsError()),
     )
-    monkeypatch.setattr("omnitensor.training.recipes._installed_source_matches", already_published)
+    monkeypatch.setattr(
+        "omnitensor.training.recipe_fetch.installed_source_matches", already_published
+    )
 
     if matching:
         fetched = fetch_model_sources(
@@ -976,7 +983,7 @@ def test_concurrent_publish_of_a_non_empty_version_directory_is_a_source_conflic
             accepted_license="Apache-2.0",
             transport=FakeTransport({uri: (payload,)}),
             recipe_loader=load_model_recipe,
-            installed_matcher=_installed_source_matches,
+            installed_matcher=installed_source_matches,
             rename=publish_a_rival_first,
         )
     assert conflict.value.code == "source-conflict"
@@ -1000,7 +1007,7 @@ def test_rename_failures_that_are_not_a_published_version_are_not_disguised(tmp_
             accepted_license="Apache-2.0",
             transport=FakeTransport({uri: (payload,)}),
             recipe_loader=load_model_recipe,
-            installed_matcher=_installed_source_matches,
+            installed_matcher=installed_source_matches,
             rename=refuse,
         )
     assert refused.value.errno == errno.EACCES
@@ -1092,20 +1099,20 @@ def test_source_file_match_checks_type_size_digest_and_read_errors(tmp_path, mon
         len(payload),
     )
 
-    assert _source_file_matches(path, source) is True
-    assert _source_file_matches(path, replace(source, size_bytes=len(payload) + 1)) is False
-    assert _source_file_matches(path, replace(source, sha256="0" * 64)) is False
-    assert _source_file_matches(tmp_path / "missing.onnx", source) is False
+    assert source_file_matches(path, source) is True
+    assert source_file_matches(path, replace(source, size_bytes=len(payload) + 1)) is False
+    assert source_file_matches(path, replace(source, sha256="0" * 64)) is False
+    assert source_file_matches(tmp_path / "missing.onnx", source) is False
 
     link = tmp_path / "linked.onnx"
     link.symlink_to(path)
-    assert _source_file_matches(link, source) is False
+    assert source_file_matches(link, source) is False
 
     def unreadable(_self, *_args, **_kwargs):
         raise PermissionError("denied")
 
     monkeypatch.setattr(Path, "open", unreadable)
-    assert _source_file_matches(path, source) is False
+    assert source_file_matches(path, source) is False
 
 
 @pytest.mark.parametrize(
@@ -1267,10 +1274,10 @@ def test_https_transport_maps_only_an_immutable_google_drive_file(monkeypatch):
 
     monkeypatch.setattr("urllib.request.urlopen", open_source)
 
-    assert _source_download_uri(share_uri) == download_uri
+    assert source_download_uri(share_uri) == download_uri
     assert b"".join(HttpsSourceTransport(2.0).chunks(share_uri, 3)) == b"pth"
     assert called == [(download_uri, {"timeout": 2.0})]
-    _validate_download_response_uri(share_uri, download_uri)
+    validate_download_response_uri(share_uri, download_uri)
 
 
 @pytest.mark.parametrize(
@@ -1282,7 +1289,7 @@ def test_https_transport_maps_only_an_immutable_google_drive_file(monkeypatch):
 )
 def test_google_drive_adapter_refuses_ambiguous_paths(uri):
     with pytest.raises(ModelRecipeError) as invalid:
-        _source_download_uri(uri)
+        source_download_uri(uri)
 
     assert invalid.value.code == "source-invalid"
     assert invalid.value.detail == "Google Drive source path is invalid"
@@ -1290,11 +1297,11 @@ def test_google_drive_adapter_refuses_ambiguous_paths(uri):
 
 def test_google_drive_adapter_never_weakens_other_redirect_validation():
     ordinary = "https://models.example/releases/1234567/model.onnx"
-    assert _source_download_uri(ordinary) == ordinary
-    _validate_download_response_uri(ordinary, ordinary)
+    assert source_download_uri(ordinary) == ordinary
+    validate_download_response_uri(ordinary, ordinary)
 
     with pytest.raises(ModelRecipeError) as invalid:
-        _validate_download_response_uri(ordinary, "https://models.example/model.onnx?token=secret")
+        validate_download_response_uri(ordinary, "https://models.example/model.onnx?token=secret")
     assert invalid.value.code == "recipe-invalid"
     assert invalid.value.detail == (
         "redirected source URI must be an HTTPS URL without credentials, query, or fragment"
@@ -1316,7 +1323,7 @@ def test_hugging_face_transport_accepts_only_pinned_signed_cdn_redirects(monkeyp
         "https://huggingface.co/api/resolve-cache/models/BAAI/bge-small-en-v1.5/"
         f"{revision}/onnx/model.onnx?etag=pinned"
     )
-    _validate_download_response_uri(source, cache)
+    validate_download_response_uri(source, cache)
 
 
 @pytest.mark.parametrize(
@@ -1350,7 +1357,7 @@ def test_hugging_face_transport_accepts_only_pinned_signed_cdn_redirects(monkeyp
 )
 def test_hugging_face_transport_refuses_mutable_or_untrusted_redirects(source, redirect):
     with pytest.raises(ModelRecipeError) as invalid:
-        _validate_download_response_uri(source, redirect)
+        validate_download_response_uri(source, redirect)
 
     assert invalid.value.code == "recipe-invalid"
     assert invalid.value.detail == (
@@ -1371,7 +1378,7 @@ def test_hugging_face_transport_refuses_mutable_or_untrusted_redirects(source, r
 )
 def test_recipe_uri_conditions_are_independently_rejected(uri):
     with pytest.raises(ModelRecipeError) as invalid:
-        _validate_https_uri(uri, "source URI")
+        validate_https_uri(uri, "source URI")
 
     assert invalid.value.code == "recipe-invalid"
     assert invalid.value.detail == (
@@ -1553,4 +1560,4 @@ def test_valid_bounded_recipe_identities_round_trip(identifier, version):
 
 def test_service_does_not_import_model_fetching():
     source = Path(__file__).parents[1] / "src/omnitensor/service.py"
-    assert "training.recipes" not in source.read_text(encoding="utf-8")
+    assert "recipe_fetch" not in source.read_text(encoding="utf-8")

@@ -28,13 +28,9 @@ from omnitensor.training.embedding_production import (
     pool_sentence_embedding,
     produce_sentence_embedding,
 )
-from omnitensor.training.recipes import (
-    FetchedModelSource,
-    ModelRecipeError,
-    fetch_model_sources,
-    load_model_recipe,
-    open_fetched_model_source,
-)
+from omnitensor.training.recipe_fetch import fetch_model_sources, open_fetched_model_source
+from omnitensor.training.recipe_model import FetchedModelSource, ModelRecipeError
+from omnitensor.training.recipe_registry import load_model_recipe
 
 
 def _recipe(identifier: str = "all-minilm-l6-v2"):

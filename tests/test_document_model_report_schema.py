@@ -23,7 +23,7 @@ from omnitensor.training.document_model import (
     _write_document_model_report,
     native_tensor_contract,
 )
-from omnitensor.training.recipes import load_model_recipe
+from omnitensor.training.recipe_registry import load_model_recipe
 
 ROOT = Path(__file__).parents[1]
 
