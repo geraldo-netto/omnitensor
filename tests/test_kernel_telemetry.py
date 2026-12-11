@@ -816,7 +816,7 @@ def test_a_worker_failure_reason_reaches_the_inventory_only_when_there_is_one():
         )
 
     silent = entry(worker_state="ready")
-    assert "workerDetail" not in silent
+    assert silent["workerDetail"] is None
 
     failed = entry(worker_state="failed", worker_detail="ModuleNotFoundError: qwen")
     assert failed["workerDetail"] == "ModuleNotFoundError: qwen"

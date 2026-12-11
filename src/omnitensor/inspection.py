@@ -122,10 +122,9 @@ def plugin_inventory_entry(
         "source": str(plugin.source),
         "distribution": plugin.distribution_name,
         "workerState": worker_state,
-        # Present only when the runtime has something to say: the applet's
-        # record is closed, so an always-present null would be a field an
-        # older applet rejects, taking the whole catalog down with it.
-        **({"workerDetail": worker_detail[:300]} if worker_detail else {}),
+        # Why a worker is not running, or null when the runtime has nothing
+        # to say.
+        "workerDetail": worker_detail[:300] if worker_detail else None,
         "protocol": {
             "minimum": declaration["protocol"]["minimum"],
             "maximum": declaration["protocol"]["maximum"],

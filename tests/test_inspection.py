@@ -194,6 +194,16 @@ def test_the_contract_refuses_an_entry_without_its_input_schema():
     assert validate_document(INVENTORY_SCHEMA, document) != []
 
 
+def test_an_entry_always_carries_its_worker_detail():
+    """Null when there is nothing to say, never absent."""
+    entry = plugin_inventory_entry(resolved(), resolve_artifact=ready, worker_state="ready")
+    assert entry["workerDetail"] is None
+
+    del entry["workerDetail"]
+    document = {"version": PLUGIN_INVENTORY_VERSION, "generatedAt": 0, "plugins": [entry]}
+    assert validate_document(INVENTORY_SCHEMA, document) != []
+
+
 def test_an_entry_carries_the_stored_configuration_and_its_revision():
     entry = plugin_inventory_entry(
         resolved(configuration=SECRET_SCHEMA),

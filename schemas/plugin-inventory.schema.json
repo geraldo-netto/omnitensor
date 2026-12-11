@@ -36,6 +36,7 @@
         "source",
         "distribution",
         "workerState",
+        "workerDetail",
         "protocol",
         "triggers",
         "artifacts",
@@ -84,8 +85,11 @@
           ]
         },
         "workerDetail": {
-          "description": "Why a worker is not running, when the runtime has something to say. Optional: an entry that always carried it would be a field an older applet rejects, and its record is closed.",
-          "type": "string",
+          "description": "Why a worker is not running, or null when the runtime has nothing to say.",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1,
           "maxLength": 300
         },
