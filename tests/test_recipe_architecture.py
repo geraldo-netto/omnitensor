@@ -20,10 +20,9 @@ from omnitensor.training import recipe_uri_policy as uri_policy
 from omnitensor.training import recipe_validation as validation
 
 ROOT = Path(__file__).parents[1]
-LEGACY_MODULE = "omnitensor.training.recipes"
 
 
-def test_facade_values_are_exact_leaf_objects_with_legacy_pickle_globals(tmp_path):
+def test_facade_values_are_exact_leaf_objects_that_pickle_by_their_own_module(tmp_path):
     names = (
         "ModelRecipeError",
         "ModelSource",
@@ -36,11 +35,11 @@ def test_facade_values_are_exact_leaf_objects_with_legacy_pickle_globals(tmp_pat
     for name in names:
         owner = getattr(model, name)
         assert getattr(facade, name) is owner
-        assert owner.__module__ == LEGACY_MODULE
+        assert owner.__module__ == "omnitensor.training.recipe_model"
         assert pickle.loads(pickle.dumps(owner)) is owner
 
     assert facade.HttpsSourceTransport is transport.HttpsSourceTransport
-    assert transport.HttpsSourceTransport.__module__ == LEGACY_MODULE
+    assert transport.HttpsSourceTransport.__module__ == "omnitensor.training.recipe_transport"
     adapter = transport.HttpsSourceTransport(2.5)
     restored = pickle.loads(pickle.dumps(adapter))
     assert type(restored) is transport.HttpsSourceTransport
@@ -56,7 +55,7 @@ def test_facade_values_are_exact_leaf_objects_with_legacy_pickle_globals(tmp_pat
         fetched,
     )
     for value in values:
-        assert type(value).__module__ == LEGACY_MODULE
+        assert type(value).__module__ == "omnitensor.training.recipe_model"
         assert pickle.loads(pickle.dumps(value)) == value
 
     error = model.ModelRecipeError("code", "detail")

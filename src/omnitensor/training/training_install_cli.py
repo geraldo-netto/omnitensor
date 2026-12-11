@@ -94,5 +94,4 @@ def _targets(text: str) -> tuple[str, ...]:
     return values
 
 
-_targets.__module__ = "omnitensor.training.cli"
 targets = _targets

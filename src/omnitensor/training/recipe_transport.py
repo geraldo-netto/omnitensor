@@ -12,7 +12,6 @@ from .recipe_uri_policy import source_download_uri, validate_download_response_u
 
 DOWNLOAD_CHUNK_BYTES = 1024 * 1024
 DEFAULT_DOWNLOAD_TIMEOUT_SECONDS = 60.0
-_LEGACY_MODULE = "omnitensor.training.recipes"
 
 
 class HttpsSourceTransport:
@@ -53,7 +52,5 @@ class HttpsSourceTransport:
                     raise ModelRecipeError("source-too-large", "source exceeds its declared bound")
                 yield chunk
 
-
-HttpsSourceTransport.__module__ = _LEGACY_MODULE
 
 __all__ = ["HttpsSourceTransport"]

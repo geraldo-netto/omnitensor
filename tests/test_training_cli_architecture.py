@@ -21,20 +21,19 @@ from omnitensor.training import (
 )
 
 ROOT = Path(__file__).parents[1]
-LEGACY_RUNNER_MODULE = "omnitensor.training.runner"
 
 
-def test_runner_facade_preserves_extracted_contract_and_client_identity():
+def test_runner_facade_reuses_the_extracted_contract_and_client():
     assert runner.ForecastRunError is forecast_contracts.ForecastRunError
     assert runner.ForecastClient is forecast_contracts.ForecastClient
     assert runner.SocketForecastClient is forecast_client.SocketForecastClient
 
-    for owner in (
-        forecast_contracts.ForecastRunError,
-        forecast_contracts.ForecastClient,
-        forecast_client.SocketForecastClient,
+    for owner, home in (
+        (forecast_contracts.ForecastRunError, forecast_contracts),
+        (forecast_contracts.ForecastClient, forecast_contracts),
+        (forecast_client.SocketForecastClient, forecast_client),
     ):
-        assert owner.__module__ == LEGACY_RUNNER_MODULE
+        assert owner.__module__ == home.__name__
         assert pickle.loads(pickle.dumps(owner)) is owner
 
     with pytest.raises(TypeError, match="missing 1 required positional argument"):
@@ -45,8 +44,12 @@ def test_cli_facade_preserves_private_helpers_and_live_dependencies(monkeypatch)
     assert facade._feature_values is training_record_cli.feature_values
     assert facade._features is training_train_cli.features
     assert facade._targets is training_install_cli.targets
-    for helper in (facade._feature_values, facade._features, facade._targets):
-        assert helper.__module__ == "omnitensor.training.cli"
+    for helper, home in (
+        (facade._feature_values, training_record_cli),
+        (facade._features, training_train_cli),
+        (facade._targets, training_install_cli),
+    ):
+        assert helper.__module__ == home.__name__
         assert pickle.loads(pickle.dumps(helper)) is helper
 
     trainer = object()

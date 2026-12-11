@@ -46,7 +46,6 @@ def _features(text: str) -> tuple[str, ...]:
     return values
 
 
-_features.__module__ = "omnitensor.training.cli"
 features = _features
 
 

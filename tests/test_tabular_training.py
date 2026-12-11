@@ -58,14 +58,18 @@ def training_error(call) -> TrainingError:
     return raised.value
 
 
-def test_legacy_build_symbols_are_canonical_shared_objects():
+def test_build_symbols_are_canonical_shared_objects():
     assert build.BuildExample is hardware.BuildExample is desktop.BuildExample
     assert build.BuildExample is BuildExample is TabularExample
     assert build.BuildAdvisorModel is hardware.BuildAdvisorModel
     assert build.BuildAdvisorModel is desktop.BuildAdvisorModel is BuildAdvisorModel
     assert BuildExample.__name__ == "BuildExample"
     assert BuildAdvisorModel.__name__ == "BuildAdvisorModel"
-    assert BuildExample.__module__ == BuildAdvisorModel.__module__ == "omnitensor.training.build"
+    assert (
+        BuildExample.__module__
+        == BuildAdvisorModel.__module__
+        == "omnitensor.training.tabular.model"
+    )
     example = BuildExample(1, (2.0,), 0, (), ())
     assert repr(example).startswith("BuildExample(")
     assert pickle.loads(pickle.dumps(example)) == example

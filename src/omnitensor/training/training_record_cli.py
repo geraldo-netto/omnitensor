@@ -136,7 +136,6 @@ def _feature_values(items: list[str]) -> dict[str, float]:
     return values
 
 
-_feature_values.__module__ = "omnitensor.training.cli"
 feature_values = _feature_values
 
 

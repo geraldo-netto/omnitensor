@@ -499,7 +499,7 @@ def test_revocation_rechecks_the_file_after_locking(tmp_path, monkeypatch):
         history.symlink_to(replacement)
         yield
 
-    monkeypatch.setattr("omnitensor.training.desktop.store_lock", replace_during_lock)
+    monkeypatch.setattr("omnitensor.training.desktop_history.store_lock", replace_during_lock)
     error = training_error(lambda: revoke_desktop_history(history, DESKTOP_REVOCATION_CONFIRMATION))
     assert (error.code, error.detail) == (
         "history-invalid",

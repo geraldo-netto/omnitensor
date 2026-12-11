@@ -37,10 +37,6 @@ class BuildAdvisorModel:
         )
 
 
-# The neutral names are the package's vocabulary.  The defining names/module
-# remain the one-release public build contract so repr and pickle globals do
-# not drift while the family facades migrate.
-BuildExample.__module__ = "omnitensor.training.build"
-BuildAdvisorModel.__module__ = "omnitensor.training.build"
+# The neutral names are the package's vocabulary.
 TabularExample = BuildExample
 NormalizedLogisticModel = BuildAdvisorModel

@@ -26,7 +26,7 @@ def test_loading_facade_keeps_exact_contract_and_new_owner_identities():
     assert loading.JobDispatchError is job_ports.JobDispatchError
     assert loading.JobDispatchError.__module__ == "omnitensor.job_ports"
     assert loading.ArtifactProvider is worker_specs.ArtifactProvider
-    assert loading.ArtifactProvider.__module__ == LEGACY_MODULE
+    assert loading.ArtifactProvider.__module__ == "omnitensor.plugins.worker_specs"
     assert pickle.loads(pickle.dumps(loading.ArtifactProvider)) is loading.ArtifactProvider
 
     assert loading._external_worker_spec is worker_specs.external_worker_spec

@@ -28,14 +28,10 @@ from .worker_configuration import publish_worker_configuration
 MAX_WORKER_IMPORT_PATHS = 16
 WORKER_CAPABILITIES = frozenset({"cancel", "execute", "health", "progress"})
 TIMEZONE_METADATA_ROOT = Path("/usr/share/zoneinfo")
-_LEGACY_MODULE = "omnitensor.plugins.loading"
 
 
 class ArtifactProvider(Protocol):
     def __call__(self, reference: ArtifactReference) -> ArtifactResolution: ...
-
-
-ArtifactProvider.__module__ = _LEGACY_MODULE
 
 
 def external_worker_specs(

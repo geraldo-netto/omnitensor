@@ -6,8 +6,6 @@ import json
 
 from .forecast_contracts import ForecastRunError
 
-_LEGACY_MODULE = "omnitensor.training.runner"
-
 
 class SocketForecastClient:
     """Thin async adapter over the local control socket.
@@ -52,6 +50,3 @@ class SocketForecastClient:
 
     async def get_job_result(self, request: str) -> str:
         return await self._call("get-job-result", json.loads(request))
-
-
-SocketForecastClient.__module__ = _LEGACY_MODULE

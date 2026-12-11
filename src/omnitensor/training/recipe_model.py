@@ -11,7 +11,6 @@ from ..stable_error import StableError
 
 MODEL_RECIPE_VERSION = 1
 RECEIPT_FILENAME = "source-receipt.json"
-_LEGACY_MODULE = "omnitensor.training.recipes"
 
 
 class ModelRecipeError(StableError, ValueError):
@@ -98,15 +97,3 @@ class SourceTransport(Protocol):
     """Yield bytes from one source URI without owning recipe policy."""
 
     def chunks(self, uri: str, maximum_bytes: int) -> Iterable[bytes]: ...
-
-
-for _legacy_type in (
-    ModelRecipeError,
-    ModelSource,
-    ModelLicense,
-    TargetClaim,
-    ModelRecipe,
-    FetchedModelSource,
-    SourceTransport,
-):
-    _legacy_type.__module__ = _LEGACY_MODULE

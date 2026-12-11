@@ -82,16 +82,16 @@ def test_compiler_tool_resolution_has_one_owner_and_a_legacy_seam(tmp_path):
     ) == Path("/tools/missing")
 
 
-def test_desktop_history_revocation_has_one_owner_and_legacy_identities():
+def test_desktop_history_revocation_has_one_owner():
     assert desktop.revoke_desktop_history is desktop_history.revoke_desktop_history
     assert cli.revoke_desktop_history is desktop_history.revoke_desktop_history
     assert desktop.DESKTOP_REVOCATION_CONFIRMATION == (
         desktop_history.DESKTOP_REVOCATION_CONFIRMATION
     )
-    assert desktop.revoke_desktop_history.__module__ == "omnitensor.training.desktop"
+    assert desktop.revoke_desktop_history.__module__ == "omnitensor.training.desktop_history"
 
 
-def test_desktop_history_owner_lock_seam_stays_live_after_legacy_import(monkeypatch, tmp_path):
+def test_desktop_history_owner_lock_seam(monkeypatch, tmp_path):
     observed = []
 
     @contextmanager
