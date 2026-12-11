@@ -7,12 +7,8 @@ from pathlib import Path
 import pytest
 from conftest import add_pcie_tpu, sample_manifest, write_workload
 
-from omnitensor.acceptance import (
+from omnitensor.acceptance_checks import (
     REQUIRED_SCHEMAS,
-    Check,
-    InstallationReport,
-    SocketApplyCommandProbe,
-    SystemdUserServiceProbe,
     check_applet,
     check_bus,
     check_executable,
@@ -23,10 +19,11 @@ from omnitensor.acceptance import (
     check_service,
     check_snapshot,
     check_workload_catalog,
-    load_applet_checksums,
-    main,
     verify_installation,
 )
+from omnitensor.acceptance_cli import load_applet_checksums, main
+from omnitensor.acceptance_contracts import Check, InstallationReport
+from omnitensor.acceptance_probes import SocketApplyCommandProbe, SystemdUserServiceProbe
 from omnitensor.control import CONTROL_VERSION
 from omnitensor.discovery import detect_devices
 from omnitensor.snapshot import build_snapshot
@@ -558,7 +555,7 @@ def test_a_snapshot_stamped_in_the_future_fails_rather_than_reading_as_fresh(tmp
 
 def test_an_install_with_no_accelerator_runtime_fails_the_report():
     """The whole report passing while nothing can execute is the worst state."""
-    from omnitensor.acceptance import check_backends
+    from omnitensor.acceptance_checks import check_backends
 
     check = check_backends((("gpu", "a_runtime_that_is_not_installed", "install [gpu]"),))
 
@@ -568,7 +565,7 @@ def test_an_install_with_no_accelerator_runtime_fails_the_report():
 
 
 def test_an_available_runtime_is_named_rather_than_merely_counted():
-    from omnitensor.acceptance import check_backends
+    from omnitensor.acceptance_checks import check_backends
 
     check = check_backends((("gpu", "json", "install [gpu]"),))
 
@@ -577,19 +574,19 @@ def test_an_available_runtime_is_named_rather_than_merely_counted():
 
 
 def test_a_broken_distribution_is_not_counted_as_installed(monkeypatch):
-    from omnitensor import acceptance
+    from omnitensor import acceptance_checks
 
     def explode(name):
         raise ValueError("broken distribution metadata")
 
     monkeypatch.setattr("importlib.util.find_spec", explode)
 
-    assert acceptance.check_backends((("gpu", "ncnn", "install [gpu]"),)).ok is False
+    assert acceptance_checks.check_backends((("gpu", "ncnn", "install [gpu]"),)).ok is False
 
 
 def test_no_backend_entry_names_the_cpu():
     """A CPU-only runtime is not a backend here, by design."""
-    from omnitensor.acceptance import BACKEND_RUNTIMES
+    from omnitensor.acceptance_checks import BACKEND_RUNTIMES
 
     assert "cpu" not in {backend for backend, _module, _remedy in BACKEND_RUNTIMES}
 
@@ -601,7 +598,7 @@ def test_every_shipped_schema_is_one_the_install_check_requires():
     the bus while this check still reported eleven schemas — so an install
     missing it would have passed.
     """
-    from omnitensor.acceptance import REQUIRED_SCHEMAS
+    from omnitensor.acceptance_checks import REQUIRED_SCHEMAS
     from omnitensor.registry import schema_names
 
     assert sorted(REQUIRED_SCHEMAS) == sorted(schema_names())
@@ -617,7 +614,7 @@ def test_a_runtime_the_executor_refuses_is_not_reported_as_usable():
     ``runtime-unusable`` for the same install, so the acceptance gate told an
     operator the opposite of what the runtime would do.
     """
-    from omnitensor.acceptance import check_backends
+    from omnitensor.acceptance_checks import check_backends
 
     runtimes = (("gpu", "onnxruntime", "install a vendor extra"),)
     check = check_backends(runtimes)
@@ -630,14 +627,14 @@ def test_a_runtime_the_executor_refuses_is_not_reported_as_usable():
 
 def test_an_absent_device_is_an_install_that_is_waiting_not_one_that_is_wrong():
     """A Coral that is not plugged in does not make tflite-runtime unusable."""
-    from omnitensor.acceptance import _runtime_verdict
+    from omnitensor.acceptance_probes import _runtime_verdict
 
     assert _runtime_verdict("tflite_runtime") in (None, "tflite-runtime is not installed")
     assert _runtime_verdict("not-a-runtime") is None
 
 
 def test_a_runtime_nothing_can_import_still_reports_its_remedy():
-    from omnitensor.acceptance import check_backends
+    from omnitensor.acceptance_checks import check_backends
 
     check = check_backends((("npu", "no_such_module", "install the [npu] extra"),))
 
@@ -648,7 +645,8 @@ def test_a_runtime_nothing_can_import_still_reports_its_remedy():
 
 def test_the_usable_lane_on_this_host_is_the_one_that_serves_jobs():
     """Whatever this machine has, the check and dispatch must agree about it."""
-    from omnitensor.acceptance import BACKEND_RUNTIMES, _runtime_verdict
+    from omnitensor.acceptance_checks import BACKEND_RUNTIMES
+    from omnitensor.acceptance_probes import _runtime_verdict
     from omnitensor.executors.base import DEVICE_ABSENT
 
     for backend, module, _remedy in BACKEND_RUNTIMES:
@@ -675,7 +673,7 @@ def test_an_applet_that_cannot_read_the_snapshot_is_named_at_install_time(tmp_pa
     document — and "no runtime service is publishing state" is what the user
     sees, which is what a dead service looks like too.
     """
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     older = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -696,7 +694,7 @@ def test_an_applet_that_cannot_read_the_snapshot_is_named_at_install_time(tmp_pa
 
 
 def test_an_applet_that_knows_the_field_passes(tmp_path):
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     current = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -714,7 +712,7 @@ def test_an_applet_that_knows_the_field_passes(tmp_path):
 
 
 def test_a_directory_with_no_applet_in_it_is_a_broken_payload(tmp_path):
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     snapshot = tmp_path / "state.json"
     snapshot.write_text("{}", encoding="utf-8")
@@ -757,7 +755,7 @@ def _published(snapshot: Path) -> Path:
 
 def test_a_panel_that_ships_no_schema_is_checked_on_what_it_actually_reads(tmp_path):
     """The helper carries no mirror; the client validates the document."""
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     snapshot = _published(tmp_path / "state.json")
     root = _helper_applet(tmp_path / "applet", str(snapshot))
@@ -769,7 +767,7 @@ def test_a_panel_that_ships_no_schema_is_checked_on_what_it_actually_reads(tmp_p
 
 
 def test_a_snapshot_missing_what_the_panel_draws_is_named(tmp_path):
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     snapshot = tmp_path / "state.json"
     snapshot.write_text(json.dumps({"version": 1}), encoding="utf-8")
@@ -784,7 +782,7 @@ def test_a_snapshot_missing_what_the_panel_draws_is_named(tmp_path):
 
 def test_a_panel_pointed_at_another_file_is_named_rather_than_read_as_a_dead_service(tmp_path):
     """Both sides name the path independently, so a mismatch is silent."""
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     snapshot = _published(tmp_path / "state.json")
     root = _helper_applet(tmp_path / "applet", str(tmp_path / "somewhere-else.json"))
@@ -796,7 +794,7 @@ def test_a_panel_pointed_at_another_file_is_named_rather_than_read_as_a_dead_ser
 
 
 def test_an_unreadable_pair_is_reported_rather_than_raised(tmp_path):
-    from omnitensor.acceptance import check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
 
     root = _applet_with_schema(tmp_path / "applet", {"type": "object"})
     check = check_applet_contract(root, tmp_path / "absent.json")
@@ -807,7 +805,8 @@ def test_an_unreadable_pair_is_reported_rather_than_raised(tmp_path):
 
 def test_the_installed_applet_reads_what_this_service_publishes():
     """The real pair on this host, which is the only place the order matters."""
-    from omnitensor.acceptance import DEFAULT_APPLET_ROOT, check_applet_contract
+    from omnitensor.acceptance_checks import check_applet_contract
+    from omnitensor.acceptance_cli import DEFAULT_APPLET_ROOT
 
     root = Path(DEFAULT_APPLET_ROOT).expanduser()
     snapshot = Path("~/.local/state/xpu-workload-manager/state.json").expanduser()
@@ -820,7 +819,7 @@ def test_the_installed_applet_reads_what_this_service_publishes():
 def test_a_lane_with_no_hardware_passes_but_is_not_called_usable(monkeypatch):
     """OMNI-0450: the report promised a lane that refuses the first job."""
     from omnitensor import acceptance_checks as checks
-    from omnitensor.acceptance import check_backends
+    from omnitensor.acceptance_checks import check_backends
     from omnitensor.acceptance_probes import DEVICE_MISSING, USABLE
 
     # Two importable stand-ins, so the probe reaches the state check at all.

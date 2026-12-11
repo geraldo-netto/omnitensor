@@ -113,12 +113,12 @@ def test_bounded_digest_reads_only_through_the_first_overflow_byte(monkeypatch):
 
 
 def test_file_hashing_has_one_canonical_implementation():
-    from omnitensor import acceptance
+    from omnitensor import acceptance_checks
     from omnitensor.plugins import artifact_installation
     from omnitensor.plugins.artifacts import ArtifactResolver
     from omnitensor.plugins.ingestion import OptedInRootScanner
 
-    assert not hasattr(acceptance, "_sha256")
+    assert not hasattr(acceptance_checks, "_sha256")
     assert not hasattr(artifact_installation, "_digest_file")
     assert not hasattr(ArtifactResolver, "_digest")
     assert not hasattr(OptedInRootScanner, "_digest")

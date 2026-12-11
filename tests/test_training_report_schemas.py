@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omnitensor.acceptance import REQUIRED_SCHEMAS, check_schemas
+from omnitensor.acceptance_checks import REQUIRED_SCHEMAS, check_schemas
 from omnitensor.preparation import file_digest
 from omnitensor.registry import load_schema, validate_document
 from omnitensor.training.contracts import (

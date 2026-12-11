@@ -10,7 +10,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omnitensor import acceptance
+from omnitensor import acceptance_checks
 from omnitensor.control import _integral_weight
 from omnitensor.job_codec import _request_id_from_text
 from omnitensor.plugins.artifact_installation import (
@@ -66,11 +66,11 @@ def test_confinement_probe_reports_available_and_blocked_hosts(monkeypatch):
     from omnitensor.plugins import seccomp
 
     monkeypatch.setattr(seccomp, "confinement_error", lambda: "")
-    available = acceptance.check_confinement()
+    available = acceptance_checks.check_confinement()
     assert (available.name, available.ok) == ("confinement", True)
     assert available.detail
     monkeypatch.setattr(seccomp, "confinement_error", lambda: "unsupported architecture")
-    blocked = acceptance.check_confinement()
+    blocked = acceptance_checks.check_confinement()
     assert (blocked.name, blocked.ok) == ("confinement", False)
     assert "unsupported architecture" in blocked.detail
 

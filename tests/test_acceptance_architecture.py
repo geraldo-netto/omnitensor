@@ -1,79 +1,28 @@
 from __future__ import annotations
 
-import ast
 import asyncio
 import pickle
-import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-import omnitensor.acceptance as facade
 import omnitensor.acceptance_checks as checks
 import omnitensor.acceptance_cli as cli
 import omnitensor.acceptance_contracts as contracts
 import omnitensor.acceptance_probes as probes
 
 
-def test_facade_exports_the_exact_owner_objects():
-    contract_names = ("Check", "InstallationReport", "ServiceProbe", "ControlProbe")
-    check_names = (
-        "REQUIRED_SCHEMAS",
-        "DEFAULT_SNAPSHOT_MAX_AGE_MS",
-        "FUTURE_TOLERANCE_MS",
-        "BACKEND_RUNTIMES",
-        "check_executable",
-        "check_service",
-        "check_schemas",
-        "check_workload_catalog",
-        "check_plugin_discovery",
-        "check_provider_imports",
-        "check_isolation",
-        "check_bus",
-        "check_snapshot",
-        "check_applet",
-        "check_confinement",
-        "check_applet_contract",
-        "check_backends",
-        "verify_installation",
-    )
-    probe_names = (
-        "SystemdUserServiceProbe",
-        "SocketApplyCommandProbe",
-        "_executor_for",
-        "_runtime_verdict",
-        "_run_command",
-    )
-    cli_names = (
-        "DEFAULT_APPLET_ROOT",
-        "load_applet_checksums",
-        "build_default_report",
-        "main",
-    )
-
-    for name in contract_names:
-        assert getattr(facade, name) is getattr(contracts, name)
-    for name in check_names:
-        assert getattr(facade, name) is getattr(checks, name)
-    for name in probe_names:
-        assert getattr(facade, name) is getattr(probes, name)
-    for name in cli_names:
-        assert getattr(facade, name) is getattr(cli, name)
-
-
 def test_acceptance_values_pickle_through_the_module_that_defines_them():
-    # These used to claim `omnitensor.acceptance` as their `__module__` so that
-    # pickle resolved them through the facade. They now say where they live,
-    # which is what pickle needs and what a traceback should show.
-    outcome = facade.Check("service", True, "active")
-    report = facade.InstallationReport((outcome,))
+    # Each says where it lives, which is what pickle needs and what a
+    # traceback should show.
+    outcome = contracts.Check("service", True, "active")
+    report = contracts.InstallationReport((outcome,))
 
     assert type(outcome).__module__ == "omnitensor.acceptance_contracts"
     assert type(report).__module__ == "omnitensor.acceptance_contracts"
-    assert facade.SystemdUserServiceProbe.__module__ == "omnitensor.acceptance_probes"
-    assert facade.SocketApplyCommandProbe.__module__ == "omnitensor.acceptance_probes"
+    assert probes.SystemdUserServiceProbe.__module__ == "omnitensor.acceptance_probes"
+    assert probes.SocketApplyCommandProbe.__module__ == "omnitensor.acceptance_probes"
     assert pickle.loads(pickle.dumps(outcome)) == outcome
     assert pickle.loads(pickle.dumps(report)) == report
 
@@ -89,14 +38,19 @@ def test_acceptance_values_pickle_through_the_module_that_defines_them():
         "build_default_report": "omnitensor.acceptance_cli",
         "main": "omnitensor.acceptance_cli",
     }
+    modules = {
+        "omnitensor.acceptance_checks": checks,
+        "omnitensor.acceptance_probes": probes,
+        "omnitensor.acceptance_cli": cli,
+    }
     for name, owner in owners.items():
-        value = getattr(facade, name)
+        value = getattr(modules[owner], name)
         assert value.__module__ == owner
         assert pickle.loads(pickle.dumps(value)) is value
 
 
-def test_owner_dag_has_no_facade_backedge():
-    """Every owner beside the facade, discovered rather than listed.
+def test_acceptance_owners_are_the_whole_surface():
+    """Every acceptance owner, discovered rather than listed.
 
     Gate audit, 2026-08-20: the four file names were typed here, so a fifth
     `acceptance_*` owner would have been an unchecked module rather than a
@@ -110,32 +64,7 @@ def test_owner_dag_has_no_facade_backedge():
         "acceptance_contracts.py",
         "acceptance_probes.py",
     ]
-    for path in owners:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom):
-                assert node.module not in {"acceptance", "omnitensor.acceptance"}
-                assert not (
-                    node.module in {None, "omnitensor"}
-                    and any(alias.name == "acceptance" for alias in node.names)
-                )
-            if isinstance(node, ast.Import):
-                assert all(alias.name != "omnitensor.acceptance" for alias in node.names)
-
-
-def test_a_leaf_import_does_not_load_the_facade():
-    completed = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import sys; import omnitensor.acceptance_checks; "
-            "assert 'omnitensor.acceptance' not in sys.modules",
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    assert completed.returncode == 0, completed.stderr
+    assert not (root / "acceptance.py").exists()
 
 
 def test_backend_and_executor_private_seams_are_live(monkeypatch):
@@ -176,7 +105,7 @@ def test_workload_root_failure_stays_a_failed_check(monkeypatch):
         raise FileNotFoundError("bundled workload catalog is absent")
 
     monkeypatch.setattr(checks, "bundled_workloads_path", missing)
-    assert checks.check_workload_catalog() == facade.Check(
+    assert checks.check_workload_catalog() == contracts.Check(
         "workloads", False, "bundled workload catalog is absent"
     )
 
@@ -230,7 +159,7 @@ def test_cli_builder_seam_preserves_arguments_and_exact_output(
     tmp_path,
 ):
     captured = []
-    report = facade.InstallationReport((facade.Check("service", True, "active"),))
+    report = contracts.InstallationReport((contracts.Check("service", True, "active"),))
 
     def build(**kwargs):
         captured.append(kwargs)
@@ -252,7 +181,7 @@ def test_cli_preserves_environment_default_help_and_parse_errors(
     tmp_path,
 ):
     captured = []
-    report = facade.InstallationReport(())
+    report = contracts.InstallationReport(())
     monkeypatch.setenv("OMNITENSOR_STATE_PATH", str(tmp_path / "from-env.json"))
     monkeypatch.setattr(
         cli,
@@ -283,8 +212,84 @@ def test_cli_preserves_environment_default_help_and_parse_errors(
     assert "unrecognized arguments: --unknown" in parse_output.err
 
 
-def test_console_entrypoint_stays_on_the_stable_facade():
-    project = Path(facade.__file__).parents[2] / "pyproject.toml"
-    assert 'omnitensor-verify-install = "omnitensor.acceptance:main"' in project.read_text(
+def test_console_entrypoint_names_the_cli_module():
+    project = Path(cli.__file__).parents[2] / "pyproject.toml"
+    assert 'omnitensor-verify-install = "omnitensor.acceptance_cli:main"' in project.read_text(
         encoding="utf-8"
     )
+
+
+def test_default_report_runs_every_host_check_and_the_applet_checks(monkeypatch, tmp_path):
+    from omnitensor.plugins import discovery, identity, worker_specs
+
+    order = []
+
+    def passing(name):
+        def check(*_args, **_options):
+            order.append(name)
+            return contracts.Check(name, True, "")
+
+        return check
+
+    for name in (
+        "check_executable",
+        "check_service",
+        "check_schemas",
+        "check_workload_catalog",
+        "check_plugin_discovery",
+        "check_provider_imports",
+        "check_isolation",
+        "check_bus",
+        "check_snapshot",
+        "check_backends",
+        "check_confinement",
+        "check_applet_contract",
+        "check_applet",
+    ):
+        monkeypatch.setattr(cli, name, passing(name))
+    monkeypatch.setattr(cli, "bundled_workloads_path", lambda: tmp_path / "bundled")
+    monkeypatch.setattr(discovery, "discover_plugin_metadata", lambda **_options: ())
+    monkeypatch.setattr(
+        identity, "resolve_plugin_identities", lambda _found: SimpleNamespace(plugins=())
+    )
+    monkeypatch.setattr(worker_specs, "external_worker_specs", lambda plugins: plugins)
+    applet = tmp_path / "applet"
+    applet.mkdir()
+    sums = tmp_path / "SHA256SUMS"
+    sums.write_text("ab  applet.js\n", encoding="utf-8")
+
+    report = cli.build_default_report(
+        snapshot_path=tmp_path / "state.json",
+        now_ms=1,
+        applet_root=applet,
+        applet_checksums=sums,
+        service=object(),
+        bus=object(),
+    )
+
+    assert report.ok
+    assert order == [
+        "check_executable",
+        "check_service",
+        "check_schemas",
+        "check_workload_catalog",
+        "check_plugin_discovery",
+        "check_provider_imports",
+        "check_isolation",
+        "check_bus",
+        "check_snapshot",
+        "check_backends",
+        "check_confinement",
+        "check_applet_contract",
+        "check_applet",
+    ]
+
+    order.clear()
+    cli.build_default_report(
+        snapshot_path=tmp_path / "state.json",
+        now_ms=1,
+        applet_root=tmp_path / "absent",
+        service=object(),
+        bus=object(),
+    )
+    assert "check_applet_contract" not in order

@@ -36,7 +36,7 @@ def test_readme_links_the_use_case_guide():
 
 
 def test_xpu_rename_is_coordinated_across_service_defaults_and_installation():
-    from omnitensor.acceptance import DEFAULT_APPLET_ROOT
+    from omnitensor.acceptance_cli import DEFAULT_APPLET_ROOT
     from omnitensor.service import DEFAULT_STATE_PATH
     from omnitensor.training.cli import DEFAULT_SNAPSHOT_PATH
 
@@ -372,7 +372,7 @@ def test_file_organizer_guide_keeps_selection_explicit_and_plan_review_only():
 
 def test_installation_guide_documents_every_verifier_check():
     """The guide must explain what each automated check failing means."""
-    from omnitensor.acceptance import REQUIRED_SCHEMAS
+    from omnitensor.acceptance_checks import REQUIRED_SCHEMAS
 
     guide = (ROOT / "docs/installation.md").read_text(encoding="utf-8")
     for check in (

@@ -60,7 +60,7 @@ def build_default_report(
     """The checks a real host runs after installing the service and applet."""
     from .plugins.discovery import discover_plugin_metadata  # noqa: PLC0415
     from .plugins.identity import resolve_plugin_identities  # noqa: PLC0415
-    from .plugins.loading import external_worker_specs  # noqa: PLC0415
+    from .plugins.worker_specs import external_worker_specs  # noqa: PLC0415
 
     bundled_root = bundled_workloads_path
     executable_check = check_executable

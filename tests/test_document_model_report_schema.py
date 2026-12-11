@@ -11,7 +11,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from omnitensor.acceptance import REQUIRED_SCHEMAS, check_schemas
+from omnitensor.acceptance_checks import REQUIRED_SCHEMAS, check_schemas
 from omnitensor.document_model_types import (
     DOCUMENT_MODEL_REPORT_SCHEMA,
     RECIPE_ID,
