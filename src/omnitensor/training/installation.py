@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
-import shutil
-import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,7 +78,11 @@ def available_targets(
     compilers: Sequence[TargetCompiler] | None = None,
 ) -> tuple[str, ...]:
     """Available native lanes compatible with the stated portable source."""
-    providers = tuple(compilers) if compilers is not None else default_target_compilers(_tool)
+    providers = (
+        tuple(compilers)
+        if compilers is not None
+        else default_target_compilers(resolve_compiler_tool)
+    )
     try:
         return compatible_available_targets(source_format, fully_quantized, providers)
     except CompilerError as error:
@@ -102,7 +103,11 @@ def install_training(
     report_file = Path(report_path)
     report = TrainingReport.load(report_file)
     selected = validated_targets(targets)
-    providers = tuple(compilers) if compilers is not None else default_target_compilers(_tool)
+    providers = (
+        tuple(compilers)
+        if compilers is not None
+        else default_target_compilers(resolve_compiler_tool)
+    )
     try:
         catalog = compiler_catalog(providers)
     except CompilerError as error:
@@ -224,14 +229,4 @@ def _binding_manifest(
         load=load_workloads,
         validate=validate_workload_document,
         error_type=TrainingError,
-    )
-
-
-def _tool(name: str) -> Path | None:
-    """Compatibility seam for callers patching installation host discovery."""
-    return resolve_compiler_tool(
-        name,
-        python_executable=sys.executable,
-        executable_check=os.access,
-        path_search=shutil.which,
     )

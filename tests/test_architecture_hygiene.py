@@ -59,7 +59,7 @@ def test_snapshot_emits_the_plugin_telemetry_contract_owner_version(monkeypatch)
     }
 
 
-def test_compiler_tool_resolution_has_one_owner_and_a_legacy_seam(tmp_path):
+def test_compiler_tool_resolution_has_one_owner(tmp_path):
     interpreter = tmp_path / "python"
     interpreter.write_text("", encoding="utf-8")
     sibling = tmp_path / "compiler"
