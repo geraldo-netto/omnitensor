@@ -1,4 +1,4 @@
-"""Explicit-file event extraction workload and private compatibility boundary.
+"""Explicit-file event extraction workload and its confirmed-ICS export.
 
 The service never discovers sources for this workload.  A caller selects each
 regular file, the isolated plugin validates it, extraction publishes temporary
@@ -756,7 +756,7 @@ def confirmed_ics(
     confirmed_ids: Sequence[str],
     rejected_ids: Sequence[str],
 ) -> str:
-    """Compatibility-client export: all candidates need an explicit decision."""
+    """Render the ICS the import CLI writes; every candidate needs an explicit decision."""
     result = parse_grounded_event_result(document)
     decided = confirm_event_candidates(result, confirmed_ids, rejected_ids=rejected_ids)
     return render_confirmed_ics(decided)
