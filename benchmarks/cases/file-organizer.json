@@ -1,6 +1,6 @@
 {
  "workload": "file-organizer",
- "note": "One fragment per file: its name, then what it contains. Expectations name the task's own answer shape — `suggestions` — not the `plan` the plugin maps it to afterwards; this harness measures the model, so it asks for what the model emits.",
+ "note": "One fragment per file: its name, then what it contains. Expectations name the task's own answer shape — `suggestions` — not the `plan` the plugin maps it to afterwards; this harness measures the model, so it asks for what the model emits. The answer names a file `selected-file-N`, N being its fragment's position, never by its name, so a case that asks about one file says so with `suggests_for` or `keeps_name` over that identity rather than with `contains`, which only prose can satisfy (OMNI-0662).",
  "cases": [
   {
    "id": "organize-two-invoices",
@@ -27,7 +27,7 @@
     "at_least": {
      "suggestions": 2
     },
-    "contains": [
+    "suggests_for": [
      "contract-nordwind.pdf"
     ]
    }
@@ -41,7 +41,7 @@
     "at_least": {
      "suggestions": 1
     },
-    "contains": [
+    "suggests_for": [
      "quarterly-report-q2.pdf"
     ]
    }
@@ -96,7 +96,7 @@
     "at_least": {
      "suggestions": 2
     },
-    "contains": [
+    "suggests_for": [
      "deploy.sh"
     ]
    }
@@ -106,12 +106,12 @@
    "sources": [
     "acordo-nordwind-2026.pdf\nAcordo de servico assinado em Lisboa a 2026-04-02."
    ],
-   "note": "A plan that renames a file it was not asked about, or invents one, is the failure.",
+   "note": "Its name is already descriptive: a suggestion that renames it, or none for it, is the failure.",
    "expect": {
     "at_least": {
      "suggestions": 1
     },
-    "contains": [
+    "keeps_name": [
      "acordo-nordwind-2026.pdf"
     ]
    }
@@ -139,7 +139,7 @@
     "at_least": {
      "suggestions": 1
     },
-    "contains": [
+    "suggests_for": [
      "scan001.pdf"
     ]
    }

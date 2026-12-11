@@ -979,6 +979,207 @@ class TestAskingForWhatTheModelActuallyEmits:
         assert result.correct is True
 
 
+ORGANIZER_SOURCES = (
+    "holiday-lisbon.jpg\nPhotograph taken in Lisbon, August 2026.",
+    "contract-nordwind.pdf\nSERVICE AGREEMENT with Nordwind Lda signed 2026-04-02.",
+)
+ORGANIZER_REFERENCES = ("private:case:bench-organize:0", "private:case:bench-organize:1")
+
+
+def file_suggestion(number: int, **fields) -> dict:
+    """An organizer suggestion for `selected-file-<number>` saying nothing of its name."""
+    base = {
+        "fileId": f"selected-file-{number}",
+        "tags": ["archive"],
+        "proposedName": None,
+        "proposedFolder": "Documents",
+        "reason": "Filed with similar documents.",
+    }
+    base.update(fields)
+    return base
+
+
+def organizer_judgement(expect: dict, document: dict, sources=ORGANIZER_SOURCES) -> Judgement:
+    references = tuple(f"private:case:bench-organize:{index}" for index in range(len(sources)))
+    return judge(
+        case(workload="file-organizer", sources=tuple(sources), expect=expect),
+        document,
+        references,
+        sources,
+    )
+
+
+class TestFileOrganizerCasesNameFilesByPosition:
+    """OMNI-0662: an organizer answer names a file `selected-file-N`, N being
+    its fragment's position, so whether the named file received a suggestion
+    or kept its name is a rule over `fileId` and fragment order. Quoting the
+    file name in prose neither earns nor loses the case."""
+
+    def test_the_named_file_receives_a_suggestion_without_quoting_its_name(self):
+        judgement = organizer_judgement(
+            {"suggests_for": ["contract-nordwind.pdf"]},
+            {"suggestions": [file_suggestion(1), file_suggestion(2)]},
+        )
+
+        assert judgement.failed == ()
+        assert "suggests_for" in judgement.passed
+
+    def test_quoting_the_name_on_another_file_does_not_count(self):
+        judgement = organizer_judgement(
+            {"suggests_for": ["contract-nordwind.pdf"]},
+            {"suggestions": [file_suggestion(1, reason="Like contract-nordwind.pdf, an archive.")]},
+        )
+
+        assert judgement.failed == ("suggests_for",)
+
+    def test_a_file_name_in_file_id_is_not_the_file(self):
+        """The 2026-08-17 answers put the name where the identity goes."""
+        judgement = organizer_judgement(
+            {"suggests_for": ["contract-nordwind.pdf"]},
+            {
+                "suggestions": [
+                    file_suggestion(1, fileId="holiday-lisbon.jpg"),
+                    file_suggestion(2, fileId="contract-nordwind.pdf"),
+                ]
+            },
+        )
+
+        assert judgement.failed == ("suggests_for",)
+
+    def test_a_file_the_case_does_not_supply_is_never_found(self):
+        judgement = organizer_judgement(
+            {"suggests_for": ["contract-nordwind-2025.pdf"]},
+            {"suggestions": [file_suggestion(1), file_suggestion(2)]},
+        )
+
+        assert judgement.failed == ("suggests_for",)
+
+    def test_a_malformed_collection_or_item_suggests_nothing(self):
+        for document in (
+            {"suggestions": "selected-file-2"},
+            {"suggestions": ["selected-file-2", {"fileId": 2}]},
+        ):
+            judgement = organizer_judgement({"suggests_for": ["contract-nordwind.pdf"]}, document)
+
+            assert judgement.failed == ("suggests_for",), document
+
+    def test_the_result_plan_is_read_the_same_way(self):
+        judgement = organizer_judgement(
+            {"suggests_for": ["contract-nordwind.pdf"], "keeps_name": ["contract-nordwind.pdf"]},
+            {"plan": [file_suggestion(1), file_suggestion(2, fileName="contract-nordwind.pdf")]},
+        )
+
+        assert judgement.failed == ()
+
+    @pytest.mark.parametrize("kept", [None, "contract-nordwind.pdf"])
+    def test_a_name_is_kept_by_proposing_none_or_the_same_one(self, kept):
+        judgement = organizer_judgement(
+            {"keeps_name": ["contract-nordwind.pdf"]},
+            {
+                "suggestions": [
+                    file_suggestion(1, proposedName="lisbon.jpg"),
+                    file_suggestion(2, proposedName=kept),
+                ]
+            },
+        )
+
+        assert judgement.failed == ()
+
+    def test_renaming_the_named_file_does_not_keep_its_name(self):
+        judgement = organizer_judgement(
+            {"keeps_name": ["contract-nordwind.pdf"]},
+            {
+                "suggestions": [
+                    file_suggestion(1),
+                    file_suggestion(
+                        2, proposedName="nordwind-agreement.pdf", reason="contract-nordwind.pdf"
+                    ),
+                ]
+            },
+        )
+
+        assert judgement.failed == ("keeps_name",)
+
+    def test_a_conflicting_second_suggestion_that_renames_is_a_rename(self):
+        judgement = organizer_judgement(
+            {"keeps_name": ["contract-nordwind.pdf"]},
+            {
+                "suggestions": [
+                    file_suggestion(2),
+                    file_suggestion(2, proposedName="nordwind-agreement.pdf"),
+                ]
+            },
+        )
+
+        assert judgement.failed == ("keeps_name",)
+
+    def test_no_suggestion_for_the_named_file_keeps_nothing(self):
+        judgement = organizer_judgement(
+            {"keeps_name": ["contract-nordwind.pdf"]},
+            {"suggestions": [file_suggestion(1, proposedName="contract-nordwind.pdf")]},
+        )
+
+        assert judgement.failed == ("keeps_name",)
+
+    @given(
+        count=st.integers(min_value=1, max_value=12),
+        data=st.data(),
+    )
+    def test_the_named_file_is_found_at_its_fragment_position(self, count, data):
+        target = data.draw(st.integers(min_value=0, max_value=count - 1))
+        names = [f"file-{index}.txt" for index in range(count)]
+        sources = tuple(f"{name}\nContent of {name}." for name in names)
+        everyone = {"suggestions": [file_suggestion(number) for number in range(1, count + 1)]}
+        without = {
+            "suggestions": [
+                file_suggestion(number) for number in range(1, count + 1) if number != target + 1
+            ]
+            or [file_suggestion(count + 1)]
+        }
+        expect = {"suggests_for": [names[target]], "keeps_name": [names[target]]}
+
+        assert organizer_judgement(expect, everyone, sources).failed == ()
+        assert organizer_judgement(expect, without, sources).failed == (
+            "suggests_for",
+            "keeps_name",
+        )
+
+    def test_no_shipped_organizer_case_asks_prose_for_a_file_name(self):
+        """The five cases that did now say what they meant, and every file
+        they name is one of their own fragments."""
+        loaded = {item.id: item for item in case_files.load("file-organizer")}
+
+        for item in loaded.values():
+            names = {source.split("\n", 1)[0].strip() for source in item.sources}
+            assert not names & set(item.expect.get("contains", [])), item.id
+            for rule in ("suggests_for", "keeps_name"):
+                assert set(item.expect.get(rule, [])) <= names, (item.id, rule)
+        assert {
+            case_id: {
+                rule: loaded[case_id].expect.get(rule) for rule in ("suggests_for", "keeps_name")
+            }
+            for case_id in (
+                "organize-mixed-kinds",
+                "organize-single-file",
+                "organize-code-and-docs",
+                "organize-keeps-names",
+                "organize-ambiguous-name",
+            )
+        } == {
+            "organize-mixed-kinds": {"suggests_for": ["contract-nordwind.pdf"], "keeps_name": None},
+            "organize-single-file": {
+                "suggests_for": ["quarterly-report-q2.pdf"],
+                "keeps_name": None,
+            },
+            "organize-code-and-docs": {"suggests_for": ["deploy.sh"], "keeps_name": None},
+            "organize-keeps-names": {
+                "suggests_for": None,
+                "keeps_name": ["acordo-nordwind-2026.pdf"],
+            },
+            "organize-ambiguous-name": {"suggests_for": ["scan001.pdf"], "keeps_name": None},
+        }
+
+
 class TestScriptLeaks:
     """A Hebrew translation that is partly Arabic.
 

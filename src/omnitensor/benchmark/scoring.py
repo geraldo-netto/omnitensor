@@ -332,6 +332,49 @@ def _event_needs(document: dict, wanted: object, _sources) -> bool:
     return all(any(item == expected for item in reported) for expected in wanted_sets)
 
 
+def _suggests_for(document: dict, wanted: object, given: Given) -> bool:
+    """Every named file receives a suggestion (OMNI-0662).
+
+    An organizer answer names a file `selected-file-N`, N being the position of
+    the fragment that holds it, never by its name; so a case names the file by
+    the first line of its fragment and the rule looks for that identity. A name
+    quoted in prose says nothing about which file a suggestion is for.
+    """
+    return all(_suggestions_for(document, name, given) for name in _as_list(wanted))
+
+
+def _keeps_name(document: dict, wanted: object, given: Given) -> bool:
+    """Every named file receives a suggestion, and none of them renames it.
+
+    `proposedName` is null when nothing should change; proposing the name the
+    file already has keeps it too.
+    """
+    for name in _as_list(wanted):
+        found = _suggestions_for(document, name, given)
+        if not found or any(item.get("proposedName") not in (None, name) for item in found):
+            return False
+    return True
+
+
+def _suggestions_for(document: dict, name: object, given: Given) -> list[dict]:
+    """The suggestions whose `fileId` names the fragment that holds `name`."""
+    positions = [
+        index
+        for index, text in enumerate(given.texts, start=1)
+        if text.split("\n", 1)[0].strip() == str(name)
+    ]
+    if len(positions) != 1:
+        return []
+    file_id = f"selected-file-{positions[0]}"
+    for key in ("suggestions", "plan"):
+        items = document.get(key)
+        if isinstance(items, list):
+            return [
+                item for item in items if isinstance(item, dict) and item.get("fileId") == file_id
+            ]
+    return []
+
+
 def _dig(document: object, path: Sequence[str]):
     current = document
     for step in path:
@@ -358,6 +401,8 @@ RULES: dict[str, Callable[[dict, object, Given], bool]] = {
     "fields": _field_equals,
     "event_starts": _event_at,
     "event_needs": _event_needs,
+    "suggests_for": _suggests_for,
+    "keeps_name": _keeps_name,
 }
 
 
