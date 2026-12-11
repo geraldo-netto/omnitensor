@@ -348,7 +348,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "artifact_reference_from_document",
     ),
     "artifact_signature_payload": (".artifact_trust", "artifact_signature_payload"),
-    "adapt_bundled_manifest_v1": (".manifest_compatibility", "adapt_bundled_manifest_v1"),
     "decode_frame": (".ipc", "decode_frame"),
     "discover_plugin_metadata": (".discovery", "discover_plugin_metadata"),
     "encode_frame": (".ipc", "encode_frame"),

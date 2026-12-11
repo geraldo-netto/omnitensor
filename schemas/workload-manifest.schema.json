@@ -13,14 +13,12 @@
     "ui",
     "defaults",
     "pipeline",
-    "acceptance"
+    "acceptance",
+    "plugin"
   ],
   "properties": {
     "manifestVersion": {
-      "enum": [
-        1,
-        2
-      ]
+      "const": 2
     },
     "id": {
       "type": "string",
@@ -537,30 +535,6 @@
       }
     }
   },
-  "oneOf": [
-    {
-      "properties": {
-        "manifestVersion": {
-          "const": 1
-        }
-      },
-      "not": {
-        "required": [
-          "plugin"
-        ]
-      }
-    },
-    {
-      "properties": {
-        "manifestVersion": {
-          "const": 2
-        }
-      },
-      "required": [
-        "plugin"
-      ]
-    }
-  ],
   "$defs": {
     "model": {
       "type": "object",

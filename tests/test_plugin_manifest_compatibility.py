@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -16,10 +17,9 @@ from omnitensor.plugins import (
     PluginRejectionCode,
     PluginSource,
     ResolvedPlugin,
-    adapt_bundled_manifest_v1,
     resolve_plugin_compatibility,
 )
-from omnitensor.registry import validate_document
+from omnitensor.registry import validate_workload_document
 from omnitensor.state import PolicyState, PolicyStore, ProfilePolicy
 
 
@@ -38,8 +38,8 @@ def resolved(manifest, source=PluginSource.EXTERNAL):
     )
 
 
-def forecast_manifest(plugin_id: str, *, version: int = 2) -> dict:
-    manifest = sample_plugin_manifest(plugin_id) if version == 2 else sample_manifest(plugin_id)
+def forecast_manifest(plugin_id: str) -> dict:
+    manifest = sample_plugin_manifest(plugin_id)
     manifest["requirements"]["accelerator"] = "gpu"
     manifest["requirements"]["acceleratorPreference"] = ["gpu"]
     manifest["requirements"]["model"] = {
@@ -66,64 +66,59 @@ def forecast_manifest(plugin_id: str, *, version: int = 2) -> dict:
     return manifest
 
 
-def test_bundled_v1_adapter_is_schema_valid_fail_closed_and_non_mutating():
-    original = sample_manifest("legacy-plugin")
-    before = original.copy()
+@pytest.mark.parametrize("source", [PluginSource.BUNDLED, PluginSource.EXTERNAL])
+def test_gate_refuses_a_version_one_manifest_from_every_source(source):
+    manifest = sample_manifest("old-plugin")
+    manifest["manifestVersion"] = 1
+    del manifest["plugin"]
 
-    adapted = adapt_bundled_manifest_v1(original)
+    decision = PluginManifestCompatibilityGate().check(resolved(manifest, source))
 
-    assert original == before
-    assert adapted["manifestVersion"] == CURRENT_MANIFEST_VERSION
-    assert adapted["plugin"] == {
-        "entryPoint": "legacy-plugin",
-        "protocol": {"minimum": 1, "maximum": 1, "capabilities": []},
-        "schemas": {
-            "configuration": {"type": "object", "additionalProperties": False},
-            "input": {"type": "object", "additionalProperties": False},
-            "output": {"type": "object", "additionalProperties": False},
-        },
-        "triggers": ["manual"],
-        "artifacts": [],
-        "permissions": [],
-    }
-    for field in ("id", "version", "capabilities", "requirements", "ui", "defaults", "pipeline"):
-        assert adapted[field] == original[field]
-    assert validate_document("workload-manifest.schema.json", adapted) == []
+    assert decision.compatible is False
+    assert decision.code is ManifestCompatibilityCode.MANIFEST_VERSION
+    assert decision.detail == f"runtime requires manifest version {CURRENT_MANIFEST_VERSION}"
+    assert validate_workload_document(manifest) != []
 
 
-def test_gate_adapts_only_bundled_v1_and_preserves_policy_fields():
-    manifest = sample_manifest("legacy-plugin")
-    decision = PluginManifestCompatibilityGate().check(resolved(manifest, PluginSource.BUNDLED))
-
-    assert decision.compatible is True
-    assert decision.code is ManifestCompatibilityCode.ADAPTED_V1
-    assert decision.detail == "bundled manifest v1 adapted without changing policy fields"
-    assert decision.protocol_version == 1
-    assert decision.capabilities == frozenset()
-    assert decision.adapted is True
-    assert decision.plugin.manifest["defaults"] == manifest["defaults"]
-
-    external = PluginManifestCompatibilityGate().check(resolved(manifest))
-    assert external.compatible is False
-    assert external.code is ManifestCompatibilityCode.MANIFEST_VERSION
-    assert external.detail == "manifest v1 migration is limited to bundled plugins"
+def test_every_bundled_workload_is_version_two_and_declares_its_model_artifact():
+    """The inventory answers "what does this need" from ``plugin.artifacts``,
+    so a bundled profile that routes to a digest-pinned model declares it."""
+    manifests = sorted((Path(__file__).parents[1] / "workloads").glob("*/manifest.json"))
+    assert manifests
+    for path in manifests:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        assert manifest["manifestVersion"] == CURRENT_MANIFEST_VERSION, path
+        assert validate_workload_document(manifest) == [], path
+        model = manifest["requirements"]["model"]
+        declared = (
+            [
+                {"id": model["id"], "version": model["version"], "format": model["format"]}
+                | {"sha256": model["sha256"]}
+            ]
+            if model and model.get("sha256")
+            else []
+        )
+        assert manifest["plugin"]["artifacts"] == declared, path
+        assert manifest["plugin"]["entryPoint"] == manifest["id"], path
+        decision = PluginManifestCompatibilityGate().check(resolved(manifest, PluginSource.BUNDLED))
+        assert decision.code is ManifestCompatibilityCode.COMPATIBLE, path
 
 
 def test_gate_preserves_valid_forecast_semantics_and_rejects_cross_field_drift():
-    legacy = forecast_manifest("legacy-forecast", version=1)
-    adapted = PluginManifestCompatibilityGate().check(resolved(legacy, PluginSource.BUNDLED))
-    assert adapted.compatible is True
+    valid = forecast_manifest("valid-forecast")
+    accepted = PluginManifestCompatibilityGate().check(resolved(valid, PluginSource.BUNDLED))
+    assert accepted.compatible is True
     assert (
-        adapted.plugin.manifest["requirements"]["model"]["featureContract"]
-        == legacy["requirements"]["model"]["featureContract"]
+        accepted.plugin.manifest["requirements"]["model"]["featureContract"]
+        == valid["requirements"]["model"]["featureContract"]
     )
 
     ambiguous = forecast_manifest("ambiguous-forecast")
     ambiguous["requirements"]["model"]["featureContract"]["targetFeature"] = "queue"
     refused = PluginManifestCompatibilityGate().check(resolved(ambiguous))
     assert refused.compatible is False
-    assert refused.code is ManifestCompatibilityCode.ADAPTER_INVALID
-    assert refused.detail == "effective manifest violates the runtime schema"
+    assert refused.code is ManifestCompatibilityCode.MANIFEST_INVALID
+    assert refused.detail == "manifest violates the runtime schema"
 
 
 def test_gate_negotiates_highest_protocol_and_capability_intersection():
@@ -144,7 +139,6 @@ def test_gate_negotiates_highest_protocol_and_capability_intersection():
     assert decision.detail == "manifest and runtime protocols are compatible"
     assert decision.protocol_version == 3
     assert decision.capabilities == frozenset({"cancel"})
-    assert decision.adapted is False
     assert decision.plugin is not None
     assert decision.plugin is not resolved(manifest)
     assert decision.plugin.manifest == manifest
@@ -171,8 +165,8 @@ def test_gate_negotiates_highest_protocol_and_capability_intersection():
         ),
         (
             lambda manifest: manifest.pop("ui"),
-            ManifestCompatibilityCode.ADAPTER_INVALID,
-            "effective manifest violates the runtime schema",
+            ManifestCompatibilityCode.MANIFEST_INVALID,
+            "manifest violates the runtime schema",
         ),
     ],
 )
@@ -188,7 +182,6 @@ def test_gate_rejects_incompatible_manifests_with_stable_reasons(change, code, d
     assert decision.plugin is None
     assert decision.protocol_version is None
     assert decision.capabilities == frozenset()
-    assert decision.adapted is False
 
 
 @pytest.mark.parametrize(
@@ -246,7 +239,7 @@ def test_catalog_resolution_preserves_identity_rejections_and_adds_compatibility
     )
 
 
-def test_manifest_migration_does_not_change_persisted_policy_state(tmp_path):
+def test_compatibility_check_does_not_change_persisted_policy_state(tmp_path):
     manifest = sample_manifest("legacy-plugin")
     defaults = {"legacy-plugin": ProfilePolicy(True, 2)}
     store = PolicyStore(tmp_path / "policy.json", defaults)
@@ -262,61 +255,3 @@ def test_manifest_migration_does_not_change_persisted_policy_state(tmp_path):
     assert decision.compatible is True
     assert store.load() == expected
     assert manifest["defaults"] == {"enabled": True, "weight": 2}
-
-
-DIGEST = "6a38784ab51f056e5ecdf208120f8a9174b74831255e66b74c4dd6bf755a4324"
-
-
-def _with_model(manifest: dict, **overrides) -> dict:
-    model = {
-        "id": "sample-model",
-        "version": "1.1.0",
-        "format": "tflite-edgetpu",
-        "fullyQuantized": True,
-        "minimumCompilerVersion": "validated-release",
-        "minimumRuntimeVersion": "validated-release",
-        "sha256": DIGEST,
-    }
-    model.update(overrides)
-    manifest.setdefault("requirements", {})["model"] = model
-    return manifest
-
-
-def test_a_declared_model_becomes_an_artifact_the_inventory_can_report():
-    """DescribePlugins answers "what does this need, and does it have it".
-
-    Adapting every v1 workload to zero artifacts made it answer with silence
-    for every bundled profile, including the one whose model is installed and
-    serving.
-    """
-    adapted = adapt_bundled_manifest_v1(_with_model(sample_manifest("legacy-plugin")))
-
-    assert adapted["plugin"]["artifacts"] == [
-        {"id": "sample-model", "version": "1.1.0", "format": "tflite-edgetpu", "sha256": DIGEST},
-    ]
-
-
-def test_a_model_with_no_digest_is_dropped_rather_than_invented():
-    """An artifact entry attests to exact bytes. One naming a version without
-    saying which bytes would let the inventory report ready for a file the
-    publisher never vouched for."""
-    manifest = _with_model(sample_manifest("legacy-plugin"))
-    del manifest["requirements"]["model"]["sha256"]
-
-    assert adapt_bundled_manifest_v1(manifest)["plugin"]["artifacts"] == []
-
-
-def test_a_workload_declaring_no_model_still_declares_no_artifact():
-    assert adapt_bundled_manifest_v1(sample_manifest("legacy-plugin"))["plugin"]["artifacts"] == []
-    for broken in (None, "model", 42, {}):
-        manifest = sample_manifest("legacy-plugin")
-        manifest.setdefault("requirements", {})["model"] = broken
-        assert adapt_bundled_manifest_v1(manifest)["plugin"]["artifacts"] == []
-
-
-def test_the_adapted_manifest_still_validates_with_the_carried_artifact():
-    from omnitensor.registry import validate_document
-
-    adapted = adapt_bundled_manifest_v1(_with_model(sample_manifest("legacy-plugin")))
-
-    assert validate_document("workload-manifest.schema.json", adapted) == []

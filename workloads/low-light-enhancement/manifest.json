@@ -1,5 +1,5 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "id": "low-light-enhancement",
   "version": "0.2.0",
   "capabilities": [
@@ -88,5 +88,32 @@
       "unit": "ratio",
       "description": "Complete GPU pipeline beats the documented CPU enhancement baseline"
     }
-  ]
+  ],
+  "plugin": {
+    "entryPoint": "low-light-enhancement",
+    "protocol": {
+      "minimum": 1,
+      "maximum": 1,
+      "capabilities": []
+    },
+    "schemas": {
+      "configuration": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "input": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    "triggers": [
+      "manual"
+    ],
+    "artifacts": [],
+    "permissions": []
+  }
 }

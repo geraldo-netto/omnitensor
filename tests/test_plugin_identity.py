@@ -176,11 +176,14 @@ def test_external_manifest_read_failures_are_bounded_and_redacted(tmp_path):
 def test_rejects_invalid_schema_and_external_v1_manifest(tmp_path):
     invalid_schema = sample_plugin_manifest("invalid-schema")
     invalid_schema["version"] = "latest"
+    legacy = sample_manifest("legacy")
+    legacy["manifestVersion"] = 1
+    del legacy["plugin"]
 
     catalog = resolve_plugin_identities(
         (
             external_candidate(tmp_path, "invalid-schema", manifest=invalid_schema),
-            external_candidate(tmp_path, "legacy", manifest=sample_manifest("legacy")),
+            external_candidate(tmp_path, "legacy", manifest=legacy),
         )
     )
 

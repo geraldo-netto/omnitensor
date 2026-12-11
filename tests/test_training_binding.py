@@ -273,7 +273,7 @@ def test_binding_failures_keep_error_type_details_and_never_publish():
 
 def test_publication_preserves_path_document_prefix_and_writer_seam(tmp_path):
     observed = []
-    document = {"manifestVersion": 1}
+    document = {"manifestVersion": 2}
     target = tmp_path / "profile/manifest.json"
 
     def writer(path, payload, *, prefix):

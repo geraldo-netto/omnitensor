@@ -330,11 +330,12 @@ def test_plugin_manifest_v2_rejects_unbounded_or_malformed_contracts(
         load_workloads(tmp_path)
 
 
-def test_manifest_v1_cannot_smuggle_plugin_execution_metadata(tmp_path):
-    manifest = sample_plugin_manifest()
+def test_registry_refuses_a_version_one_manifest(tmp_path):
+    manifest = sample_manifest()
     manifest["manifestVersion"] = 1
+    del manifest["plugin"]
     write_workload(tmp_path, manifest)
-    with pytest.raises(ManifestError, match="plugin"):
+    with pytest.raises(ManifestError, match="manifestVersion: 2 was expected"):
         load_workloads(tmp_path)
 
 

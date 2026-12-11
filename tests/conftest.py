@@ -94,8 +94,9 @@ def sample_manifest(workload_id: str = "sample-workload", **requirement_override
         "model": None,
     }
     requirements.update(requirement_overrides)
+    model = requirements.get("model")
     return {
-        "manifestVersion": 1,
+        "manifestVersion": 2,
         "id": workload_id,
         "version": "1.0.0",
         "capabilities": ["classify"],
@@ -110,12 +111,25 @@ def sample_manifest(workload_id: str = "sample-workload", **requirement_override
         "defaults": {"enabled": True, "weight": 2},
         "pipeline": {"hostResponsibilities": ["Decode bounded inputs"]},
         "acceptance": [],
+        "plugin": {
+            "entryPoint": workload_id,
+            "protocol": {"minimum": 1, "maximum": 1, "capabilities": []},
+            "schemas": {
+                name: {"type": "object", "additionalProperties": False}
+                for name in ("configuration", "input", "output")
+            },
+            "triggers": ["manual"],
+            # A bundled profile declares the model it routes to as its artifact.
+            "artifacts": [{key: model[key] for key in ("id", "version", "format", "sha256")}]
+            if isinstance(model, dict) and model.get("sha256")
+            else [],
+            "permissions": [],
+        },
     }
 
 
 def sample_plugin_manifest(workload_id: str = "sample-plugin") -> dict:
     manifest = sample_manifest(workload_id)
-    manifest["manifestVersion"] = 2
     manifest["plugin"] = {
         "entryPoint": workload_id,
         "protocol": {

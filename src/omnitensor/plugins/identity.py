@@ -179,13 +179,11 @@ def _validate_manifest_identity(candidate: PluginMetadata, manifest: dict) -> No
             PluginRejectionCode.IDENTITY_MISMATCH,
             "manifest ID and entry-point name differ",
         )
-    if manifest["manifestVersion"] == 2:
-        declared_entry_point = manifest["plugin"]["entryPoint"]
-        if declared_entry_point != candidate.entry_point_name:
-            raise _CandidateRejectedError(
-                PluginRejectionCode.IDENTITY_MISMATCH,
-                "manifest and installed entry-point identities differ",
-            )
+    if manifest["plugin"]["entryPoint"] != candidate.entry_point_name:
+        raise _CandidateRejectedError(
+            PluginRejectionCode.IDENTITY_MISMATCH,
+            "manifest and installed entry-point identities differ",
+        )
 
 
 def _validate_external_metadata(candidate: PluginMetadata) -> None:

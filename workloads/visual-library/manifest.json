@@ -1,5 +1,5 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "id": "visual-library",
   "version": "1.0.0",
   "capabilities": [
@@ -77,5 +77,39 @@
   "pipeline": {
     "hostResponsibilities": []
   },
-  "acceptance": []
+  "acceptance": [],
+  "plugin": {
+    "entryPoint": "visual-library",
+    "protocol": {
+      "minimum": 1,
+      "maximum": 1,
+      "capabilities": []
+    },
+    "schemas": {
+      "configuration": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "input": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    "triggers": [
+      "manual"
+    ],
+    "artifacts": [
+      {
+        "id": "visual-library-classifier",
+        "version": "1.2.0",
+        "format": "ncnn",
+        "sha256": "6a38784ab51f056e5ecdf208120f8a9174b74831255e66b74c4dd6bf755a4324"
+      }
+    ],
+    "permissions": []
+  }
 }
