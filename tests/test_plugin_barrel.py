@@ -29,7 +29,7 @@ KERNEL_EXPORTS = (
 # Covers the targets as well as the names, so retargeting an export at its owning
 # module moves it. The surface itself — which names, in which order — is asserted
 # above and did not move when the supervisor facade was retired.
-EXPORT_MAP_SHA256 = "fee8b9c32a792bf5fe5e3db6f66cb216b12b52af17cd2dfa9dbd82cdc89c7239"
+EXPORT_MAP_SHA256 = "b26f85ba0dfb88474203d420e8f702c79bea7adf4ab8fd9baf3b6e8b8013b5ed"
 
 
 def test_export_map_preserves_the_locked_public_surface_and_order():

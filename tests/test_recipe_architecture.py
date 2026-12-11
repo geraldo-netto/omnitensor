@@ -181,7 +181,7 @@ def test_production_callers_use_leaf_owners():
         "clip_production.py": {"recipe_fetch", "recipe_model"},
         "retinexformer_production.py": {"recipe_fetch", "recipe_model"},
         "foundation_forecast_production.py": {"recipe_fetch", "recipe_model"},
-        "document_model.py": {"recipe_fetch", "recipe_model", "recipe_registry"},
+        "document_model_cli.py": {"recipe_fetch", "recipe_model", "recipe_registry"},
     }
     for filename, required in expected.items():
         path = ROOT / "src/omnitensor/training" / filename
