@@ -45,9 +45,11 @@ into Portuguese at both settings. This benchmark deliberately tests the chosen
 Qwen model directly; it does not exercise the product's dedicated DictaLM
 Hebrew route. Exact visible text is the vision oracle, with whitespace
 normalized. Scene descriptions were retained, not scored: both settings
-invent borders or lines on white fixtures. OMNI-0660 tracks broader scene
-evaluation. These 20 text cases and three synthetic images do not establish
-general model equivalence, multilingual quality, or long-context performance.
+invent borders or lines on white fixtures. [Scene-fact
+oracles](../vision-scene/README.md) (OMNI-0660) now score that: 1/3 at both
+settings, with exact text still 3/3. These 20 text cases and three synthetic
+images do not establish general model equivalence, multilingual quality, or
+long-context performance.
 
 ## VulkanOCR and related software
 

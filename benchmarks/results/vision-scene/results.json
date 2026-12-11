@@ -1,0 +1,234 @@
+{
+  "qwen3-5-9b-q4-k-m": {
+    "load": {
+      "offloaded": 33,
+      "total": 33,
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)"
+    },
+    "variants": {
+      "production": {
+        "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts.",
+        "cases": [
+          {
+            "case": "upright",
+            "seconds": 5.3,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "A white background with the text 'Vulkan 1234' in bold black font at the top left.",
+            "sceneFailed": []
+          },
+          {
+            "case": "invoice",
+            "seconds": 6.28,
+            "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+            "textCorrect": true,
+            "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+            "description": "A white background with two lines of bold black text. The first line reads 'Invoice EUR 4235' and the second line reads 'Due 2026-09-30'. A thin horizontal black line is visible at the bottom edge.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "rotated",
+            "seconds": 4.24,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A vertical white banner with black borders on both sides. The text 'Meeting 14:00' is printed in bold, black font and oriented vertically along the left side of the image.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "framed",
+            "seconds": 3.49,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "A white rectangular box with a black border containing the text 'Vulkan 1234' in bold, black font.",
+            "sceneFailed": []
+          },
+          {
+            "case": "ruled",
+            "seconds": 3.54,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A white background with the text 'Meeting 14:00' in bold black font at the top, followed by a horizontal line.",
+            "sceneFailed": []
+          }
+        ]
+      },
+      "drawn-only": {
+        "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts. Describe only marks that are drawn in the image; never infer decoration, edges or layout that is not there.",
+        "cases": [
+          {
+            "case": "upright",
+            "seconds": 4.05,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "The image displays the text 'Vulkan 1234' in bold black font on a white background. The text is positioned near the top left corner of the frame.",
+            "sceneFailed": []
+          },
+          {
+            "case": "invoice",
+            "seconds": 6.63,
+            "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+            "textCorrect": true,
+            "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+            "description": "A white background with two lines of bold black text. The first line reads 'Invoice EUR 4235' and the second line reads 'Due 2026-09-30'. A solid black horizontal line is visible at the bottom edge.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "rotated",
+            "seconds": 4.1,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A vertical white strip with black borders on both sides. The text 'Meeting 14:00' is printed in bold, black font along the left edge of the strip.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "framed",
+            "seconds": 3.37,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "A white rectangular area with a black border containing the text 'Vulkan 1234' in bold, black font.",
+            "sceneFailed": []
+          },
+          {
+            "case": "ruled",
+            "seconds": 3.69,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A white background with the text 'Meeting 14:00' in bold black font at the top, followed by a horizontal black line below it.",
+            "sceneFailed": []
+          }
+        ]
+      },
+      "name-the-failure": {
+        "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts. Mention a border, frame or line only when one is drawn; when the background is plain, say it is plain.",
+        "cases": [
+          {
+            "case": "upright",
+            "seconds": 4.19,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "The image displays the text 'Vulkan 1234' in bold black font on a plain white background. A thick black horizontal line borders the top and bottom edges of the frame.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "invoice",
+            "seconds": 6.35,
+            "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+            "textCorrect": true,
+            "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+            "description": "A plain white background with two lines of bold black text. The first line reads 'Invoice EUR 4235' and the second line reads 'Due 2026-09-30'. A solid black horizontal border is drawn at the bottom edge.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "rotated",
+            "seconds": 4.37,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A vertical white strip with a black border on the left and right edges. The text 'Meeting 14:00' is printed in bold, black font along the bottom edge of the strip.",
+            "sceneFailed": [
+              "no-invented-marks"
+            ]
+          },
+          {
+            "case": "framed",
+            "seconds": 3.92,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "A white rectangular area with a black border. The text 'Vulkan 1234' is displayed in bold, black font on the left side of the rectangle.",
+            "sceneFailed": []
+          },
+          {
+            "case": "ruled",
+            "seconds": 3.89,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A plain white background with the text 'Meeting 14:00' in bold black font at the top. A thick horizontal line is drawn below the text.",
+            "sceneFailed": []
+          }
+        ]
+      }
+    }
+  },
+  "qwen2-5-vl-7b-instruct": {
+    "load": {
+      "offloaded": 29,
+      "total": 29,
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)"
+    },
+    "variants": {
+      "production": {
+        "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts.",
+        "cases": [
+          {
+            "case": "upright",
+            "seconds": 8.01,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "The image displays a simple text layout with the words \"Vulkan\" followed by numbers \"1234\". The font is sans-serif and black, set against a plain white background.",
+            "sceneFailed": []
+          },
+          {
+            "case": "invoice",
+            "seconds": 3.82,
+            "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+            "textCorrect": true,
+            "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+            "description": "A document displaying an invoice with the number \"EUR 4235\" and a due date of \"2026-09-30.\"",
+            "sceneFailed": []
+          },
+          {
+            "case": "rotated",
+            "seconds": 2.03,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A digital display showing a meeting scheduled for 2 PM.",
+            "sceneFailed": []
+          },
+          {
+            "case": "framed",
+            "seconds": 2.25,
+            "expectedText": "Vulkan 1234",
+            "textCorrect": true,
+            "visibleText": "Vulkan 1234",
+            "description": "A rectangular white box with black text reading \"Vulkan 1234\".",
+            "sceneFailed": []
+          },
+          {
+            "case": "ruled",
+            "seconds": 1.99,
+            "expectedText": "Meeting 14:00",
+            "textCorrect": true,
+            "visibleText": "Meeting 14:00",
+            "description": "A digital display showing a meeting scheduled for 2 PM.",
+            "sceneFailed": []
+          }
+        ]
+      }
+    }
+  }
+}
