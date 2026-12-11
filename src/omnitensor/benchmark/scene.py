@@ -1,4 +1,4 @@
-"""Scene facts a visual description can be held to (OMNI-0660).
+"""Scene facts a visual description can be held to (OMNI-0660, OMNI-0663).
 
 Exact visible text was the only vision oracle, and it says nothing about the
 description beside it. Both the 20- and all-layer Qwen3.5-9B runs read every
@@ -16,6 +16,15 @@ each failing only on a claim the pixels contradict:
   on the ink's own side;
 - ``orientation``: it calls the content vertical or rotated while the inked
   block runs horizontally, or horizontal while it runs vertically.
+
+One fact cannot come from the pixels: what the image *is*. A white canvas
+with black text put on it is not a screen, a photograph or a document, yet
+Qwen2.5-VL-7B described exactly that as "a digital display showing a meeting"
+and passed all three rules above by saying nothing they check (OMNI-0663).
+That fact comes from how the fixture was built, stated as a :class:`Medium`:
+
+- ``medium``: it claims a screen or display, a photograph, or a document the
+  fixture's medium does not show.
 
 Silence is never a failure: a description that does not mention position is
 not wrong about it. The rules are about inventions, which is what was seen.
@@ -47,6 +56,17 @@ _SIDES = {
     "right": re.compile(r"\bright\b", re.IGNORECASE),
 }
 _OPPOSITE = {"top": "bottom", "bottom": "top", "left": "right", "right": "left"}
+# What a description can claim an image is, by kind. "Displays" as a verb
+# ("the image displays the text") is not a display; one named with an article
+# or a screen adjective is.
+_DISPLAY_NOUN = r"(?:a|an|the|digital|electronic|lcd|led|lit|computer|phone)\s+displays?"
+MEDIUM_CLAIMS: dict[str, re.Pattern[str]] = {
+    "screen": re.compile(
+        rf"\b(?:screens?|screenshots?|monitors?|{_DISPLAY_NOUN})\b", re.IGNORECASE
+    ),
+    "photograph": re.compile(r"\b(?:photo(?:graph)?s?|photographed|photographic)\b", re.IGNORECASE),
+    "document": re.compile(r"\bdocuments?\b", re.IGNORECASE),
+}
 _VERTICAL_CLAIM = re.compile(r"\b(?:vertical(?:ly)?|rotated|sideways)\b", re.IGNORECASE)
 _HORIZONTAL_CLAIM = re.compile(r"\bhorizontal(?:ly)?\b", re.IGNORECASE)
 
@@ -124,6 +144,28 @@ def _reaches_edge(ink: tuple[int, int, int, int], width: int, height: int) -> bo
 
 
 @dataclass(frozen=True, slots=True)
+class Medium:
+    """What a fixture is, as its construction states; never read from a model.
+
+    ``shows`` names the kinds in :data:`MEDIUM_CLAIMS` the fixture really is
+    or depicts. A white canvas with text drawn on it shows none of them.
+    """
+
+    name: str
+    shows: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        unknown = set(self.shows) - set(MEDIUM_CLAIMS)
+        if unknown:
+            raise ValueError(f"a medium shows only known kinds, not {', '.join(sorted(unknown))}")
+
+
+# Every scene fixture so far: text put on a white canvas, with at most a drawn
+# frame or rule. No screen, photograph or document is part of it.
+PRINTED_ON_WHITE = Medium("plain printed text on white")
+
+
+@dataclass(frozen=True, slots=True)
 class SceneJudgement:
     passed: tuple[str, ...]
     failed: tuple[str, ...]
@@ -133,13 +175,14 @@ class SceneJudgement:
         return not self.failed
 
 
-def judge_scene(description: str, facts: SceneFacts) -> SceneJudgement:
+def judge_scene(description: str, facts: SceneFacts, medium: Medium) -> SceneJudgement:
     passed: list[str] = []
     failed: list[str] = []
     for name, broken in (
         ("no-invented-marks", _invents_marks(description, facts)),
         ("position", _misplaces(description, facts)),
         ("orientation", _misorients(description, facts)),
+        ("medium", _invents_medium(description, medium)),
     ):
         (failed if broken else passed).append(name)
     return SceneJudgement(tuple(passed), tuple(failed))
@@ -164,10 +207,20 @@ def _misorients(description: str, facts: SceneFacts) -> bool:
     return False
 
 
+def _invents_medium(description: str, medium: Medium) -> bool:
+    return any(
+        kind not in medium.shows and pattern.search(description) is not None
+        for kind, pattern in MEDIUM_CLAIMS.items()
+    )
+
+
 __all__ = [
     "EDGE_FRACTION",
     "INK_THRESHOLD",
     "MARK_CLAIM",
+    "MEDIUM_CLAIMS",
+    "PRINTED_ON_WHITE",
+    "Medium",
     "SceneFacts",
     "SceneJudgement",
     "judge_scene",

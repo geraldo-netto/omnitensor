@@ -4,7 +4,6 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
-| OMNI-0663 | open | medium | s | Extend `omnitensor.benchmark.scene` beyond marks, position and orientation with an object/medium oracle. In `benchmarks/results/vision-scene/results.json` Qwen2.5-VL-7B scores 5/5 on the current oracles while describing plain white banners as "a digital display showing a meeting scheduled for 2 PM" and never stating the rotated text's orientation: because silence never fails, a terse model passes by saying less. Derive the fixtures' medium (plain printed text on white) from their construction, fail claims of screens, displays, photographs or documents they do not show, and rerun both models before any model comparison. |
 
 ## Blocked / Deferred
 

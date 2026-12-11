@@ -12,7 +12,8 @@ two positive controls that really are framed or ruled, so describing a mark
 that is drawn is shown to pass.
 
 Both oracles are independent of the model: exact visible text, whitespace
-normalised, and `omnitensor.benchmark.scene` facts read from the pixels.
+normalised, and `omnitensor.benchmark.scene` facts read from the pixels plus
+the medium each fixture's construction states.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ import cv2
 import numpy as np
 from omnitensor_media_transcription import models
 
-from omnitensor.benchmark.scene import judge_scene, scene_facts
+from omnitensor.benchmark.scene import PRINTED_ON_WHITE, judge_scene, scene_facts
 from omnitensor.plugins.media_transcription import VisualFrame
 from omnitensor.sdk import CancellationController
 
@@ -49,6 +50,10 @@ PRODUCTION = (
     "Transcribe visual content faithfully. Preserve every legible script, "
     "including Hebrew and mixed-direction text. Describe only visible facts."
 )
+# What each fixture is, from how it is built (OMNI-0663): `audit_fixtures` and
+# `controls` both start from `np.full(..., 255)` and only put text, a frame or
+# a rule on it, so every one is plain printed text on white.
+MEDIA = {name: PRINTED_ON_WHITE for name in ("upright", "invoice", "rotated", "framed", "ruled")}
 VARIANTS = {
     "production": PRODUCTION,
     "drawn-only": PRODUCTION
@@ -123,7 +128,9 @@ def run_variant(adapter, variant, system, cases, facts):
                 "textCorrect": " ".join(answer.visible_text.split()) == expected,
                 "visibleText": answer.visible_text,
                 "description": answer.description,
-                "sceneFailed": list(judge_scene(answer.description, facts[name]).failed),
+                "sceneFailed": list(
+                    judge_scene(answer.description, facts[name], MEDIA[name]).failed
+                ),
             }
             outcomes.append(outcome)
             print(json.dumps({"variant": variant, **outcome}), flush=True)
@@ -155,6 +162,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="omnitensor-scene-") as temporary:
         directory = Path(temporary)
         cases = audit_fixtures(directory) + controls(directory)
+        if {name for name, _path, _text in cases} != set(MEDIA):
+            raise SystemExit("every fixture needs the medium its construction states")
         facts = {name: facts_of(path) for name, path, _text in cases}
         for model_id, root in MODELS.items():
             variants = tuple(VARIANTS) if model_id == "qwen3-5-9b-q4-k-m" else ("production",)
