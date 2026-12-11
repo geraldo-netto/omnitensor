@@ -1,0 +1,44 @@
+{
+  "catalogVersion": 1,
+  "id": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+  "version": "1.0.0",
+  "license": {
+    "spdx": "Apache-2.0",
+    "termsUri": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/blob/b17cb02dd882d5b6ab62fc777ad2995f19668350/README.md",
+    "attribution": "Qwen Team, Qwen3-Coder-30B-A3B-Instruct; unsloth Q4_K_M GGUF conversion"
+  },
+  "upstream": {
+    "uri": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/b17cb02dd882d5b6ab62fc777ad2995f19668350",
+    "revision": "b17cb02dd882d5b6ab62fc777ad2995f19668350"
+  },
+  "source": {
+    "uri": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+    "filename": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+    "sha256": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad",
+    "sizeBytes": 18556689568
+  },
+  "providers": [
+    {
+      "providerId": "qwen3-workloads-gpu",
+      "accelerator": "gpu",
+      "runtime": "llama.cpp-vulkan",
+      "default": false,
+      "status": "requires-local-workload-acceptance"
+    },
+    {
+      "providerId": "qwen3-workloads-npu",
+      "accelerator": "npu",
+      "runtime": "provider-specific",
+      "default": false,
+      "status": "disabled-until-separately-qualified"
+    }
+  ],
+  "evaluation": {
+    "minimumRetrievalRecall": 0.9,
+    "minimumGroundedTermRecall": 0.9,
+    "minimumCitationIntegrity": 1.0,
+    "maximumP95LatencyMs": 30000,
+    "maximumCancellationLatencyMs": 2000,
+    "maximumRevocationLatencyMs": 500
+  }
+}

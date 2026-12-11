@@ -343,6 +343,13 @@ class TestTheShippedCatalogue:
         assert {item.model_id for item in files} >= {
             "qwen3-5-9b-iq4-xs",
             "qwen3-5-9b-q4-k-m",
+            "qwen3-5-4b-q4-k-m",
+            "gemma-4-31b-it-qat-q4-0",
+            "glm-4-7-flash-q4-k-m",
+            "qwen3-30b-a3b-instruct-2507-q4-k-m",
+            "qwen3-coder-30b-a3b-instruct-q4-k-m",
+            "qwen3-next-80b-a3b-instruct-q4-k-m",
+            "qwen3-coder-next-q4-k-m",
         }
 
     @pytest.mark.parametrize("path", sorted(SHIPPED.glob("*.json")), ids=lambda path: path.stem)
@@ -357,6 +364,30 @@ class TestTheShippedCatalogue:
             # A conversion published elsewhere pins its own revision.
             assert entry.get("revision", revision) in entry["uri"]
             assert entry["uri"].endswith("/" + entry["filename"])
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "qwen3-5-4b",
+            "gemma-4-31b",
+            "glm-4-7-flash",
+            "qwen3-30b-a3b-instruct-2507",
+            "qwen3-coder-30b-a3b",
+            "qwen3-next-80b-a3b",
+            "qwen3-coder-next",
+        ],
+    )
+    def test_a_library_catalogue_claims_no_acceptance_it_has_not_had(self, name):
+        """Catalogued so the bytes are known; nobody has measured a workload on them."""
+        document = json.loads((SHIPPED / f"{name}.json").read_text(encoding="utf-8"))
+
+        assert "qualification" not in document
+        assert {provider["status"] for provider in document["providers"]} <= {
+            "requires-local-workload-acceptance",
+            "disabled-until-separately-qualified",
+        }
+        assert not any(provider["default"] for provider in document["providers"])
+        assert document["license"]["spdx"] in {"Apache-2.0", "MIT"}
 
 
 class TestSizingLibraryModels:

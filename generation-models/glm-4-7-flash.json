@@ -1,0 +1,44 @@
+{
+  "catalogVersion": 1,
+  "id": "glm-4-7-flash-q4-k-m",
+  "version": "1.0.0",
+  "license": {
+    "spdx": "MIT",
+    "termsUri": "https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/blob/0d32489ecb9db6d2a4fc93bd27ef01519f95474d/README.md",
+    "attribution": "Z.ai (zai-org), GLM-4.7-Flash; unsloth Q4_K_M GGUF conversion"
+  },
+  "upstream": {
+    "uri": "https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/tree/0d32489ecb9db6d2a4fc93bd27ef01519f95474d",
+    "revision": "0d32489ecb9db6d2a4fc93bd27ef01519f95474d"
+  },
+  "source": {
+    "uri": "https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/resolve/0d32489ecb9db6d2a4fc93bd27ef01519f95474d/GLM-4.7-Flash-Q4_K_M.gguf",
+    "filename": "GLM-4.7-Flash-Q4_K_M.gguf",
+    "sha256": "29837ed2c0fc5f51981adf8ac8083fcf80743c598381f13e9f06cbad0498b174",
+    "sizeBytes": 18312339808
+  },
+  "providers": [
+    {
+      "providerId": "qwen3-workloads-gpu",
+      "accelerator": "gpu",
+      "runtime": "llama.cpp-vulkan",
+      "default": false,
+      "status": "requires-local-workload-acceptance"
+    },
+    {
+      "providerId": "qwen3-workloads-npu",
+      "accelerator": "npu",
+      "runtime": "provider-specific",
+      "default": false,
+      "status": "disabled-until-separately-qualified"
+    }
+  ],
+  "evaluation": {
+    "minimumRetrievalRecall": 0.9,
+    "minimumGroundedTermRecall": 0.9,
+    "minimumCitationIntegrity": 1.0,
+    "maximumP95LatencyMs": 30000,
+    "maximumCancellationLatencyMs": 2000,
+    "maximumRevocationLatencyMs": 500
+  }
+}

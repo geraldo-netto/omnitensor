@@ -1,0 +1,44 @@
+{
+  "catalogVersion": 1,
+  "id": "qwen3-coder-next-q4-k-m",
+  "version": "1.0.0",
+  "license": {
+    "spdx": "Apache-2.0",
+    "termsUri": "https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/blob/ce09c67b53bc8739eef83fe67b2f5d293c270632/README.md",
+    "attribution": "Qwen Team, Qwen3-Coder-Next; unsloth Q4_K_M GGUF conversion"
+  },
+  "upstream": {
+    "uri": "https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/tree/ce09c67b53bc8739eef83fe67b2f5d293c270632",
+    "revision": "ce09c67b53bc8739eef83fe67b2f5d293c270632"
+  },
+  "source": {
+    "uri": "https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/resolve/ce09c67b53bc8739eef83fe67b2f5d293c270632/Qwen3-Coder-Next-Q4_K_M.gguf",
+    "filename": "Qwen3-Coder-Next-Q4_K_M.gguf",
+    "sha256": "9e6032d2f3b50a60f17ce8bf5a1d85c71af9b53b89c7978020ae7c660f29b090",
+    "sizeBytes": 48528320544
+  },
+  "providers": [
+    {
+      "providerId": "qwen3-workloads-gpu",
+      "accelerator": "gpu",
+      "runtime": "llama.cpp-vulkan",
+      "default": false,
+      "status": "requires-local-workload-acceptance"
+    },
+    {
+      "providerId": "qwen3-workloads-npu",
+      "accelerator": "npu",
+      "runtime": "provider-specific",
+      "default": false,
+      "status": "disabled-until-separately-qualified"
+    }
+  ],
+  "evaluation": {
+    "minimumRetrievalRecall": 0.9,
+    "minimumGroundedTermRecall": 0.9,
+    "minimumCitationIntegrity": 1.0,
+    "maximumP95LatencyMs": 30000,
+    "maximumCancellationLatencyMs": 2000,
+    "maximumRevocationLatencyMs": 500
+  }
+}

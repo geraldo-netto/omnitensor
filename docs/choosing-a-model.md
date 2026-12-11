@@ -141,7 +141,29 @@ The running service does not read the library: a workload still runs only
 what was installed into the verified artifact store and declared in its
 manifest. A library file is a source for that installation — pass its path to
 the installer (see `docs/qwen-workload-installation.md`) instead of
-downloading it again.
+downloading it again. Installing a model larger than 6 GiB is refused today
+(OMNI-0669).
+
+The library catalogues pin bytes and provenance and claim nothing else: no
+workload has been measured on any of them (OMNI-0672), and their providers say
+`requires-local-workload-acceptance`.
+
+| catalogue id | file | weights | fits the 8 GiB RX 6600 XT whole? |
+| --- | --- | --- | --- |
+| `qwen3-5-4b-q4-k-m` | `Qwen3.5-4B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 2.6 GiB | yes |
+| `qwen3-5-9b-q4-k-m` (already catalogued for vision) | `Qwen3.5-9B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 5.3 GiB | near miss by the probe, which overstates this hybrid model's cache (OMNI-0670) |
+| `gemma-4-31b-it-qat-q4-0` | `gemma-4-31B_q4_0-it.gguf` | 16.4 GiB | no |
+| `glm-4-7-flash-q4-k-m` | `GLM-4.7-Flash-Q4_K_M.gguf` | 17.1 GiB | no |
+| `qwen3-30b-a3b-instruct-2507-q4-k-m` | `Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf` | 17.3 GiB | no |
+| `qwen3-coder-30b-a3b-instruct-q4-k-m` | `Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf` | 17.3 GiB | no |
+| `qwen3-next-80b-a3b-instruct-q4-k-m` | `Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf` | 45.2 GiB | no |
+| `qwen3-coder-next-q4-k-m` | `Qwen3-Coder-Next-Q4_K_M.gguf` | 45.2 GiB | no |
+
+"No" is not a refusal. There is no CPU backend, but a declared partial
+offload is work (OMNI-0586): those models run on the discrete card with the
+layers that do not fit resident in RAM, slower, with the real split reported.
+The integrated 610M maps system memory instead; whether a 17–45 GiB model
+loads there is unmeasured (OMNI-0672).
 
 ## Your machine, your choice
 
