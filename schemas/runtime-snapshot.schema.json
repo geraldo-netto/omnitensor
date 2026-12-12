@@ -107,8 +107,7 @@
         },
         "runningProfiles": {
           "type": "integer",
-          "minimum": 0,
-          "maximum": 128
+          "minimum": 0
         }
       }
     },
@@ -130,8 +129,7 @@
           },
           "queued": {
             "type": "integer",
-            "minimum": 0,
-            "maximum": 1000000
+            "minimum": 0
           },
           "detail": {
             "type": "string"
@@ -380,7 +378,6 @@
         },
         "plugins": {
           "type": "array",
-          "maxItems": 128,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -445,13 +442,11 @@
               },
               "queuedJobs": {
                 "type": "integer",
-                "minimum": 0,
-                "maximum": 1000000
+                "minimum": 0
               },
               "activeJobs": {
                 "type": "integer",
-                "minimum": 0,
-                "maximum": 1024
+                "minimum": 0
               },
               "lastSuccessAt": {
                 "type": [

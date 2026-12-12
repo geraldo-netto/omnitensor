@@ -104,6 +104,31 @@ def test_omni_0701_a_queue_depth_past_the_old_maximum_is_a_valid_snapshot(fake_n
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
 
+def test_omni_0702_counts_and_plugins_past_the_old_maxima_are_a_valid_snapshot(fake_nodes):
+    """The schema capped ``profiles.*.queued`` and ``queuedJobs`` at 1000000,
+    ``activeJobs`` at 1024, ``runningProfiles`` at 128 and the plugin list at
+    128, so a bigger runtime could publish nothing at all."""
+    add_pcie_tpu(fake_nodes)
+    telemetry = PluginTelemetryRegistry()
+    for index in range(200):
+        telemetry.register(f"plugin-{index}")
+    documents = telemetry.documents()
+    documents[0]["queuedJobs"] = 5_000_000
+    documents[0]["activeJobs"] = 5_000
+
+    snapshot = build_snapshot(
+        devices=detect_devices(fake_nodes),
+        metrics={"queueDepth": 0, "runningProfiles": 500},
+        profiles={"hardware-health": {"status": "running", "queued": 5_000_000, "detail": "x"}},
+        generated_at_ms=1,
+        **snapshot_blocks(plugin_telemetry=documents),
+    )
+
+    assert snapshot["metrics"]["runningProfiles"] == 500
+    assert len(snapshot["pluginTelemetry"]["plugins"]) == 200
+    assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+
 def test_snapshot_is_contract_valid_and_written_atomically(fake_nodes, tmp_path):
     add_pcie_tpu(fake_nodes)
     devices = detect_devices(fake_nodes)
@@ -188,36 +213,6 @@ def test_snapshot_publishes_bounded_kernel_telemetry(fake_nodes):
 
     assert snapshot["kernelTelemetry"] == kernel
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
-
-
-def test_plugin_telemetry_schema_rejects_excess_cardinality(fake_nodes):
-    add_pcie_tpu(fake_nodes)
-    document = {
-        "id": "plugin",
-        "health": "healthy",
-        "stage": None,
-        "artifactReadiness": "ready",
-        "queuedJobs": 0,
-        "activeJobs": 0,
-        "lastSuccessAt": None,
-        "lastErrorCode": None,
-        "lastErrorAt": None,
-        "deadlineExceeded": 0,
-        "retries": 0,
-        "cancellations": 0,
-        "drops": 0,
-        "successes": 0,
-        "failures": 0,
-    }
-
-    with pytest.raises(ValueError, match="too long"):
-        build_snapshot(
-            devices=detect_devices(fake_nodes),
-            metrics={},
-            profiles={},
-            generated_at_ms=1,
-            **snapshot_blocks(plugin_telemetry=[document] * 129),
-        )
 
 
 def test_snapshot_with_no_devices_is_rejected_by_contract(tmp_path):

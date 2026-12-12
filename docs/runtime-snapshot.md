@@ -9,12 +9,12 @@ stored fixture from before the block existed — is refused by the schema rather
 than read as an older dialect, and readers do not fall back to what they did
 before a block was published.
 
-`pluginTelemetry` has its own version. Version `1` contains at most 128 plugin
-entries, sorted by plugin ID. Every entry has a fixed allowlist of health,
+`pluginTelemetry` has its own version. Version `1` contains one entry per
+installed plugin, however many, sorted by plugin ID. Every entry has a fixed allowlist of health,
 current-stage, artifact-readiness, queue/activity, timestamp, and
 saturating-counter fields. Free-form diagnostic detail is not published. IDs,
-error codes, timestamps, counters, and cardinality are bounded by the canonical
-schema. The service registers every installed version-two plugin manifest, and
+error codes, timestamps and counters are bounded by the canonical schema; the
+number of plugins and the queued and active job counts are not (OMNI-0702). The service registers every installed version-two plugin manifest, and
 consumers inspect `pluginTelemetry.version` before using its entries.
 
 ## Consumers

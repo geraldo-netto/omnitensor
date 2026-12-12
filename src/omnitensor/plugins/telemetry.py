@@ -1,4 +1,4 @@
-"""Bounded per-plugin runtime telemetry without transition history."""
+"""Per-plugin runtime telemetry without transition history."""
 
 from __future__ import annotations
 
@@ -10,9 +10,6 @@ from threading import Lock
 from .pipeline import PipelineStage
 from .protocol import valid_plugin_id
 
-MAX_TELEMETRY_PLUGINS = 128
-MAX_PLUGIN_QUEUE_DEPTH = 1_000_000
-MAX_PLUGIN_ACTIVE_JOBS = 1024
 MAX_TELEMETRY_COUNTER = 1_000_000_000
 MAX_TELEMETRY_TIMESTAMP_MS = 9_007_199_254_740_991
 PLUGIN_TELEMETRY_CONTRACT_VERSION = 1
@@ -80,14 +77,7 @@ def _initial(plugin_id: str) -> PluginTelemetry:
 class PluginTelemetryRegistry:
     """Maintain one immutable bounded snapshot per installed plugin."""
 
-    def __init__(self, *, max_plugins: int = MAX_TELEMETRY_PLUGINS) -> None:
-        if (
-            isinstance(max_plugins, bool)
-            or not isinstance(max_plugins, int)
-            or not 1 <= max_plugins <= MAX_TELEMETRY_PLUGINS
-        ):
-            raise ValueError(f"max_plugins must be between 1 and {MAX_TELEMETRY_PLUGINS}")
-        self._max_plugins = max_plugins
+    def __init__(self) -> None:
         self._items: dict[str, PluginTelemetry] = {}
         self._lock = Lock()
 
@@ -97,8 +87,6 @@ class PluginTelemetryRegistry:
             existing = self._items.get(plugin_id)
             if existing is not None:
                 return existing
-            if len(self._items) >= self._max_plugins:
-                raise ValueError("plugin telemetry capacity is exhausted")
             snapshot = _initial(plugin_id)
             self._items[plugin_id] = snapshot
             return snapshot
@@ -136,8 +124,6 @@ class PluginTelemetryRegistry:
     def queue_job(self, plugin_id: str) -> PluginTelemetry:
         with self._lock:
             current = self._required_valid(plugin_id)
-            if current.queued_jobs >= MAX_PLUGIN_QUEUE_DEPTH:
-                raise ValueError("plugin telemetry queue depth is exhausted")
             return self._store(current, queued_jobs=current.queued_jobs + 1)
 
     def start_job(self, plugin_id: str) -> PluginTelemetry:
@@ -145,8 +131,6 @@ class PluginTelemetryRegistry:
             current = self._required_valid(plugin_id)
             if current.queued_jobs <= 0:
                 raise ValueError("plugin has no queued job to start")
-            if current.active_jobs >= MAX_PLUGIN_ACTIVE_JOBS:
-                raise ValueError("plugin active-job telemetry is exhausted")
             return self._store(
                 current,
                 queued_jobs=current.queued_jobs - 1,

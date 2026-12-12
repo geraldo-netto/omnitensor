@@ -575,3 +575,10 @@ def test_the_installation_guide_names_every_provider_wheel_a_person_must_build()
         assert f"`{name}`" in guide, f"{name} is not in the wheel table"
         assert f"{wheel}-0.2.0-*.whl" in guide, f"{name} is never installed"
         assert directory in loop, f"{directory} is never built"
+
+
+def test_snapshot_guide_names_no_plugin_count_ceiling():
+    """OMNI-0702: the plugin list and the job counts have no published maximum."""
+    guide = (ROOT / "docs" / "runtime-snapshot.md").read_text(encoding="utf-8")
+    assert "at most 128" not in guide
+    assert "however many" in guide

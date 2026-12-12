@@ -8,8 +8,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from omnitensor.plugins import (
-    MAX_PLUGIN_ACTIVE_JOBS,
-    MAX_PLUGIN_QUEUE_DEPTH,
     MAX_TELEMETRY_COUNTER,
     MAX_TELEMETRY_TIMESTAMP_MS,
     ArtifactReadiness,
@@ -20,8 +18,8 @@ from omnitensor.plugins import (
 )
 
 
-def test_registration_is_idempotent_sorted_bounded_and_removable():
-    registry = PluginTelemetryRegistry(max_plugins=2)
+def test_registration_is_idempotent_sorted_and_removable():
+    registry = PluginTelemetryRegistry()
 
     zeta = registry.register("zeta-plugin")
     alpha = registry.register("alpha-plugin")
@@ -46,8 +44,7 @@ def test_registration_is_idempotent_sorted_bounded_and_removable():
         0,
         0,
     )
-    with pytest.raises(ValueError, match="capacity is exhausted"):
-        registry.register("third-plugin")
+    assert registry.register("third-plugin").plugin_id == "third-plugin"
     assert registry.unregister("alpha-plugin")
     assert not registry.unregister("alpha-plugin")
     assert registry.register("third-plugin").plugin_id == "third-plugin"
@@ -260,30 +257,39 @@ def test_error_codes_are_bounded_wire_identifiers(code):
         registry.fail("error-plugin", "valid-code", None, completed_at_ms=1)
 
 
-def test_queue_active_and_counter_hard_bounds_are_enforced():
+def test_omni_0702_counts_far_past_the_old_maxima_are_tracked_not_refused():
+    """1000000 queued and 1024 active used to raise; the counts carry on."""
+    registry = PluginTelemetryRegistry()
+    snapshot = registry.register("counted-plugin")
+    registry._items["counted-plugin"] = replace(snapshot, queued_jobs=1_000_000, active_jobs=1024)
+
+    assert registry.queue_job("counted-plugin").queued_jobs == 1_000_001
+    started = registry.start_job("counted-plugin")
+    assert (started.queued_jobs, started.active_jobs) == (1_000_000, 1025)
+
+
+def test_omni_0702_a_counter_still_saturates_at_its_own_maximum():
     registry = PluginTelemetryRegistry()
     snapshot = registry.register("bounded-plugin")
-    registry._items["bounded-plugin"] = replace(
-        snapshot,
-        queued_jobs=MAX_PLUGIN_QUEUE_DEPTH,
-    )
-    with pytest.raises(ValueError, match="queue depth is exhausted"):
-        registry.queue_job("bounded-plugin")
-
-    registry._items["bounded-plugin"] = replace(
-        snapshot,
-        queued_jobs=1,
-        active_jobs=MAX_PLUGIN_ACTIVE_JOBS,
-    )
-    with pytest.raises(ValueError, match="active-job telemetry is exhausted"):
-        registry.start_job("bounded-plugin")
-
     registry._items["bounded-plugin"] = replace(
         snapshot,
         active_jobs=1,
         retries=MAX_TELEMETRY_COUNTER,
     )
     assert registry.retry("bounded-plugin").retries == MAX_TELEMETRY_COUNTER
+
+
+def test_omni_0702_any_number_of_plugins_register():
+    registry = PluginTelemetryRegistry()
+    for index in range(300):
+        registry.register(f"plugin-{index}")
+    assert len(registry.snapshots()) == 300
+    assert len(registry.documents()) == 300
+
+
+def test_omni_0702_the_registry_takes_no_plugin_limit():
+    with pytest.raises(TypeError, match="max_plugins"):
+        PluginTelemetryRegistry(max_plugins=2)
 
 
 def test_restart_recovery_clears_only_transient_runtime_state():
@@ -336,9 +342,3 @@ def test_arbitrary_queue_drop_stream_never_underflows(events):
             with pytest.raises(ValueError, match="no queued job"):
                 registry.drop("property-plugin")
         assert registry.snapshot("property-plugin").queued_jobs == expected
-
-
-@pytest.mark.parametrize("max_plugins", [0, -1, True, 129, 1.5, "1"])
-def test_registry_capacity_is_strict(max_plugins):
-    with pytest.raises(ValueError, match="max_plugins"):
-        PluginTelemetryRegistry(max_plugins=max_plugins)
