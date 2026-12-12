@@ -5,6 +5,7 @@ from omnitensor.execution import build_executors
 from omnitensor.executors.base import (
     DEVICE_ABSENT,
     RUNTIME_MISSING,
+    RUNTIME_UNUSABLE,
     Availability,
     InferenceResult,
     most_actionable,
@@ -145,7 +146,8 @@ def test_executor_reconciliation_replaces_only_removed_and_readded_lane():
         previous_executors=initial,
     )
     assert removed["tpu"] is not initial["tpu"]
-    assert removed["tpu"]._device_present is False
+    assert removed["tpu"].availability().code == RUNTIME_UNUSABLE
+    assert removed["tpu"].availability().available is False
     assert removed["npu"] is initial["npu"]
     assert removed["gpu"] is initial["gpu"]
 
@@ -156,7 +158,7 @@ def test_executor_reconciliation_replaces_only_removed_and_readded_lane():
         previous_executors=removed,
     )
     assert readded["tpu"] is not removed["tpu"]
-    assert readded["tpu"]._device_present is True
+    assert readded["tpu"].availability() == removed["tpu"].availability()
     assert readded["npu"] is removed["npu"]
     assert readded["gpu"] is removed["gpu"]
 
