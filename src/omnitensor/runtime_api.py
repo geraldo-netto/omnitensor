@@ -16,7 +16,7 @@ import json
 from collections.abc import Callable
 
 from .callers import CallerIdentityResolver
-from .contract import RUNTIME_METHODS, contract_document_text
+from .contract import RUNTIME_METHODS, capabilities_document_text, contract_document_text
 from .control import ControlService
 from .guard import ControlGuard, guarded
 from .inspection import PLUGIN_INVENTORY_VERSION
@@ -87,6 +87,10 @@ class RuntimeAPI:
         owner = self._callers.owner_token()
         with guarded(self._guard, "describe-contract", owner):
             return contract_document_text(RUNTIME_METHODS)
+
+    def describe_capabilities_text(self) -> str:
+        with guarded(self._guard, "describe-capabilities", self._callers.owner_token()):
+            return capabilities_document_text()
 
     async def _guarded(
         self,

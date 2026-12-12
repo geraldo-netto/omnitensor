@@ -156,6 +156,9 @@ def _dispatch_table(handler: RuntimeHandler) -> dict[str, Callable[[str], Awaita
     async def describe_contract(_text: str) -> str:
         return handler.describe_contract_text()
 
+    async def describe_capabilities(_text: str) -> str:
+        return handler.describe_capabilities_text()
+
     table: dict[str, Callable[[str], Awaitable[str]]] = {
         "apply-command": handler.apply_command_text,
         "submit-job": handler.submit_job_text,
@@ -163,6 +166,7 @@ def _dispatch_table(handler: RuntimeHandler) -> dict[str, Callable[[str], Awaita
         "get-job-result": handler.job_result_text,
         "describe-plugins": describe_plugins,
         "describe-contract": describe_contract,
+        "describe-capabilities": describe_capabilities,
     }
     if set(table) != set(RUNTIME_METHODS):
         raise RuntimeError(

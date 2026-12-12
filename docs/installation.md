@@ -292,6 +292,8 @@ sudo apt install bubblewrap mesa-vulkan-drivers        # runtime
 sudo apt install clang bpftool libbpf-dev              # eBPF helper build only
 ```
 
+A client can discover supported policy operations by calling `describe-contract` and checking its `methods` list for `describe-capabilities`. Calling that method with an empty parameter object returns a versioned `commandOperations` list derived from the service's command schema. The original handshake retains its version 1 document shape.
+
 ### Optional privileged eBPF telemetry helper
 
 The helper is optional. Without it, OmniTensor reports kernel telemetry as

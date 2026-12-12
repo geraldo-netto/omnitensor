@@ -34,6 +34,7 @@ RUNTIME_METHODS = (
     "get-job-result",
     "describe-plugins",
     "describe-contract",
+    "describe-capabilities",
 )
 # Only the documents that cross the control socket.  A workload manifest and a
 # plugin manifest are read from disk by the service itself; announcing them
@@ -93,4 +94,13 @@ def contract_document_text(
     errors = validate_document(CONTRACT_SCHEMA, document)
     if errors:
         raise ValueError(f"contract description is invalid: {'; '.join(errors)}")
+    return json.dumps(document, separators=(",", ":"))
+
+
+def capabilities_document_text() -> str:
+    operations = load_schema("runtime-command.schema.json")["properties"]["operation"]["enum"]
+    document = {"version": 1, "commandOperations": sorted(operations)}
+    errors = validate_document("runtime-capabilities.schema.json", document)
+    if errors:
+        raise ValueError(f"invalid capability description: {'; '.join(errors)}")
     return json.dumps(document, separators=(",", ":"))

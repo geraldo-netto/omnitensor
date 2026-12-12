@@ -30,7 +30,7 @@ def dispatched_control_methods() -> set[str]:
         def describe_plugins_text(self):
             raise NotImplementedError
 
-        describe_contract_text = describe_plugins_text
+        describe_contract_text = describe_capabilities_text = describe_plugins_text
 
     handler: RuntimeHandler = Handler()
     return set(_dispatch_table(handler))
@@ -39,6 +39,30 @@ def dispatched_control_methods() -> set[str]:
 def test_the_handshake_announces_every_method_the_socket_dispatches():
     """An unannounced method is one a client can only find by calling it."""
     assert set(RUNTIME_METHODS) == dispatched_control_methods()
+
+
+def test_omni_0559_clients_opt_in_to_the_command_enum():
+    from omnitensor.runtime_api import RuntimeAPI
+
+    api = RuntimeAPI(None, None)
+    old = json.loads(api.describe_contract_text())
+    assert set(old) == {"version", "methods", "schemas"}
+    assert "describe-capabilities" in old["methods"]
+    document = json.loads(api.describe_capabilities_text())
+    assert validate_document("runtime-capabilities.schema.json", document) == []
+    assert document["commandOperations"] == sorted(
+        load_schema("runtime-command.schema.json")["properties"]["operation"]["enum"]
+    )
+
+
+def test_invalid_capability_schema_output_is_refused(monkeypatch):
+    from omnitensor import contract
+
+    monkeypatch.setattr(
+        contract, "load_schema", lambda _name: {"properties": {"operation": {"enum": []}}}
+    )
+    with pytest.raises(ValueError, match="invalid capability description"):
+        contract.capabilities_document_text()
 
 
 def test_the_handshake_announces_itself():
@@ -78,6 +102,7 @@ def test_the_runtime_schema_prefix_surface_is_exact_and_sorted():
         "control-request.schema.json",
         "plugin-inventory.schema.json",
         "runtime-acknowledgement.schema.json",
+        "runtime-capabilities.schema.json",
         "runtime-command.schema.json",
         "runtime-contract.schema.json",
         "runtime-job-acknowledgement.schema.json",

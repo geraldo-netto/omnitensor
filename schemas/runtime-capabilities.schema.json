@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/omnitensor/runtime-capabilities.schema.json",
+  "title": "Runtime command capabilities",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "commandOperations"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "commandOperations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+      }
+    }
+  }
+}

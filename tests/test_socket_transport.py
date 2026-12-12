@@ -59,6 +59,10 @@ class RecordingHandler:
             raise self.error
         return json.dumps(self.replies.get("describe-plugins", {"answered": "describe-plugins"}))
 
+    def describe_capabilities_text(self):
+        self.calls.append(("describe-capabilities", ""))
+        return json.dumps({"answered": "describe-capabilities"})
+
     def describe_contract_text(self):
         self.calls.append(("describe-contract", ""))
         self.senders.append(current_sender())

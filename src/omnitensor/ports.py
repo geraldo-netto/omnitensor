@@ -113,6 +113,9 @@ class RuntimeHandler(CommandHandler, Protocol):
     def describe_contract_text(self) -> str:
         """Return the runtime's version and schema handshake document."""
 
+    def describe_capabilities_text(self) -> str:
+        """Return the versioned command-capability document."""
+
 
 class ControlTransport(Protocol):
     """Exposes a :class:`RuntimeHandler` to external callers (e.g. D-Bus)."""
