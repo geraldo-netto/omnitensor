@@ -12,12 +12,14 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 import omnitensor.generation_installation as installation
+import omnitensor.ocr_installation as ocr_installation
 from omnitensor.generation_installation import (
     DEFAULT_GENERATION_MODEL_REFERENCE,
     GENERATION_MODEL_REFERENCE,
     GenerationArtifactSources,
     install_generation_artifacts,
 )
+from omnitensor.ocr_installation import OcrArtifactSources
 from omnitensor.plugins import PluginMetadata, PluginSource, resolve_plugin_identities
 from omnitensor.plugins.artifact_installation import PinnedArtifactInstallationError
 from omnitensor.plugins.artifacts import ArtifactReference
@@ -44,13 +46,19 @@ def _reference(artifact_id: str, model_format: str, content: bytes, companions=(
     )
 
 
-def _small_sources(tmp_path: Path):
+def _small_sources(tmp_path: Path, monkeypatch):
+    """Small stand-ins for every pinned source, the OCR pins already swapped in."""
     content = {
         "default_qwen": b"default-shared-qwen",
         "qwen": b"shared-qwen",
         "param": b"bge-param",
         "bin": b"bge-bin",
         "tokenizer": b"bge-tokenizer",
+        "ocr_det": b"7767517-det",
+        "ocr_det_bin": b"det-weights",
+        "ocr_rec": b"7767517-rec",
+        "ocr_rec_bin": b"rec-weights",
+        "ocr_keys": b"a\nb\n",
     }
     paths = {name: _source(tmp_path, f"{name}.bin", value) for name, value in content.items()}
     default_qwen = _reference("qwen-default", "gguf", content["default_qwen"])
@@ -64,18 +72,53 @@ def _small_sources(tmp_path: Path):
             ("tokenizer.json", hashlib.sha256(content["tokenizer"]).hexdigest()),
         ),
     )
+    ocr_det = _reference(
+        "ocr-det-test",
+        "ncnn",
+        content["ocr_det"],
+        (("model.bin", hashlib.sha256(content["ocr_det_bin"]).hexdigest()),),
+    )
+    ocr_rec = _reference(
+        "ocr-rec-test",
+        "ncnn",
+        content["ocr_rec"],
+        (
+            ("labels.txt", hashlib.sha256(content["ocr_keys"]).hexdigest()),
+            ("model.bin", hashlib.sha256(content["ocr_rec_bin"]).hexdigest()),
+        ),
+    )
+    monkeypatch.setattr(ocr_installation, "OCR_DET_REFERENCE", ocr_det)
+    monkeypatch.setattr(ocr_installation, "OCR_REC_REFERENCE", ocr_rec)
+    for name, key in (
+        ("OCR_DET_SIZE_BYTES", "ocr_det"),
+        ("OCR_DET_BIN_SIZE_BYTES", "ocr_det_bin"),
+        ("OCR_REC_SIZE_BYTES", "ocr_rec"),
+        ("OCR_REC_BIN_SIZE_BYTES", "ocr_rec_bin"),
+        ("OCR_DICTIONARY_SIZE_BYTES", "ocr_keys"),
+    ):
+        monkeypatch.setattr(ocr_installation, name, len(content[key]))
     sources = GenerationArtifactSources(
         paths["qwen"],
         paths["default_qwen"],
         paths["param"],
         paths["bin"],
         paths["tokenizer"],
+        OcrArtifactSources(
+            paths["ocr_det"],
+            paths["ocr_det_bin"],
+            paths["ocr_rec"],
+            paths["ocr_rec_bin"],
+            paths["ocr_keys"],
+        ),
     )
     return content, paths, sources, default_qwen, qwen, bge
 
 
 def test_installer_verifies_and_atomically_installs_shared_qwen_and_bge(tmp_path, monkeypatch):
-    content, _paths, sources, default_qwen, qwen, bge = _small_sources(tmp_path)
+    """And the OCR pair (OMNI-0690): a host with the generation workloads and no
+    media transcription refused every scan, because only the media installer
+    installed it."""
+    content, _paths, sources, default_qwen, qwen, bge = _small_sources(tmp_path, monkeypatch)
     monkeypatch.setattr(installation, "DEFAULT_GENERATION_MODEL_REFERENCE", default_qwen)
     monkeypatch.setattr(installation, "GENERATION_MODEL_REFERENCE", qwen)
     monkeypatch.setattr(installation, "BGE_REFERENCE", bge)
@@ -93,12 +136,17 @@ def test_installer_verifies_and_atomically_installs_shared_qwen_and_bge(tmp_path
         accepted_bge_license="MIT",
     )
 
-    assert document["licensesAccepted"] == {"bge": "MIT", "qwen": "Apache-2.0"}
+    assert document["licensesAccepted"] == {"bge": "MIT", "ocr": "MIT", "qwen": "Apache-2.0"}
     assert [item["id"] for item in document["artifacts"]] == [
         "qwen-default",
         "qwen-shared",
         "bge-ask",
+        "ocr-det-test",
+        "ocr-rec-test",
     ]
+    assert document["artifacts"][4]["companions"] == (
+        ocr_installation.OCR_REC_REFERENCE.declared_companions
+    )
     assert document["artifacts"][2]["companions"] == bge.declared_companions
     for item in document["artifacts"]:
         assert Path(item["path"]).is_file()
@@ -109,7 +157,10 @@ def test_installer_verifies_and_atomically_installs_shared_qwen_and_bge(tmp_path
     [("", "MIT"), ("Apache-2.0", ""), ("MIT", "Apache-2.0")],
 )
 def test_installer_requires_exact_explicit_license_acceptance(tmp_path, qwen_license, bge_license):
-    sources = GenerationArtifactSources(*(tmp_path / name for name in ("a", "b", "c", "d", "e")))
+    sources = GenerationArtifactSources(
+        *(tmp_path / name for name in ("a", "b", "c", "d", "e")),
+        OcrArtifactSources(*(tmp_path / name for name in ("f", "g", "h", "i", "j"))),
+    )
 
     with pytest.raises(PinnedArtifactInstallationError, match="explicitly name Apache-2.0 and MIT"):
         install_generation_artifacts(
@@ -122,14 +173,25 @@ def test_installer_requires_exact_explicit_license_acceptance(tmp_path, qwen_lic
 
 @pytest.mark.parametrize(
     "substituted_source",
-    ["default_qwen", "qwen", "param", "bin", "tokenizer"],
+    [
+        "default_qwen",
+        "qwen",
+        "param",
+        "bin",
+        "tokenizer",
+        "ocr_det",
+        "ocr_det_bin",
+        "ocr_rec",
+        "ocr_rec_bin",
+        "ocr_keys",
+    ],
 )
 def test_installer_verifies_every_source_before_creating_the_store(
     tmp_path,
     monkeypatch,
     substituted_source,
 ):
-    content, paths, sources, default_qwen, qwen, bge = _small_sources(tmp_path)
+    content, paths, sources, default_qwen, qwen, bge = _small_sources(tmp_path, monkeypatch)
     paths[substituted_source].write_bytes(b"substituted")
     monkeypatch.setattr(installation, "DEFAULT_GENERATION_MODEL_REFERENCE", default_qwen)
     monkeypatch.setattr(installation, "GENERATION_MODEL_REFERENCE", qwen)
@@ -176,7 +238,7 @@ def test_source_verification_refuses_missing_relative_wrong_size_and_wrong_diges
     absolute = relative.resolve()
     with pytest.raises(PinnedArtifactInstallationError) as size_error:
         installation._verify_source(absolute, hashlib.sha256(b"model").hexdigest(), 6)
-    assert str(size_error.value) == "Qwen GGUF size does not match its pinned release"
+    assert str(size_error.value) == "provider artifact size does not match its pinned release"
     with pytest.raises(PinnedArtifactInstallationError) as digest_error:
         installation._verify_source(absolute, "0" * 64, 5)
     assert str(digest_error.value) == "provider artifact digest does not match its manifest"
@@ -259,6 +321,11 @@ def test_parser_exposes_the_exact_required_path_and_license_contract():
         "bge_param": (("--bge-param",), Path, True),
         "bge_bin": (("--bge-bin",), Path, True),
         "bge_tokenizer": (("--bge-tokenizer",), Path, True),
+        "ocr_det_param": (("--ocr-det-param",), Path, True),
+        "ocr_det_bin": (("--ocr-det-bin",), Path, True),
+        "ocr_rec_param": (("--ocr-rec-param",), Path, True),
+        "ocr_rec_bin": (("--ocr-rec-bin",), Path, True),
+        "ocr_dictionary": (("--ocr-dictionary",), Path, True),
         "accept_model_license": (("--accept-model-license",), None, True),
         "accept_bge_license": (("--accept-bge-license",), None, True),
     }
@@ -273,7 +340,19 @@ def test_cli_passes_all_sources_and_prints_stable_receipt(tmp_path, monkeypatch,
 
     monkeypatch.setattr(installation, "install_generation_artifacts", fake_install)
     values = [
-        str((tmp_path / name).resolve()) for name in ("default-qwen", "qwen", "param", "bin", "tok")
+        str((tmp_path / name).resolve())
+        for name in (
+            "default-qwen",
+            "qwen",
+            "param",
+            "bin",
+            "tok",
+            "det",
+            "det-bin",
+            "rec",
+            "rec-bin",
+            "keys",
+        )
     ]
     installation.main(
         [
@@ -289,6 +368,16 @@ def test_cli_passes_all_sources_and_prints_stable_receipt(tmp_path, monkeypatch,
             values[3],
             "--bge-tokenizer",
             values[4],
+            "--ocr-det-param",
+            values[5],
+            "--ocr-det-bin",
+            values[6],
+            "--ocr-rec-param",
+            values[7],
+            "--ocr-rec-bin",
+            values[8],
+            "--ocr-dictionary",
+            values[9],
             "--accept-model-license",
             "Apache-2.0",
             "--accept-bge-license",
@@ -299,7 +388,8 @@ def test_cli_passes_all_sources_and_prints_stable_receipt(tmp_path, monkeypatch,
     assert observed["sources"] == GenerationArtifactSources(
         Path(values[1]),
         Path(values[0]),
-        *(Path(value) for value in values[2:]),
+        *(Path(value) for value in values[2:5]),
+        OcrArtifactSources(*(Path(value) for value in values[5:])),
     )
     assert observed["licenses"] == {
         "accepted_model_license": "Apache-2.0",
@@ -320,6 +410,11 @@ def test_cli_exposes_stable_installation_refusal(tmp_path, monkeypatch):
         "--bge-param",
         "--bge-bin",
         "--bge-tokenizer",
+        "--ocr-det-param",
+        "--ocr-det-bin",
+        "--ocr-rec-param",
+        "--ocr-rec-bin",
+        "--ocr-dictionary",
     ]
     argv = ["--artifact-root", str(tmp_path)]
     for option in repeated:
