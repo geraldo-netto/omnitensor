@@ -200,6 +200,21 @@ def test_manifest_is_closed_and_coordinates_manual_private_workload():
             ),
             "licenseSpdx": "Apache-2.0",
         },
+        {
+            "id": "qwen3-5-9b-q4-k-m",
+            "selectable": True,
+            "version": "1.0.0",
+            "format": "gguf",
+            "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+            "sourceUri": (
+                "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/"
+                "3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf"
+            ),
+            "licenseSpdx": "Apache-2.0",
+            "companions": {
+                "mmproj.gguf": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+            },
+        },
     ]
 
 
