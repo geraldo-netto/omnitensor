@@ -239,7 +239,10 @@ def _calibration_service(options, *, runtime, control, devices, artifact_root, s
             lambda: WorkerLaunch(runtime.python_executable, runtime.worker_import_paths)
         )
         return CalibrationService(
-            planner, runner, CalibrationStore(state_root / "calibrations.json")
+            planner,
+            runner,
+            CalibrationStore(state_root / "calibrations.json"),
+            candidates=runtime.selectable_models,
         )
 
     return _provided(options, "calibrations", build)

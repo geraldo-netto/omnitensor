@@ -27,12 +27,13 @@ import json
 import logging
 import time
 from collections import deque
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from .atomicio import write_json_atomic
+from .model_ranking import Measurement, rank_models
 from .stable_error import StableError
 
 LOGGER = logging.getLogger(__name__)
@@ -168,6 +169,42 @@ class CalibrationStore:
             prefix=".calibrations-",
         )
 
+    def rankings(
+        self, candidates: Callable[[str], Sequence[str]] = lambda _workload: ()
+    ) -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
+        """Each workload's models in the runtime's order, and those not fit for it.
+
+        One order for every client (OMNI-0715): :func:`rank_models`. A model
+        that failed on one workload is not fit for that workload only.
+        ``candidates`` names the models a workload can select, so those with no
+        measurement are listed last, marked as not measured.
+        """
+        ranked: dict[str, list[dict]] = {}
+        unfit: dict[str, list[dict]] = {}
+        for workload, results in sorted(self._results.items()):
+            ranking = rank_models(
+                (
+                    Measurement(
+                        result.model_id,
+                        result.correct_cases,
+                        result.case_count,
+                        result.rules_score,
+                        result.seconds_per_case,
+                        result.failure,
+                    )
+                    for result in results.values()
+                ),
+                candidates(workload),
+            )
+            ranked[workload] = [
+                {"rank": item.rank, "modelId": item.model_id, "measured": item.measured}
+                for item in ranking.ranked
+            ]
+            unfit[workload] = [
+                {"modelId": model_id, "reason": reason} for model_id, reason in ranking.not_fit
+            ]
+        return ranked, unfit
+
     def documents(self) -> dict[str, list[dict]]:
         return {
             workload: [results[model].document() for model in sorted(results)]
@@ -208,12 +245,14 @@ class CalibrationService:
         store: CalibrationStore,
         *,
         changed: Callable[[], None] = lambda: None,
+        candidates: Callable[[str], Sequence[str]] = lambda _workload: (),
         clock_ms: Callable[[], int] = lambda: max(1, int(time.time() * 1000)),
     ) -> None:
         self._planner = planner
         self._runner = runner
         self._store = store
         self._changed = changed
+        self._candidates = candidates
         self._clock_ms = clock_ms
         self._queue: deque[str] = deque()
         self._active: _Active | None = None
@@ -261,10 +300,13 @@ class CalibrationService:
         return "stopping"
 
     def document(self) -> dict:
+        rankings, not_fit = self._store.rankings(self._candidates)
         return {
             "active": None if self._active is None else self._active.document(),
             "queued": list(self._queue),
             "results": self._store.documents(),
+            "rankings": rankings,
+            "notFit": not_fit,
         }
 
     async def stop(self) -> None:

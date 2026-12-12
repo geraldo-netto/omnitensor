@@ -254,6 +254,10 @@ async def test_one_workload_runs_and_a_second_is_queued_not_refused(tmp_path, fa
             "failure": None,
         }
     ]
+    assert document["rankings"] == {
+        "selected-text-tools": [{"rank": 1, "modelId": "small", "measured": True}]
+    }
+    assert document["notFit"] == {"selected-text-tools": []}
     assert (
         validate_document("runtime-snapshot.schema.json", valid_snapshot(document, fake_nodes))
         == []
@@ -261,6 +265,32 @@ async def test_one_workload_runs_and_a_second_is_queued_not_refused(tmp_path, fa
     assert changes
     await calibrations.stop()
     assert calibrations.document()["active"] is None
+
+
+def test_a_model_unfit_on_one_workload_still_ranks_on_the_others(tmp_path):
+    """OMNI-0715: unfit is per workload, and unmeasured models come last."""
+    store = CalibrationStore(tmp_path / "calibrations.json")
+
+    def record(workload, model, correct, failure=None):
+        store.record(
+            workload,
+            CalibrationResult(model, correct, 2, 1.0, 3.0, DIGEST, 1, failure),
+        )
+
+    record("a-workload", "model-a", 2)
+    record("a-workload", "model-b", 0, "could not be measured")
+    record("b-workload", "model-b", 1)
+    record("b-workload", "model-a", 2)
+
+    ranked, unfit = store.rankings(lambda workload: ("model-a", "model-b", "model-c"))
+
+    assert ranked["a-workload"] == [
+        {"rank": 1, "modelId": "model-a", "measured": True},
+        {"rank": 2, "modelId": "model-c", "measured": False},
+    ]
+    assert unfit["a-workload"] == [{"modelId": "model-b", "reason": "could not be measured"}]
+    assert [item["modelId"] for item in ranked["b-workload"]] == ["model-a", "model-b", "model-c"]
+    assert unfit["b-workload"] == []
 
 
 @pytest.mark.asyncio
@@ -280,7 +310,13 @@ async def test_cancel_withdraws_a_queued_one_and_stops_the_running_one_twice(tmp
     assert calibrations.cancel("selected-text-tools") == "stopping"
     assert run.killed == 1
     await settle()
-    assert calibrations.document() == {"active": None, "queued": [], "results": {}}
+    assert calibrations.document() == {
+        "active": None,
+        "queued": [],
+        "results": {},
+        "rankings": {},
+        "notFit": {},
+    }
 
 
 @pytest.mark.asyncio

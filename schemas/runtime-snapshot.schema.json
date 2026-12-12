@@ -605,7 +605,9 @@
       "required": [
         "active",
         "queued",
-        "results"
+        "results",
+        "rankings",
+        "notFit"
       ],
       "properties": {
         "active": {
@@ -751,6 +753,72 @@
                     "string",
                     "null"
                   ],
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "rankings": {
+          "description": "Per workload, the models it can select in the runtime's one order (OMNI-0715): fit models by correct cases over cases (higher first), then rules score (higher first), then mean seconds per case (lower first), then model id; then, after every measured model, the models with no measurement, by model id, with measured false. A model not fit for this workload is not here; it is under notFit. Clients show this order and compute none. Only workloads with at least one stored result appear.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rank",
+                "modelId",
+                "measured"
+              ],
+              "properties": {
+                "rank": {
+                  "description": "Position in this workload's order, from 1, counting unmeasured models after the measured ones.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "measured": {
+                  "description": "False for a model with no measurement on this workload: its place says nothing about its accuracy.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "notFit": {
+          "description": "Per workload, the models that are not fit for it and why (a load that failed, a case that did not finish, a generation that did not end). Per workload only: a model unfit here still ranks where it was fit. Clients do not list these as candidates.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "modelId",
+                "reason"
+              ],
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "reason": {
+                  "type": "string",
                   "minLength": 1
                 }
               }
