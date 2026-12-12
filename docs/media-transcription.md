@@ -127,6 +127,13 @@ OMNI_ARTIFACTS=~/.local/share/omnitensor/artifacts
   --accept-whisper-license MIT
 ```
 
+For a smaller vision model, install the locally held 4B model and projector, then choose `qwen3-5-4b-q4-k-m` for the media-transcription profile in the workload manager. The default remains 9B. On five English fixtures the 4B read all five strings and passed four scene judgments. See the [three-model comparison](../benchmarks/results/vision-scene/workload-selection.json).
+
+```sh
+"$OMNI_SERVICE/omnitensor-install-library-model" --model qwen3-5-4b-q4-k-m \
+  --library /backups/disk1/models --artifact-root "$OMNI_ARTIFACTS"
+```
+
 Set `OMNITENSOR_ARTIFACT_ROOT` for the service to the same absolute store if it
 is not using the default. Never replace a file below the store in place; the
 projector is a companion of the vision model, and a changed primary or

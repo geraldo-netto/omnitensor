@@ -80,6 +80,7 @@ omnitensor-check-mutation-coverage = "omnitensor.mutation_quality:main"
 omnitensor-mutmut = "omnitensor.mutation_engine:main"
 omnitensor-grant = "omnitensor.consent:main"
 omnitensor-import-events = "omnitensor.event_cli:main"
+omnitensor-install-library-model = "omnitensor.library_installation:main"
 omnitensor-model-library = "omnitensor.model_library:main"
 
 # The producer half is a second distribution in this repository, so one lock

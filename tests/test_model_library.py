@@ -450,3 +450,28 @@ def test_a_catalogue_file_is_a_value():
     item = CatalogueFile("m", "1.0.0", "model", "M.gguf", "0" * 64, 1)
 
     assert item == CatalogueFile("m", "1.0.0", "model", "M.gguf", "0" * 64, 1)
+
+
+def test_install_chosen_gguf_with_its_own_projector(tmp_path, catalogues, monkeypatch, capsys):
+    from omnitensor import library_installation as install
+
+    lib = tmp_path / "models"
+    store = tmp_path / "artifacts"
+    put(lib / "small" / "Small-Q4.gguf", WEIGHTS)
+    small = install.install_library_model("small-q4", lib, store, catalogues)
+    assert small.path.read_bytes() == WEIGHTS
+    put(lib / "seeing" / "Seeing-Q4.gguf", WEIGHTS + b"!")
+    projector = put(lib / "seeing" / "mmproj-F16.gguf", b"X" * len(PROJECTOR))
+    with pytest.raises(ModelLibraryError, match="verified"):
+        install.install_library_model("seeing-q4", lib, store, catalogues)
+    assert not (store / "seeing-q4" / "1.0.0").exists()
+    projector.write_bytes(PROJECTOR)
+    monkeypatch.setattr(install, "catalogue_files", lambda _: catalogue_files(catalogues))
+    args = ["--model", "seeing-q4", "--library", str(lib), "--artifact-root", str(store)]
+    assert install.main(args) == 0
+    installed = Path(capsys.readouterr().out.strip())
+    assert installed.read_bytes() == WEIGHTS + b"!"
+    assert (installed.parent / "mmproj.gguf").read_bytes() == PROJECTOR
+    with pytest.raises(SystemExit) as exc:
+        install.main([*args, "--model", "absent"])
+    assert exc.value.code == 1

@@ -1064,9 +1064,9 @@ def test_provider_exports_only_its_composition_root():
 SEVEN_B_VISION_ARTIFACT_ID = "qwen2-5-vl-7b-instruct"
 
 
-def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path):
-    """OMNI-0587/0588: the 9B is the default now; choosing the legacy 7B must
-    actually mount it, and no choice at all serves the default."""
+@pytest.mark.parametrize("model_id", [SEVEN_B_VISION_ARTIFACT_ID, "qwen3-5-4b-q4-k-m"])
+def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path, model_id):
+    """Each workload override mounts its own model. Clearing it restores the 9B."""
     vision_path = tmp_path / "vl-model.gguf"
     nine_b_path = tmp_path / "9b-model.gguf"
     speech_path = tmp_path / "speech.bin"
@@ -1076,7 +1076,7 @@ def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path):
     (tmp_path / provider.VISION_PROJECTOR).touch()
     artifacts = (
         BootstrapArtifact(
-            SEVEN_B_VISION_ARTIFACT_ID,
+            model_id,
             "1.0.0",
             "gguf",
             "vl",
@@ -1104,7 +1104,7 @@ def test_a_chosen_vision_model_is_the_one_that_loads(monkeypatch, tmp_path):
         artifacts,
         None,
         lease_path,
-        model_choice=SEVEN_B_VISION_ARTIFACT_ID,
+        model_choice=model_id,
     )
     monkeypatch.setattr(provider, "current_plugin_bootstrap", lambda _plugin_id: chosen)
 

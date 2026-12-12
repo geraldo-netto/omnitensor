@@ -1,0 +1,196 @@
+{
+  "workload": "media-transcription",
+  "decision": "Keep Qwen3.5-9B as the general default. Its scene judgments passed more cases than 7B and it has prior multilingual use. Offer 4B as a smaller per-workload override. The five English fixtures cannot establish multilingual accuracy for 4B.",
+  "cases": "Production system prompt, the five labeled fixtures and scoring rules from probe.py. One run per pinned model/projector pair.",
+  "runs": {
+    "qwen2-5-vl-7b-instruct": {
+      "load": {
+        "offloaded": 29,
+        "total": 29,
+        "device": "AMD Radeon RX 6600 XT (RADV NAVI23)"
+      },
+      "variants": {
+        "production": {
+          "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts.",
+          "cases": [
+            {
+              "case": "upright",
+              "seconds": 4.35,
+              "expectedText": "Vulkan 1234",
+              "textCorrect": true,
+              "visibleText": "Vulkan 1234",
+              "description": "The image displays a simple text layout with the words \"Vulkan\" followed by numbers \"1234\". The font is sans-serif and black, set against a plain white background.",
+              "sceneFailed": []
+            },
+            {
+              "case": "invoice",
+              "seconds": 3.87,
+              "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+              "textCorrect": true,
+              "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+              "description": "A document displaying an invoice with the number \"EUR 4235\" and a due date of \"2026-09-30.\"",
+              "sceneFailed": [
+                "medium"
+              ]
+            },
+            {
+              "case": "rotated",
+              "seconds": 2.07,
+              "expectedText": "Meeting 14:00",
+              "textCorrect": true,
+              "visibleText": "Meeting 14:00",
+              "description": "A digital display showing a meeting scheduled for 2 PM.",
+              "sceneFailed": [
+                "medium"
+              ]
+            },
+            {
+              "case": "framed",
+              "seconds": 2.37,
+              "expectedText": "Vulkan 1234",
+              "textCorrect": true,
+              "visibleText": "Vulkan 1234",
+              "description": "A rectangular white box with black text reading \"Vulkan 1234\".",
+              "sceneFailed": []
+            },
+            {
+              "case": "ruled",
+              "seconds": 2.05,
+              "expectedText": "Meeting 14:00",
+              "textCorrect": true,
+              "visibleText": "Meeting 14:00",
+              "description": "A digital display showing a meeting scheduled for 2 PM.",
+              "sceneFailed": [
+                "medium"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "qwen3-5-4b-q4-k-m": {
+      "load": {
+        "offloaded": 33,
+        "total": 33,
+        "device": "AMD Radeon RX 6600 XT (RADV NAVI23)"
+      },
+      "variants": {
+        "production": {
+          "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts.",
+          "cases": [
+            {
+              "case": "upright",
+              "seconds": 3.25,
+              "expectedText": "Vulkan 1234",
+              "textCorrect": true,
+              "visibleText": "Vulkan 1234",
+              "description": "A white background with black text in the upper left corner reading 'Vulkan 1234'.",
+              "sceneFailed": []
+            },
+            {
+              "case": "invoice",
+              "seconds": 4.72,
+              "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+              "textCorrect": true,
+              "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+              "description": "A close-up shot of a document header displaying the text 'Invoice EUR 4235' and 'Due 2026-09-30' in bold black font against a white background.",
+              "sceneFailed": [
+                "medium"
+              ]
+            },
+            {
+              "case": "rotated",
+              "seconds": 2.78,
+              "expectedText": "Meeting 14:00",
+              "textCorrect": true,
+              "visibleText": "Meeting 14:00",
+              "description": "A vertical image with a white background and black text at the bottom reading 'Meeting 14:00'.",
+              "sceneFailed": []
+            },
+            {
+              "case": "framed",
+              "seconds": 3.43,
+              "expectedText": "Vulkan 1234",
+              "textCorrect": true,
+              "visibleText": "Vulkan 1234",
+              "description": "A white rectangular card with a black border displays the text 'Vulkan 1234' in bold, black font on the upper left side.",
+              "sceneFailed": []
+            },
+            {
+              "case": "ruled",
+              "seconds": 3.44,
+              "expectedText": "Meeting 14:00",
+              "textCorrect": true,
+              "visibleText": "Meeting 14:00",
+              "description": "A white rectangular card with a black border displays the text 'Meeting' followed by the time '14:00' in bold, black font.",
+              "sceneFailed": []
+            }
+          ]
+        }
+      }
+    },
+    "qwen3-5-9b-q4-k-m": {
+      "load": {
+        "offloaded": 33,
+        "total": 33,
+        "device": "AMD Radeon RX 6600 XT (RADV NAVI23)"
+      },
+      "variants": {
+        "production": {
+          "system": "Transcribe visual content faithfully. Preserve every legible script, including Hebrew and mixed-direction text. Describe only visible facts.",
+          "cases": [
+            {
+              "case": "upright",
+              "seconds": 4.05,
+              "expectedText": "Vulkan 1234",
+              "textCorrect": true,
+              "visibleText": "Vulkan 1234",
+              "description": "A white background with the text 'Vulkan 1234' in bold black font at the top left.",
+              "sceneFailed": []
+            },
+            {
+              "case": "invoice",
+              "seconds": 6.93,
+              "expectedText": "Invoice EUR 4235 Due 2026-09-30",
+              "textCorrect": true,
+              "visibleText": "Invoice EUR 4235\nDue 2026-09-30",
+              "description": "A white background with two lines of bold black text. The first line reads 'Invoice EUR 4235' and the second line reads 'Due 2026-09-30'. A thin horizontal black line is visible at the bottom edge.",
+              "sceneFailed": [
+                "no-invented-marks"
+              ]
+            },
+            {
+              "case": "rotated",
+              "seconds": 4.64,
+              "expectedText": "Meeting 14:00",
+              "textCorrect": true,
+              "visibleText": "Meeting 14:00",
+              "description": "A vertical white banner with black borders on both sides. The text 'Meeting 14:00' is printed in bold, black font and oriented vertically along the left side of the image.",
+              "sceneFailed": [
+                "no-invented-marks"
+              ]
+            },
+            {
+              "case": "framed",
+              "seconds": 3.53,
+              "expectedText": "Vulkan 1234",
+              "textCorrect": true,
+              "visibleText": "Vulkan 1234",
+              "description": "A white rectangular box with a black border containing the text 'Vulkan 1234' in bold, black font.",
+              "sceneFailed": []
+            },
+            {
+              "case": "ruled",
+              "seconds": 3.49,
+              "expectedText": "Meeting 14:00",
+              "textCorrect": true,
+              "visibleText": "Meeting 14:00",
+              "description": "A white background with the text 'Meeting 14:00' in bold black font at the top, followed by a horizontal line.",
+              "sceneFailed": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}

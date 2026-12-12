@@ -350,11 +350,11 @@ DECLARED_ARTIFACTS = {
     ],
     "event-extraction": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m"],
     "file-organizer": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m"],
-    # Both vision models are selectable since OMNI-0587/0588 — the 9B is the
-    # default (measured more robust, covers Hebrew), the 7B the alternative.
+    # OMNI-0613 retains the 9B default and offers two measured alternatives.
     "media-transcription": [
         "qwen2-5-vl-7b-instruct",
         "qwen3-5-9b-q4-k-m",
+        "qwen3-5-4b-q4-k-m",
         "whisper-small-multilingual",
         # The OCR enrichment pair (OMNI-0607), fixed-role beside the
         # selectable vision models.
