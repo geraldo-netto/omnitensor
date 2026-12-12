@@ -299,3 +299,32 @@ def test_a_variant_file_must_be_a_json_object(tmp_path):
         path.write_bytes(content)
         with pytest.raises(prompt_trial.VariantError, match=reason):
             prompt_trial.load_variant(Path(path))
+
+
+def test_decode_observations_count_only_new_native_chunks_and_hide_content():
+    import asyncio
+    from types import SimpleNamespace
+
+    lines = []
+    progress = bench_cli.DecodeProgress(lines.append)
+
+    async def send():
+        for case, fraction in [
+            ("first", 0.15),
+            ("first", 0.5),
+            ("first", 0.5),
+            ("first", 0.95),
+            ("second", 0.5),
+        ]:
+            await progress.report(
+                SimpleNamespace(
+                    job_id=case, stage="native-generation", fraction=fraction, detail="private text"
+                )
+            )
+
+    asyncio.run(send())
+    assert lines == [
+        "  first: 1 streamed decode observation(s)",
+        "  first: 2 streamed decode observation(s)",
+        "  second: 1 streamed decode observation(s)",
+    ]

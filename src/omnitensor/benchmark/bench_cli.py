@@ -29,7 +29,6 @@ from . import cases as case_files
 from .harness import (
     NoCancellation,
     Run,
-    SilentProgress,
     asyncio_run,
     case_line,
     loaded_model,
@@ -45,6 +44,24 @@ DEFAULT_ARTIFACT_ROOT = Path(paths.ARTIFACT_ROOT).expanduser()
 DEFAULT_LEASE_ROOT = paths.BENCHMARK_LEASE_ROOT
 
 DEFAULT_MODELS = ("qwen3-8b-q4-k-m", "qwen3-4b-q4-k-m")
+
+
+class DecodeProgress:
+    """Count sampled native chunk arrivals in the current sequential benchmark case."""
+
+    def __init__(self, say) -> None:
+        self._say = say
+        self._case = None
+        self._observations = 0
+
+    async def report(self, event) -> None:
+        if event.stage != "native-generation" or event.fraction != 0.5:
+            return
+        if self._case != event.job_id:
+            self._case = event.job_id
+            self._observations = 0
+        self._observations += 1
+        self._say(f"  {self._case}: {self._observations} streamed decode observation(s)")
 
 
 def model_path(
@@ -119,7 +136,7 @@ def run_model(
                     task_factory(),
                     cases,
                     loaded.store,
-                    progress=SilentProgress(),
+                    progress=DecodeProgress(say),
                     cancellation=NoCancellation(),
                     on_case=lambda outcome: say(case_line(outcome)),
                 )
