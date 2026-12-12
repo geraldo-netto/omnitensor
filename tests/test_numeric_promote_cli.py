@@ -90,7 +90,9 @@ def test_promote_failure_returns_nonzero_without_binding(tmp_path, capsys):
 
 
 def test_oversized_report_refused_before_reading_model(tmp_path, capsys):
-    (tmp_path / "report.json").write_bytes(b"x" * (numeric_promote_cli.MAX_NUMERIC_REPORT_BYTES + 1))
+    (tmp_path / "report.json").write_bytes(
+        b"x" * (numeric_promote_cli.MAX_NUMERIC_REPORT_BYTES + 1)
+    )
     assert numeric_promote_cli.promote_main(arguments(tmp_path)) == 1
     assert "size limit" in capsys.readouterr().err
     assert not (tmp_path / "keys").exists()
@@ -117,13 +119,14 @@ def test_promote_reports_success_and_releases_workspace(tmp_path, monkeypatch, c
 
 
 @pytest.mark.skipif("OMNITENSOR_NUMERIC_GPU" not in os.environ, reason="requires named native GPU")
-def test_real_numeric_promotion_compiles_compares_signs_and_binds(tmp_path, capsys):
+@pytest.mark.parametrize(
+    "weights", [(1.0, 2.0), (1.00045, -1.0)], ids=["exact", "omni-0094-float32"]
+)
+def test_real_numeric_promotion_compiles_compares_signs_and_binds(tmp_path, capsys, weights):
     from omnitensor.training.storage import OnnxStorageExporter, StorageRiskModel
 
     portable = tmp_path / "model.onnx"
-    OnnxStorageExporter().export(
-        StorageRiskModel((1.0, 2.0), 0.0, (0.0, 0.0), (1.0, 2.0)), portable
-    )
+    OnnxStorageExporter().export(StorageRiskModel(weights, 0.0, (0.0, 0.0), (1.0, 2.0)), portable)
     report = {
         "version": 1,
         "recipe": "backblaze-smart-risk-v1",

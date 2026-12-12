@@ -1,0 +1,338 @@
+{
+  "sources": [
+    {
+      "dataset": "RTPTorrent v1.1",
+      "url": "https://zenodo.org/records/4046180",
+      "attribution": "Toni Mattis, Patrick Rein, Falco Dürsch and Robert Hirschfeld",
+      "license": "CC-BY-4.0",
+      "archiveMd5": "1f7fa822b0cf155bd007a94d1a24a336"
+    },
+    {
+      "dataset": "TravisTorrent final 2017-01-25",
+      "url": "https://doi.org/10.6084/m9.figshare.19314170.v1",
+      "attribution": "Moritz Beller, Georgios Gousios and Andy Zaidman",
+      "license": "CC-BY-4.0",
+      "archiveMd5": "5d359345fecf0bf47be6edb10b5aae58"
+    }
+  ],
+  "method": "Join build IDs, job IDs and single triggering commits across both archives. Require retrievable changed paths, all matrix jobs represented, a passed or failed build, a unique commit and no temporal overlap (start after the previous admitted start plus published duration). Exclude a passing build with observed test failures. Rank up to four classes or Java packages selected by failure count in the first half, with at least four passes and failures each. Aggregate all remaining observed checks into a mandatory suite. Keep projects separate. Use the existing chronological 80/20 trainer. Require at least one held-out failing case with two competing optional checks.",
+  "projects": {
+    "CloudifySource@cloudify": {
+      "eligibleBuilds": 3858,
+      "failedBuilds": 454,
+      "joinedSourceBuilds": 4655,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "No held-out failure with two ranked checks executed"
+    },
+    "DSpace@DSpace": {
+      "eligibleBuilds": 1271,
+      "failedBuilds": 84,
+      "joinedSourceBuilds": 1850,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "Graylog2@graylog2-server": {
+      "eligibleBuilds": 2706,
+      "failedBuilds": 165,
+      "joinedSourceBuilds": 4198,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "No held-out failure with two ranked checks executed"
+    },
+    "SonarSource@sonarqube": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "adamfisk@LittleProxy": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "apache@sling": {
+      "eligibleBuilds": 854,
+      "failedBuilds": 854,
+      "joinedSourceBuilds": 3969,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "class-imbalance: training build risk needs at least 8 positive and negative examples"
+    },
+    "brettwooldridge@HikariCP": {
+      "eligibleBuilds": 1074,
+      "failedBuilds": 71,
+      "joinedSourceBuilds": 1718,
+      "classes": "model-not-useful: held-out build-risk AUC is below the gate",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "deeplearning4j@deeplearning4j": {
+      "eligibleBuilds": 520,
+      "failedBuilds": 425,
+      "joinedSourceBuilds": 1294,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "No held-out failure with two ranked checks executed"
+    },
+    "doanduyhai@Achilles": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "dynjs@dynjs": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "eclipse@jetty.project": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "facebook@buck": {
+      "eligibleBuilds": 483,
+      "failedBuilds": 212,
+      "joinedSourceBuilds": 844,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "model-not-useful: held-out build-risk AUC is below the gate"
+    },
+    "jOOQ@jOOQ": {
+      "eligibleBuilds": 640,
+      "failedBuilds": 42,
+      "joinedSourceBuilds": 1150,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "No held-out failure with two ranked checks executed"
+    },
+    "jcabi@jcabi-github": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "jsprit@jsprit": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "julianhyde@optiq": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "l0rdn1kk0n@wicket-bootstrap": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "neuland@jade4j": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "square@okhttp": {
+      "eligibleBuilds": 0,
+      "failedBuilds": 0,
+      "joinedSourceBuilds": 0,
+      "classes": "Insufficient co-executed failure labels in the catalog prefix",
+      "packages": "Insufficient co-executed failure labels in the catalog prefix"
+    },
+    "thinkaurelius@titan": {
+      "eligibleBuilds": 141,
+      "failedBuilds": 80,
+      "joinedSourceBuilds": 191,
+      "classes": "No held-out failure with two ranked checks executed",
+      "packages": "Passed project-local training gate"
+    }
+  },
+  "candidate": {
+    "project": "thinkaurelius/titan",
+    "checkGranularity": "Java package",
+    "checks": [
+      "com.thinkaurelius.titan.blueprints",
+      "com.thinkaurelius.titan.diskstorage.cassandra.astyanax",
+      "com.thinkaurelius.titan.diskstorage.cassandra.thrift",
+      "com.thinkaurelius.titan.graphdb.astyanax"
+    ],
+    "trainingReport": {
+      "version": 1,
+      "recipe": "metadata-risk-ranking-v1",
+      "dataset": {
+        "historySha256": "f493e19fe155f14a3fc19bfaf7beabc03bde3fff02f0e57ec8d1169af53e9481",
+        "recordsRead": 141,
+        "ignoredCancelledOrUnknown": 0,
+        "pathsPersisted": false,
+        "buildIdsPersisted": false,
+        "logsOrSourceContentIngested": false,
+        "provenanceConfirmed": true
+      },
+      "split": {
+        "kind": "chronological",
+        "training": 112,
+        "holdout": 29,
+        "holdoutFromMs": 1380566898000
+      },
+      "features": [
+        "logChangedPathCount",
+        "extensionDiversity",
+        "topLevelDiversity",
+        "maximumPathDepth",
+        "sourceFraction",
+        "testFraction",
+        "documentationFraction",
+        "configurationFraction",
+        "dependencyFraction",
+        "automationFraction",
+        "assetFraction",
+        "rootFileFraction"
+      ],
+      "outputs": {
+        "buildFailureRiskIndex": 0,
+        "optionalCheckRisk": [
+          {
+            "check": "com.thinkaurelius.titan.blueprints",
+            "index": 1
+          },
+          {
+            "check": "com.thinkaurelius.titan.diskstorage.cassandra.astyanax",
+            "index": 2
+          },
+          {
+            "check": "com.thinkaurelius.titan.diskstorage.cassandra.thrift",
+            "index": 3
+          },
+          {
+            "check": "com.thinkaurelius.titan.graphdb.astyanax",
+            "index": 4
+          }
+        ],
+        "mandatoryChecks": [
+          "remaining-suite"
+        ],
+        "mandatoryChecksAlwaysIncluded": true,
+        "modelMayOnlyReorderOptionalChecks": true
+      },
+      "featureContract": {
+        "version": 1,
+        "recipe": "metadata-risk-ranking-v1",
+        "featureNames": [
+          "logChangedPathCount",
+          "extensionDiversity",
+          "topLevelDiversity",
+          "maximumPathDepth",
+          "sourceFraction",
+          "testFraction",
+          "documentationFraction",
+          "configurationFraction",
+          "dependencyFraction",
+          "automationFraction",
+          "assetFraction",
+          "rootFileFraction"
+        ],
+        "pathContentRead": false
+      },
+      "resultContract": {
+        "version": 1,
+        "kind": "build-advice-scores",
+        "shape": [
+          1,
+          5
+        ],
+        "mandatorySource": "deterministic-report-catalog",
+        "mandatoryOmissionAllowed": false
+      },
+      "quality": {
+        "holdoutBuildRiskAuc": 0.5833333333333334,
+        "holdoutOptionalCheckMrr": 0.7619047619047619,
+        "rankedHoldoutRecords": 7
+      },
+      "model": {
+        "format": "onnx",
+        "filename": "model.onnx",
+        "sha256": "39542f164fcfafdcbf6af3ab23e98b68195939f966dc7035e87f0c738048f276"
+      },
+      "tensorContract": {
+        "inputs": [
+          {
+            "shape": [
+              1,
+              12
+            ],
+            "dtype": "float32",
+            "layout": "NC"
+          }
+        ]
+      },
+      "outputContract": {
+        "kind": "raw"
+      },
+      "targets": {
+        "tpu": "uncompiled",
+        "npu": "uncompiled",
+        "gpu": "uncompiled"
+      }
+    },
+    "historicalFailureFrequencyMrr": 0.42857142857142855,
+    "distinctHoldoutInputs": 22,
+    "nativeDevice": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+    "nativeVariant": {
+      "id": "build-advisor-titan-package-ranking-gpu",
+      "version": "1.0.0",
+      "format": "ncnn",
+      "sha256": "02673caf0bd151038491480a7c5091c83aa83ff98e71de5a4c82b53d2d347007",
+      "companions": {
+        "model.bin": "8b55fa3246d400d2af4da3f574275f24b703a10da3298546b0b51863bdcd12b3"
+      },
+      "fullyQuantized": false,
+      "minimumCompilerVersion": "0.0.0",
+      "minimumRuntimeVersion": "0.0.0",
+      "tensorContract": {
+        "inputs": [
+          {
+            "shape": [
+              1,
+              12
+            ],
+            "dtype": "float32",
+            "layout": "NC"
+          }
+        ]
+      },
+      "outputContract": {
+        "kind": "raw"
+      },
+      "trainingContract": {
+        "version": 1,
+        "profileId": "build-advisor",
+        "recipe": "metadata-risk-ranking-v1",
+        "reportSha256": "3b4e2a5d8b3c141ed5f8d4e61665dca265bc1fab6e974c2d759d3141d04b9c6a",
+        "taskSemanticsSha256": "8aa51646c2bde02ec94314f4ee50296bf14f864f0fca367fe63970e309ced873"
+      },
+      "nativeEvidence": {
+        "portableSha256": "39542f164fcfafdcbf6af3ab23e98b68195939f966dc7035e87f0c738048f276",
+        "nativeSha256": "02673caf0bd151038491480a7c5091c83aa83ff98e71de5a4c82b53d2d347007",
+        "reportSha256": "3b4e2a5d8b3c141ed5f8d4e61665dca265bc1fab6e974c2d759d3141d04b9c6a",
+        "samples": 22,
+        "maximumAbsoluteError": 5.960464477539063e-08,
+        "tolerance": 0.0001,
+        "compilerReportSha256": null,
+        "namedDeviceAccepted": false
+      }
+    },
+    "fp16MaxAbsoluteError": 0.0001055002212524414,
+    "scope": "Signed and installed in an isolated evaluation store. Check identities and quality belong to historical Titan builds. No subscriber or runtime-wide policy bound to this artifact."
+  }
+}

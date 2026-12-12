@@ -161,7 +161,7 @@ class NcnnTargetCompiler:
             request.source,
             _shape_text(request.input_shape),
             output_dir=output_dir,
-            converter=PnnxConverter(str(executable)),
+            converter=PnnxConverter(str(executable), preserve_float32=True),
         )
         return CompiledTarget(self.accelerator, converted.param, "ncnn", False)
 

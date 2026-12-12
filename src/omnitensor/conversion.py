@@ -214,8 +214,9 @@ class PnnxConverter:
     would lose the diagnosis along with the process.
     """
 
-    def __init__(self, executable: str = "pnnx") -> None:
+    def __init__(self, executable: str = "pnnx", *, preserve_float32: bool = False) -> None:
         self._executable = executable
+        self._preserve_float32 = preserve_float32
 
     def convert(
         self,
@@ -243,6 +244,8 @@ class PnnxConverter:
             f"ncnnbin={source.stem}.ncnn.bin",
             f"ncnnpy={source.stem}_ncnn.py",
         ]
+        if self._preserve_float32:
+            argv.append("fp16=0")
         return _run_converter(argv, workdir, timeout_seconds)
 
 

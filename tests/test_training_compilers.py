@@ -212,6 +212,7 @@ def test_ncnn_provider_preserves_shape_and_compiled_contract(tmp_path, monkeypat
     assert observed[0][0:2] == (model.source, "[1,6]")
     assert observed[0][2]["output_dir"] == tmp_path / "out"
     assert observed[0][2]["converter"]._executable == "/tools/pnnx"
+    assert observed[0][2]["converter"]._preserve_float32 is True
 
 
 def test_ncnn_provider_declares_both_portable_source_formats():
