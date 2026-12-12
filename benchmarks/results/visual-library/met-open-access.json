@@ -339,5 +339,37 @@
     "top5": 16,
     "sameFirstLabelAsCpu": 21,
     "sameOrderedTop5AsCpu": 21
+  },
+  "nativeEmbedding": {
+    "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+    "scope": "process",
+    "samples": 21,
+    "minimumCosine": 0.9999998807907104,
+    "prompts": [
+      "a photo of a banjo",
+      "a photo of a teapot",
+      "a photo of a trombone",
+      "a photo of a vase",
+      "a photo of a violin"
+    ],
+    "zeroShotTop1Agreement": 21,
+    "nonfiniteOutputs": 0,
+    "retrievalQueries": 20,
+    "sameClassNearest": 13,
+    "processCounters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 3005051918
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ],
+    "weightsSha256": "40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af",
+    "method": "Batch-first fixed-size image encoder, slice the class token, project and L2-normalize. Float32 ncnn/pnnx. Compare against original eager CLIP image embeddings and use identical fixed CLIP text embeddings for zero-shot decisions.",
+    "ncnnGraphSha256": "085b5c40a24e25585e688219469ebec0e66b2f3c4a9a1ed91173ee989b3108c6",
+    "ncnnWeightsSha256": "6095207364d46ea0fc2a8d92105e0d65101d94353db44e7a384a4c3daa8e2b0e",
+    "tokenizerSha256": "b556ac8c99757ffb677208af34bc8c6721572114111a6e0aaf5fa69ff0b8d842"
   }
 }
