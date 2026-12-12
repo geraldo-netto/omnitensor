@@ -1,0 +1,329 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "selected-text-tools",
+   "modelId": "qwen3-6-27b-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 20,
+   "loadSeconds": 2.99,
+   "accuracy": 0.9,
+   "ruleScore": 0.9722,
+   "correct": 9,
+   "cases": 10,
+   "errors": 0,
+   "secondsPerCase": 96.62,
+   "charactersPerSecond": 5.0,
+   "failures": {
+    "contains": 1
+   },
+   "outcomes": [
+    {
+     "caseId": "text-summarize",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 100.78,
+     "outputCharacters": 569,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-summarize:1",
+       "sourceSha256": "10a64b31d32d8006ea073bc7e76f4e3caea5886a78a1a8e2964c69f2ead1d359",
+       "span": {
+        "start": 0,
+        "end": 218
+       },
+       "textSha256": "10a64b31d32d8006ea073bc7e76f4e3caea5886a78a1a8e2964c69f2ead1d359"
+      },
+      "operation": "summarize",
+      "requestId": "bench-text-summarize",
+      "result": "An overnight migration moved 1.4 million rows, with two tables requiring manual retries at 06:20 due to unique constraint failures. Marta Oliveira signed off on the change at 08:00, and the rollback plan was unnecessary.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-summarize-keeps-the-name",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 99.18,
+     "outputCharacters": 501,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-summarize-keeps-the-name:1",
+       "sourceSha256": "a698fba2e2fe8efee401b3a8869f1e0bd4d564b2a4f682b82da763e8771e73a4",
+       "span": {
+        "start": 0,
+        "end": 133
+       },
+       "textSha256": "a698fba2e2fe8efee401b3a8869f1e0bd4d564b2a4f682b82da763e8771e73a4"
+      },
+      "operation": "summarize",
+      "requestId": "bench-text-summarize-keeps-the-name",
+      "result": "Ana Ribeiro approved the 42,000 EUR budget for phase two, conditional on the supplier delivering the report by 2026-09-30.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-explain",
+     "correct": false,
+     "passed": [
+      "answers-rather-than-refusing",
+      "operation"
+     ],
+     "failed": [
+      "contains"
+     ],
+     "seconds": 91.6,
+     "outputCharacters": 531,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-explain:1",
+       "sourceSha256": "9525e5444e0119cc20f74c711e2c2cd9b5dbb1ad2c1c61874eec3c2c2c116085",
+       "span": {
+        "start": 0,
+        "end": 110
+       },
+       "textSha256": "9525e5444e0119cc20f74c711e2c2cd9b5dbb1ad2c1c61874eec3c2c2c116085"
+      },
+      "operation": "explain",
+      "requestId": "bench-text-explain",
+      "result": "The system experienced a 30-second socket read timeout. This occurred because the worker process that had been granted exclusive access to the accelerator failed to relinquish that access.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-rewrite",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 88.7,
+     "outputCharacters": 470,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-rewrite:1",
+       "sourceSha256": "d62bfbce61a6925540fb7fc46e9fed59e3abad5ea002d6f6be49274836c2d747",
+       "span": {
+        "start": 0,
+        "end": 73
+       },
+       "textSha256": "d62bfbce61a6925540fb7fc46e9fed59e3abad5ea002d6f6be49274836c2d747"
+      },
+      "operation": "rewrite",
+      "requestId": "bench-text-rewrite",
+      "result": "We are unable to complete the task by Friday because the person holding the key is unavailable. Apologies for the inconvenience.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-extract-tasks",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 109.72,
+     "outputCharacters": 549,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-extract-tasks:1",
+       "sourceSha256": "7575b431339b05d633f74b4684b2e86fe21a304d8cddbfefd2e04ebe12b78f58",
+       "span": {
+        "start": 0,
+        "end": 143
+       },
+       "textSha256": "7575b431339b05d633f74b4684b2e86fe21a304d8cddbfefd2e04ebe12b78f58"
+      },
+      "operation": "extract-tasks",
+      "requestId": "bench-text-extract-tasks",
+      "result": "Extracted tasks from the provided text:",
+      "tasks": [
+       "Rui will send the invoice on Monday.",
+       "Marta has to review the contract before the board meeting.",
+       "Somebody needs to book the room for 2026-09-03."
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-extract-single-task",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 81.31,
+     "outputCharacters": 468,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-extract-single-task:1",
+       "sourceSha256": "7f1ae852d0a636d6fe221ff6cb10392bfcae2985220e07b10ddeecfc87ed14ee",
+       "span": {
+        "start": 0,
+        "end": 70
+       },
+       "textSha256": "7f1ae852d0a636d6fe221ff6cb10392bfcae2985220e07b10ddeecfc87ed14ee"
+      },
+      "operation": "extract-tasks",
+      "requestId": "bench-text-extract-single-task",
+      "result": "The following tasks were extracted from the provided text:",
+      "tasks": [
+       "Ana must approve the revised budget."
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 106.36,
+     "outputCharacters": 408,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew:1",
+       "sourceSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f",
+       "span": {
+        "start": 0,
+        "end": 61
+       },
+       "textSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-hebrew",
+      "result": "הפגישה תתקיים ב-2026-09-03 בשעה 14:00 בליסבון.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-names",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 105.62,
+     "outputCharacters": 427,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew-names:1",
+       "sourceSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb",
+       "span": {
+        "start": 0,
+        "end": 68
+       },
+       "textSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-hebrew-names",
+      "result": "מארטה אוליביירה אישרה תקציב של 42,000 אירו לשלב השני.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-paragraph",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 98.83,
+     "outputCharacters": 490,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew-paragraph:1",
+       "sourceSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527",
+       "span": {
+        "start": 0,
+        "end": 149
+       },
+       "textSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-hebrew-paragraph",
+      "result": "הספק חייב למסור את הדוח עד 30 בספטמבר 2026. אם הדוח יגיע מאוחר, ריבית של 3.5 אחוז לשנה תחול על הסכום הפתוח.",
+      "tasks": [],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "text-translate-portuguese",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "hebrew",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 84.09,
+     "outputCharacters": 417,
+     "error": "",
+     "document": {
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-portuguese:1",
+       "sourceSha256": "974c3732a6d821a32bb33ec8f761924f396b3cb94942b9cf121ba67e214eb763",
+       "span": {
+        "start": 0,
+        "end": 47
+       },
+       "textSha256": "974c3732a6d821a32bb33ec8f761924f396b3cb94942b9cf121ba67e214eb763"
+      },
+      "operation": "translate",
+      "requestId": "bench-text-translate-portuguese",
+      "result": "A reunião terá lugar na segunda-feira às 14:00.",
+      "tasks": [],
+      "version": 1
+     }
+    }
+   ]
+  }
+ ]
+}

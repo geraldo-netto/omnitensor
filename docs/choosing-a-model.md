@@ -17,7 +17,7 @@ generation times across the listed cases and exclude loading.
 | --- | --- | --- | --- | --- |
 | File questions | Qwen3.5-4B Q4_K_M | 10/10 | 15.91 | The 9B IQ4_XS also scored 10/10, averaging 18.56 s. |
 | Selected text | Qwen3.5-4B Q4_K_M | 10/10 | 15.80 | The 9B IQ4_XS also scored 10/10, averaging 18.87 s. |
-| Event extraction | Qwen3.5-9B Q4_K_M | 10/16 | 27.51 | It returned 15 valid documents. The incumbent scored 8/16 and the 4B scored 2/16. |
+| Event extraction | Qwen3.5-9B IQ4_XS | 8/16 | 17.33 | The 9B Q4_K_M scored 10/16 but one case ended without an answer, so it is not fit under the ranking rule below and is not recommended on this table. |
 | File organizer | Qwen3.5-9B Q4_K_M | 10/10 | 45.04 | The incumbent also scored 10/10, averaging 47.60 s. The 4B scored 9/10. |
 
 The Qwen3-4B Q4_K_M, re-measured on 2026-12-12 under the current answer contract, scored 7/10 on the organizer: three cases ran for about thirty minutes each without producing JSON ([results](../benchmarks/results/qwen3-4b-organizer/benchmark.json)), so it is not declared for `file-organizer`.
@@ -25,7 +25,64 @@ The Qwen3-4B Q4_K_M, re-measured on 2026-12-12 under the current answer contract
 Organizer trials used the production file identifiers, evidence spans and
 compiled grammar. Earlier trials that omitted these inputs are flagged in
 the [local-library comparison](../benchmarks/results/model-library/workload-comparison.json).
-The larger-model comparison is still running.
+## Ranking by workload
+
+Rule, applied mechanically (the same text is `rankingRule` in the comparison file): rank only fit models, meaning the newest usable run answered every case. Order by correct cases over total cases as an exact fraction, higher first; then rules score, higher first (no run records one, so it ties); then mean seconds per case, lower first; then model id alphabetically. Accuracy is never weighed against speed. A model that failed to answer, looped, failed to load or was stopped is left out of the ranking and listed under "not fit" with the reason; its evidence files stay.
+
+### File questions
+
+| Rank | Model | Correct / cases | Mean seconds per case | Layers on GPU |
+| --- | --- | --- | --- | --- |
+| 1 | `qwen3-5-4b-q4-k-m` | 10/10 | 15.91 | 33/all |
+| 2 | `qwen3-5-9b-q4-k-m` | 10/10 | 17.02 | 33/all |
+| 3 | `qwen3-5-9b-iq4-xs` | 10/10 | 18.56 | 33/all |
+| 4 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 10/10 | 24.37 | 16/49 |
+| 5 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | 10/10 | 27.9 | 16/49 |
+| 6 | `qwen3-6-27b-q4-k-m` | 10/10 | 101.04 | 20/65 |
+| 7 | `glm-4-7-flash-q4-k-m` | 9/10 | 21.75 | 14/48 |
+
+### Selected text
+
+| Rank | Model | Correct / cases | Mean seconds per case | Layers on GPU |
+| --- | --- | --- | --- | --- |
+| 1 | `qwen3-5-4b-q4-k-m` | 10/10 | 15.8 | 33/all |
+| 2 | `qwen3-5-9b-q4-k-m` | 10/10 | 17.88 | 33/all |
+| 3 | `qwen3-5-9b-iq4-xs` | 10/10 | 18.87 | 33/all |
+| 4 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | 10/10 | 23.9 | 16/49 |
+| 5 | `glm-4-7-flash-q4-k-m` | 10/10 | 26.24 | 14/48 |
+| 6 | `qwen3-6-27b-q4-k-m` | 9/10 | 96.62 | 20/65 |
+| 7 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 7/10 | 25.39 | 16/49 |
+
+### Event extraction
+
+| Rank | Model | Correct / cases | Mean seconds per case | Layers on GPU |
+| --- | --- | --- | --- | --- |
+| 1 | `qwen3-5-9b-iq4-xs` | 8/16 | 17.33 | 33/all |
+| 2 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 8/16 | 29.41 | 16/49 |
+| 3 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | 5/16 | 21.98 | 16/49 |
+| 4 | `qwen3-5-4b-q4-k-m` | 2/16 | 14.72 | 33/all |
+
+Not fit:
+- `glm-4-7-flash-q4-k-m`: 14 of 16 cases measured, 2 correct (the two refusal cases; all 12 positive cases failed). event-banner-no-year generated 71 to 74 minutes (857 decode observations) and event-with-registration 25 minutes (295) without an answer and were stopped by this lane; results are read from the run logs, which write no benchmark.json when a run is stopped.
+- `qwen3-5-9b-q4-k-m`: 1 of 16 cases ended without an answer
+- `qwen3-6-27b-q4-k-m`: disqualified on event-extraction: generation did not end. Case event-time-without-date ran 1220 s (234 decode observations) without an answer, over stopped after more than max(600, 6 x slowest finished case) seconds; the run was stopped by this lane and the model's remaining cases were not run. The 8 finished cases are counted.
+
+### File organizer
+
+| Rank | Model | Correct / cases | Mean seconds per case | Layers on GPU |
+| --- | --- | --- | --- | --- |
+| 1 | `qwen3-5-9b-q4-k-m` | 10/10 | 45.04 | 33/all |
+| 2 | `qwen3-5-9b-iq4-xs` | 10/10 | 47.6 | 33/all |
+| 3 | `qwen3-6-27b-q4-k-m` | 10/10 | 279.27 | 20/65 |
+| 4 | `qwen3-5-4b-q4-k-m` | 9/10 | 36.18 | 33/all |
+| 5 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 9/10 | 57.04 | 16/49 |
+| 6 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | 9/10 | 59.5 | 16/49 |
+
+Not fit:
+- `glm-4-7-flash-q4-k-m`: generation did not end: 9 of 10 cases: organize-keeps-names generated for 74 minutes (877 decode observations, no answer) until the owner stopped it; the other nine were rerun with that case excluded through a case directory (the first run's cases 1 to 7 passed 25 to 60 s each too). Per-case seconds exclude loading.
+
+Gemma-4-31B Q4_0, Qwen3-Next-80B-A3B Q4_K_M and Qwen3-Coder-Next Q4_K_M are not yet ranked: their runs are still pending (see OMNI-0672).
+
 
 ## The default, and why
 
