@@ -68,6 +68,27 @@ from omnitensor.sdk import BootstrapArtifact, CancellationController, SDKContrac
 QUALIFIED_DEVICE = "AMD Radeon RX 6600 XT (RADV NAVI23)"
 
 
+def test_omni_0672_organizer_schema_compiles_with_the_pinned_grammar_converter():
+    llama = pytest.importorskip("llama_cpp")
+    projected = grammar.grammar_schema(file_organizer_task().output_schema)
+    compiled = llama.LlamaGrammar.from_json_schema(json.dumps(projected), verbose=False)
+    assert isinstance(compiled, llama.LlamaGrammar)
+
+
+@given(st.text(alphabet="a-z0189 ABC_?!-()", max_size=48))
+def test_projected_organizer_tag_pattern_preserves_accepted_strings(tag):
+    import re
+
+    schema = file_organizer_task().output_schema
+    canonical = schema["$defs"]["suggestion"]["properties"]["tags"]["items"]["pattern"]
+    projected = grammar.grammar_schema(schema)
+    native = projected["properties"]["suggestions"]["items"]["properties"]["tags"]["items"][
+        "pattern"
+    ]
+    assert "(?:" not in native
+    assert bool(re.fullmatch(native, tag)) == bool(re.fullmatch(canonical, tag))
+
+
 class Progress:
     def __init__(self):
         self.values = []

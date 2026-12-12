@@ -29,6 +29,17 @@ def _project_grammar_keywords(value) -> None:
     if not isinstance(value, dict):
         return
     value.pop("maxLength", None)
+    _project_pattern(value)
+    properties = value.get("properties")
+    if isinstance(properties, dict):
+        confirmation = properties.get("confirmation")
+        if isinstance(confirmation, dict) and "pending" in confirmation.get("enum", ()):
+            properties["confirmation"] = {"const": "pending"}
+    for child in value.values():
+        _project_grammar_keywords(child)
+
+
+def _project_pattern(value: dict) -> None:
     # A pattern written with `\d` compiles to literal garbage — llama.cpp emits
     # `"\d\d\d\d" "-\d-\d"` rather than a digit class — which is why these
     # were stripped wholesale. A pattern written as a character class compiles
@@ -38,13 +49,10 @@ def _project_grammar_keywords(value) -> None:
     pattern = value.get("pattern")
     if isinstance(pattern, str) and "\\d" in pattern:
         value.pop("pattern", None)
-    properties = value.get("properties")
-    if isinstance(properties, dict):
-        confirmation = properties.get("confirmation")
-        if isinstance(confirmation, dict) and "pending" in confirmation.get("enum", ()):
-            properties["confirmation"] = {"const": "pending"}
-    for child in value.values():
-        _project_grammar_keywords(child)
+    elif pattern == "^[a-z0-9]+(?:-[a-z0-9]+)*$":
+        # The pinned converter rejects noncapturing groups and its chat
+        # handler then silently falls back to generic JSON. No tag uses a backreference.
+        value["pattern"] = "^[a-z0-9]+(-[a-z0-9]+)*$"
 
 
 def _inline_local_refs(value, definitions: Mapping[str, object], stack: tuple[str, ...]):
