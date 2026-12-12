@@ -1,0 +1,51 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py provider: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/__init__.py
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+resolved: gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+explain-checksum 14215 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+explain-temperature 11546 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+summarize-release 10857 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+summarize-backups 10119 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+rewrite-invoice 10582 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+rewrite-deployment 10460 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+translate-italian-clinic 11450 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+translate-italian-report 11163 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+extract-release-actions 15266 generation-workloads-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+extract-independent-actions 13331 generation-workloads-gpu
+  load Dicta 33 / 33 AMD Radeon RX 6600 XT (RADV NAVI23)
+hebrew-fruit-counts 4597 dictalm2-hebrew-gpu
+  load Dicta 33 / 33 AMD Radeon RX 6600 XT (RADV NAVI23)
+hebrew-train-schedule 2458 dictalm2-hebrew-gpu
+  load Dicta 33 / 33 AMD Radeon RX 6600 XT (RADV NAVI23)
+hebrew-report-names 2363 dictalm2-hebrew-gpu
+  load Dicta 33 / 33 AMD Radeon RX 6600 XT (RADV NAVI23)
+hebrew-clinic-hours 2483 dictalm2-hebrew-gpu
+  load Dicta 33 / 33 AMD Radeon RX 6600 XT (RADV NAVI23)
+hebrew-conditional-release 2385 dictalm2-hebrew-gpu
+  load Dicta 33 / 33 AMD Radeon RX 6600 XT (RADV NAVI23)
+hebrew-prompt-injection 2750 dictalm2-hebrew-gpu
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+  load Qwen 37 / 37 AMD Radeon RX 6600 XT (RADV NAVI23)
+cancel immediate 10077 cancel after 3 s (during prompt processing) 1990
