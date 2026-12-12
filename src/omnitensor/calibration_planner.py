@@ -24,7 +24,7 @@ class RuntimeCalibrationPlanner:
         selectable_models: Callable[[str], Sequence[str]],
         model_file: Callable[[str], Path],
         render_node: Callable[[str], Path | None],
-        lease: Callable[[], Path],
+        lease: Callable[[Path], Path],
         case_root: Callable[[], Path] = case_files.case_root,
     ) -> None:
         self._selectable_models = selectable_models
@@ -60,7 +60,7 @@ class RuntimeCalibrationPlanner:
         if node is None:
             raise CalibrationError("calibration-no-gpu", f"{workload_id} has no GPU to run on")
         return CalibrationPlan(
-            workload_id, tuple(models), corpus, digest, len(cases), Path(node), self._lease()
+            workload_id, tuple(models), corpus, digest, len(cases), Path(node), self._lease(node)
         )
 
 

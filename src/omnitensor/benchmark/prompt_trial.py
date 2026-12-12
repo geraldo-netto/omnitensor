@@ -34,6 +34,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .. import paths
+from ..card_lease import card_lease_path
 from ..model_library import library_root
 from ..plugins.generation import GenerationTask
 from . import cases as case_files
@@ -44,7 +45,6 @@ from .harness import (
     SilentProgress,
     asyncio_run,
     case_line,
-    lease_file,
     loaded_model,
     run_cases,
 )
@@ -129,7 +129,7 @@ def trial(
     with loaded_model(
         model_path(artifact_root, model_id, library),
         device,
-        lease=lease_file(lease_root, device.device_id),
+        lease=card_lease_path(lease_root, device.device_id),
         workload=workload,
         say=say,
     ) as loaded:

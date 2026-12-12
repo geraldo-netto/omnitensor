@@ -42,7 +42,7 @@ from omnitensor import paths
 
 def main() -> int:
     from omnitensor.benchmark import ocr_check
-    from omnitensor.benchmark.harness import lease_file
+    from omnitensor.card_lease import card_lease_path
     from omnitensor.gpu_choice import describe
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -52,7 +52,7 @@ def main() -> int:
     parser.add_argument(
         "--lease-root",
         type=Path,
-        default=Path(paths.BENCHMARK_LEASE_ROOT).expanduser(),
+        default=Path(paths.ACCELERATOR_LEASE_ROOT).expanduser(),
         help="where the per-card GPU lease is taken",
     )
     parser.add_argument("images", nargs="+", type=Path)
@@ -67,7 +67,7 @@ def main() -> int:
     print(f"measuring on {describe(card)}: {device.name}, Vulkan index {device.index}", flush=True)
     # The card's own lease, held from before the first load until the last
     # model is given back: the lease a benchmark or a job on this card holds.
-    with ocr_check.held(lease_file(arguments.lease_root, card.id), _say):
+    with ocr_check.held(card_lease_path(arguments.lease_root, card.id), _say):
         asyncio.run(_measure(arguments, device))
     return 0
 

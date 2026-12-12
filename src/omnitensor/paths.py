@@ -17,7 +17,6 @@ from __future__ import annotations
 
 STATE_DIRECTORY = "~/.local/state/omnitensor"
 DATA_DIRECTORY = "~/.local/share/omnitensor"
-CACHE_DIRECTORY = "~/.cache"
 
 #: The published runtime snapshot the applet reads.
 SNAPSHOT_PATH = "~/.local/state/xpu-workload-manager/state.json"
@@ -32,16 +31,14 @@ MODEL_SOURCES_ROOT = f"{DATA_DIRECTORY}/model-sources"
 TRAINING_OUTPUT_ROOT = f"{DATA_DIRECTORY}/training"
 DOCUMENT_MODEL_BUILD_ROOT = f"{DATA_DIRECTORY}/document-model-build"
 
-#: Where the benchmark takes its per-card GPU lease.  Kept under its own
-#: `omnitensor-bench` name rather than moved into `DATA_DIRECTORY`, because a
-#: lease is a lock and not data: it is disposable, and a host that clears its
-#: cache should lose it.
-BENCHMARK_LEASE_ROOT = f"{CACHE_DIRECTORY}/omnitensor-bench"
+#: Where every holder of a card takes its per-card GPU lease: the service's
+#: workers and calibration, and the benchmarks, which must exclude a job on the
+#: same card. It is the service's plugin-state directory.
+ACCELERATOR_LEASE_ROOT = f"{STATE_DIRECTORY}/plugin-state"
 
 __all__ = [
+    "ACCELERATOR_LEASE_ROOT",
     "ARTIFACT_ROOT",
-    "BENCHMARK_LEASE_ROOT",
-    "CACHE_DIRECTORY",
     "DATA_DIRECTORY",
     "DOCUMENT_MODEL_BUILD_ROOT",
     "GRANTS_PATH",

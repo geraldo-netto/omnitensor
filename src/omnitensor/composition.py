@@ -229,9 +229,11 @@ def _calibration_service(options, *, runtime, control, devices, artifact_root, s
             selectable_models=runtime.selectable_models,
             model_file=lambda model_id: model_path(Path(artifact_root), model_id, None),
             render_node=render_node,
-            # The lease every GPU worker of this runtime holds, so a
-            # calibration and a job never load onto the card at once.
-            lease=lambda: accelerator_lease_path(runtime.worker_state_root, gpu, gpu),
+            # The lease every GPU worker of this runtime holds on that card, so
+            # a calibration and a job never load onto the card at once.
+            lease=lambda node: accelerator_lease_path(
+                runtime.worker_state_root, gpu, gpu, {"gpu": Path(node)}
+            ),
         )
         runner = ChildProcessCalibrationRunner(
             lambda: WorkerLaunch(runtime.python_executable, runtime.worker_import_paths)

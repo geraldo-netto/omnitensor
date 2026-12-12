@@ -57,7 +57,7 @@ def plan(workload="selected-text-tools", models=("small", "large"), tmp=Path("/t
         DIGEST,
         2,
         Path("/dev/dri/renderD128"),
-        tmp / "_accelerator-gpu.lock",
+        tmp / "accelerator-gpu-renderD128.lease",
     )
 
 
@@ -354,7 +354,7 @@ def planner(tmp_path, *, models=("small", "missing"), node="/dev/dri/renderD128"
         selectable_models=lambda _workload: models,
         model_file=model_file,
         render_node=lambda _workload: None if node is None else Path(node),
-        lease=lambda: tmp_path / "_accelerator-gpu.lock",
+        lease=lambda node: tmp_path / f"accelerator-gpu-{Path(node).name}.lease",
         case_root=lambda: cases,
     )
 

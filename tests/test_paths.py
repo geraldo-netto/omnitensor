@@ -38,16 +38,13 @@ def test_the_state_file_keeps_the_name_the_applet_reads():
 
 
 def test_every_location_is_under_a_single_state_data_or_cache_directory():
-    """Three roots and no fourth: state, data, and the disposable cache.
-
-    The lease is the only cache entry, and it is one because a lease is a lock
-    rather than data — a host that clears its cache should lose it, and losing
-    it costs nothing.
-    """
+    """Two roots and no third: state and data. The per-card GPU lease lives under
+    state, in the service's plugin-state directory, so workers, calibration and
+    benchmarks all take the same file for the same card (OMNI-0713)."""
     for location in LOCATIONS:
-        assert location.startswith(("~/.local/", "~/.cache")), location
+        assert location.startswith("~/.local/"), location
     assert not re.search(r"//", "".join(LOCATIONS))
-    assert paths.BENCHMARK_LEASE_ROOT == "~/.cache/omnitensor-bench"
+    assert paths.ACCELERATOR_LEASE_ROOT == "~/.local/state/omnitensor/plugin-state"
 
 
 def test_the_modules_that_had_copies_now_agree():

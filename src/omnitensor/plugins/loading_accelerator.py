@@ -6,6 +6,8 @@ import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from omnitensor.card_lease import card_lease_path
+
 ACCELERATOR_PERMISSIONS = frozenset({"accelerator:gpu", "accelerator:npu", "accelerator:tpu"})
 VULKAN_METADATA_ROOTS = (
     Path("/usr/share/vulkan"),
@@ -20,17 +22,20 @@ def accelerator_lease_path(
     root: Path | None,
     declared: frozenset[str],
     granted: frozenset[str],
+    devices: Mapping[str, Path],
 ) -> Path | None:
+    """The lease of the one card this worker is granted, shared with every other
+    holder of that card (workers, calibration, benchmarks)."""
     permissions = sorted(ACCELERATOR_PERMISSIONS & declared & granted)
     if root is None or not permissions:
         return None
     if len(permissions) != 1:
         raise ValueError("a plugin worker must use exactly one accelerator lease")
     accelerator = permissions[0].partition(":")[2]
-    path = root / f"_accelerator-{accelerator}.lock"
-    path.touch(exist_ok=True)
-    path.chmod(0o600)
-    return path.resolve()
+    device = devices.get(accelerator)
+    if device is None:
+        raise ValueError(f"granted accelerator device is unavailable: {accelerator}")
+    return card_lease_path(root, f"{accelerator}-{device.name}")
 
 
 def accelerator_paths(

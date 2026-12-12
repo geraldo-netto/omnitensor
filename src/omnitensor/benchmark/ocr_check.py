@@ -36,10 +36,10 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .. import paths
+from ..card_lease import card_lease_path
 from ..discovery import Device, DiscoveryPaths
 from ..executors.vulkan import VulkanDevice, VulkanSelectionError, select_vulkan_device
 from ..gpu_choice import GpuChoiceError, chosen_gpu, describe, vulkan_request
-from .harness import lease_file
 
 TEXT = "Vulkan 1234"
 DETECTOR = "PP_OCRv6_medium_det.param"
@@ -185,7 +185,7 @@ def check(
     say(f"reading on {describe(card)}: {device.name}, Vulkan index {device.index}")
     with tempfile.TemporaryDirectory(prefix="omnitensor-ocr-check-") as temporary:
         shot = sample(Path(temporary))
-        with held(lease_file(lease_root, card.id), say):
+        with held(card_lease_path(lease_root, card.id), say):
             answers = {
                 "extraction": read_extraction(models, device, shot),
                 "media": read_media(models, device, shot),
@@ -209,7 +209,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--lease-root",
         type=Path,
-        default=Path(paths.BENCHMARK_LEASE_ROOT).expanduser(),
+        default=Path(paths.ACCELERATOR_LEASE_ROOT).expanduser(),
         help="where the per-card GPU lease is taken",
     )
     return parser

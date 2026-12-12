@@ -115,7 +115,7 @@ def external_worker_spec(
         # /proc, and a tunable is what somebody typed into a local assistant.
         publish_worker_configuration(state_path, configuration)
     device_paths = accelerator_paths(declared, granted, accelerator_devices)
-    lease_path = accelerator_lease_path(worker_state_root, declared, granted)
+    lease_path = accelerator_lease_path(worker_state_root, declared, granted, accelerator_devices)
     if lease_path is not None:
         argv.extend(("--accelerator-lease-path", str(lease_path)))
     if model_choice:

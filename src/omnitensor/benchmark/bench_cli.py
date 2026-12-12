@@ -21,6 +21,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .. import paths
+from ..card_lease import card_lease_path
 from ..fit import device_memory, estimate, gibibytes, verdict
 from ..gguf import GgufError, read_shape
 from ..model_library import ModelLibraryError, library_model, library_root
@@ -30,14 +31,13 @@ from .harness import (
     Run,
     asyncio_run,
     case_line,
-    lease_file,
     loaded_model,
     run_cases,
 )
 from .report import write_results
 from .vulkan_devices import DeviceError, VulkanDevice, chosen, listing
 
-DEFAULT_LEASE_ROOT = paths.BENCHMARK_LEASE_ROOT
+DEFAULT_LEASE_ROOT = paths.ACCELERATOR_LEASE_ROOT
 
 DEFAULT_MODELS = ("qwen3-8b-q4-k-m", "qwen3-4b-q4-k-m")
 
@@ -124,7 +124,7 @@ def run_model(
         with loaded_model(
             path,
             device,
-            lease=lease_file(lease_root, device.device_id),
+            lease=card_lease_path(lease_root, device.device_id),
             workload=workload,
             say=say,
         ) as loaded:

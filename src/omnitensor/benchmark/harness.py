@@ -219,26 +219,6 @@ class SilentProgress:
         return None
 
 
-def lease_file(directory: Path, device_id: str) -> Path:
-    """The cross-worker GPU lease the runtime insists on holding.
-
-    It exists to stop two workers loading a model onto one card at once, which
-    is exactly as true for a benchmark as for a job — so this takes a real one
-    rather than working around it.
-
-    One lease per card, because "one card" is what it protects. A single shared
-    lease also serialised the discrete and integrated lanes against each other,
-    which was never the point: they are different memory and different queues,
-    and measuring both takes twice as long for no reason. Named by render node
-    rather than Vulkan index, because the render node is what says which card.
-    """
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    path = directory / f"accelerator-{device_id}.lease"
-    if not path.is_file():
-        path.write_bytes(b"")
-    return path
-
-
 @dataclass(frozen=True, slots=True)
 class LoadedModel:
     """One model on one card, with what its load reported."""
@@ -356,7 +336,6 @@ __all__ = [
     "case_line",
     "fragments",
     "loaded_model",
-    "lease_file",
     "run_case",
     "run_cases",
 ]

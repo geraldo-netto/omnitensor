@@ -495,7 +495,7 @@ def test_external_worker_mounts_exact_verified_artifacts_state_and_gpu_lease(
         "licenseSpdx": "",
     }
     plugin_state = (state / plugin.plugin_id).resolve()
-    lease = (state / "_accelerator-gpu.lock").resolve()
+    lease = (state / "accelerator-gpu-renderD128.lease").resolve()
     assert spec.argv[spec.argv.index("--state-path") + 1] == str(plugin_state)
     assert spec.argv[spec.argv.index("--accelerator-lease-path") + 1] == str(lease)
     assert spec.sandbox.write_paths == tuple(sorted((str(lease), str(plugin_state))))
@@ -529,7 +529,7 @@ def test_external_worker_mounts_and_leases_a_granted_pcie_tpu(
         accelerator_devices={"tpu": tpu},
     )
 
-    lease = (state / "_accelerator-tpu.lock").resolve()
+    lease = (state / "accelerator-tpu-apex_7.lease").resolve()
     assert spec.argv[spec.argv.index("--accelerator-lease-path") + 1] == str(lease)
     assert spec.sandbox.device_paths == (str(tpu),)
 
@@ -737,31 +737,44 @@ def test_provider_worker_bootstrap_helpers_preserve_exact_contracts(tmp_path):
         worker_specs_module.plugin_state_path(state_root, "../plugin")
     assert str(invalid_identity.value) == "plugin identity is invalid for state storage"
 
-    lease = accelerator_module.accelerator_lease_path(
-        state_root,
-        frozenset({"accelerator:gpu"}),
-        frozenset({"accelerator:gpu"}),
-    )
-    assert lease == (state_root / "_accelerator-gpu.lock").resolve()
+    render = {"gpu": tmp_path / "renderD128", "npu": tmp_path / "accel0"}
+    gpu_grant = frozenset({"accelerator:gpu"})
+    lease = accelerator_module.accelerator_lease_path(state_root, gpu_grant, gpu_grant, render)
+    assert lease == (state_root / "accelerator-gpu-renderD128.lease").resolve()
     assert lease.stat().st_mode & 0o777 == 0o600
-    assert accelerator_module.accelerator_lease_path(None, frozenset(), frozenset()) is None
-    assert accelerator_module.accelerator_lease_path(state_root, frozenset(), frozenset()) is None
+    # One lease per card: another render node is another file, and the same
+    # card is the same file for every holder, a benchmark included (OMNI-0713).
+    other = {"gpu": tmp_path / "renderD129"}
+    assert (
+        accelerator_module.accelerator_lease_path(state_root, gpu_grant, gpu_grant, other) != lease
+    )
+    from omnitensor.card_lease import card_lease_path
+
+    assert card_lease_path(state_root, "gpu-renderD128") == lease
+    assert accelerator_module.accelerator_lease_path(None, frozenset(), frozenset(), render) is None
+    assert (
+        accelerator_module.accelerator_lease_path(state_root, frozenset(), frozenset(), render)
+        is None
+    )
     both = frozenset({"accelerator:gpu", "accelerator:npu"})
     with pytest.raises(ValueError) as ambiguous_lease:
-        accelerator_module.accelerator_lease_path(state_root, both, both)
+        accelerator_module.accelerator_lease_path(state_root, both, both, render)
     assert str(ambiguous_lease.value) == "a plugin worker must use exactly one accelerator lease"
     assert (
         accelerator_module.accelerator_lease_path(
-            state_root,
-            frozenset({"accelerator:gpu"}),
-            frozenset({"accelerator:npu"}),
+            state_root, gpu_grant, frozenset({"accelerator:npu"}), render
         )
         is None
     )
     assert (
-        accelerator_module.accelerator_lease_path(state_root, both, both - {"accelerator:npu"})
+        accelerator_module.accelerator_lease_path(
+            state_root, both, both - {"accelerator:npu"}, render
+        )
         == lease
     )
+    with pytest.raises(ValueError) as no_card:
+        accelerator_module.accelerator_lease_path(state_root, gpu_grant, gpu_grant, {})
+    assert str(no_card.value) == "granted accelerator device is unavailable: gpu"
 
     gpu = tmp_path / "renderD128"
     npu = tmp_path / "accel0"
