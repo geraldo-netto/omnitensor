@@ -46,8 +46,9 @@ def provider(monkeypatch):
     """Stand in for the optional provider distribution, which is not installed."""
     built: list[FakeRuntime] = []
 
-    def make(store, lease_path):
+    def make(store, lease_path, **options):
         runtime = FakeRuntime(store, lease_path)
+        runtime.prompting = options.get("prompting")
         built.append(runtime)
         return runtime
 
@@ -56,7 +57,8 @@ def provider(monkeypatch):
     runtime_module.LlamaVulkanRuntime = make
     package = types.ModuleType("omnitensor_vulkan_runtime")
     package.runtime = runtime_module
-    package.workload_tasks = dict
+    package.workload_tasks = lambda: {"event-extraction": object, "selected-text-tools": object}
+    package.workload_prompting = lambda workload: workload
     monkeypatch.setitem(sys.modules, "omnitensor_vulkan_runtime", package)
     monkeypatch.setitem(sys.modules, "omnitensor_vulkan_runtime.runtime", runtime_module)
     return built
@@ -132,3 +134,41 @@ def test_a_prompt_trial_that_fails_still_releases_the_model(provider, monkeypatc
         )
 
     assert [runtime.terminated for runtime in provider] == [["__startup__"]]
+
+
+def test_omni_0672_each_workload_runs_with_its_own_production_prompting(
+    provider, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(harness, "confirm", lambda *_args: None)
+    monkeypatch.setattr(bench_cli.case_files, "load", lambda *_args: ())
+    workloads = ("event-extraction", "selected-text-tools")
+    bench_cli.run_model(
+        "model",
+        tmp_path / "model.gguf",
+        workloads,
+        case_root=tmp_path,
+        device=DEVICE,
+        lease_root=tmp_path,
+        say=lambda _message: None,
+    )
+    assert [runtime.prompting for runtime in provider] == list(workloads)
+
+
+def test_prompt_trial_runs_cases_with_the_selected_workload_policy(provider, monkeypatch, tmp_path):
+    monkeypatch.setattr(prompt_trial, "model_path", lambda *_args: tmp_path / "model.gguf")
+    monkeypatch.setattr(harness, "confirm", lambda *_args: None)
+    monkeypatch.setattr(prompt_trial.case_files, "load", lambda *_args: ())
+    run = prompt_trial.trial(
+        "event-extraction",
+        object(),
+        model_id="model",
+        device=DEVICE,
+        artifact_root=tmp_path,
+        library=None,
+        case_root=tmp_path,
+        lease_root=tmp_path,
+        answerable_only=True,
+        say=lambda _message: None,
+    )
+    assert run.outcomes == ()
+    assert provider[0].prompting == "event-extraction"

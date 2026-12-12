@@ -18,6 +18,7 @@ the token budget is the task's own.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -94,9 +95,28 @@ class Run:
         return sum(1 for outcome in self.outcomes if outcome.error)
 
 
+def _organizer_fragments(case: Case, request_id: str) -> tuple[SourceFragment, ...]:
+    from ..plugins.document_spans import page_spans  # noqa: PLC0415
+    from ..plugins.extraction import PageContent  # noqa: PLC0415
+    from ..plugins.file_organizer import organizer_metadata  # noqa: PLC0415
+
+    names = []
+    content = []
+    for index, source in enumerate(case.sources, start=1):
+        name, _, body = source.partition("\n")
+        if not body.strip() or Path(name).name != name or not name:
+            raise ValueError(f"{case.id} requires a basename and nonempty file content")
+        digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        spans = page_spans(request_id, index, name, digest, (PageContent(1, body),))
+        content.extend(span.fragment() for span in spans)
+        names.append(name)
+    return (*organizer_metadata(request_id, names), *content)
+
+
 def fragments(case: Case, request_id: str) -> tuple[SourceFragment, ...]:
     """A case's sources as the fragments a workload would have published."""
-    import hashlib  # noqa: PLC0415 - deferred: an optional or heavy dependency
+    if case.workload == "file-organizer":
+        return _organizer_fragments(case, request_id)
 
     built = []
     for index, text in enumerate(case.sources):
@@ -151,7 +171,7 @@ async def run_case(
             case,
             document,
             [fragment.reference for fragment in published],
-            [fragment.text for fragment in published],
+            case.sources,
         ),
         timing=Timing(elapsed, len(raw)),
         document=document,
@@ -249,6 +269,7 @@ def loaded_model(
     device,
     *,
     lease_root: Path,
+    workload: str,
     say: Callable[[str], None] = lambda _line: None,
 ) -> Iterator[LoadedModel]:
     """Load one model on one card, and give the card back however this ends.
@@ -262,6 +283,7 @@ def loaded_model(
     """
     import os  # noqa: PLC0415 - set before the runtime initialises Vulkan
 
+    from omnitensor_vulkan_runtime import workload_prompting  # noqa: PLC0415
     from omnitensor_vulkan_runtime.runtime import (  # noqa: PLC0415 - provider is optional
         MAX_RUNTIME_CONTEXT_TOKENS,
         LlamaVulkanRuntime,
@@ -271,7 +293,9 @@ def loaded_model(
     # always takes device 0, so the choice is which device *is* 0.
     os.environ["GGML_VK_VISIBLE_DEVICES"] = str(device.index)
     store = MemoryFragmentStore()
-    runtime = LlamaVulkanRuntime(store, lease_file(lease_root, device.index))
+    runtime = LlamaVulkanRuntime(
+        store, lease_file(lease_root, device.index), prompting=workload_prompting(workload)
+    )
     try:
         say(f"loading {model_path.name} on {device.name}")
         started = time.monotonic()

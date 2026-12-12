@@ -142,7 +142,7 @@ class FileOrganizerPlugin(ManagedPlugin):
         selected = self._validate_request(request)
         await self._progress(request, progress, "extract", 0.05)
         spans = await self._extract_spans(request, selected, cancellation, progress)
-        metadata = _metadata_fragments(request.job_id, selected)
+        metadata = organizer_metadata(request.job_id, [source.item.path for source in selected])
         await self._store.publish(
             request.job_id,
             (*metadata, *(span.fragment() for span in spans)),
@@ -396,15 +396,13 @@ def _plan_failure_detail(error: BaseException) -> str:
     return measured_failure_detail(code, getattr(error, "detail", "")) or str(code)
 
 
-def _metadata_fragments(
-    request_id: str, selected: Sequence[SelectedSource]
-) -> tuple[SourceFragment, ...]:
+def organizer_metadata(request_id: str, paths: Sequence[str]) -> tuple[SourceFragment, ...]:
     fragments: list[SourceFragment] = []
-    for index, source in enumerate(selected, start=1):
+    for index, path in enumerate(paths, start=1):
         text = json.dumps(
             {
                 "fileId": f"selected-file-{index}",
-                "fileName": Path(source.item.path).name,
+                "fileName": Path(path).name,
             },
             sort_keys=True,
             separators=(",", ":"),

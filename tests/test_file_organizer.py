@@ -22,10 +22,10 @@ from omnitensor.plugins.file_organizer import (
     FileOrganizerError,
     FileOrganizerPlugin,
     _duplicate_groups,
-    _metadata_fragments,
     _safe_folder,
     _safe_name,
     file_organizer_task,
+    organizer_metadata,
     review_only_plan,
 )
 from omnitensor.plugins.generation import (
@@ -480,7 +480,7 @@ def test_metadata_and_duplicate_helpers_expose_only_basenames_and_exact_digests(
     paths[1].write_text("other", encoding="utf-8")
     paths[2].write_text("same", encoding="utf-8")
     selected = select_sources("job-1", [str(path) for path in paths])
-    fragments = _metadata_fragments("job-1", selected)
+    fragments = organizer_metadata("job-1", [source.item.path for source in selected])
     assert [json.loads(fragment.text) for fragment in fragments] == [
         {"fileId": "selected-file-1", "fileName": "a.txt"},
         {"fileId": "selected-file-2", "fileName": "b.txt"},

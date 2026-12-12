@@ -12,7 +12,6 @@ from omnitensor_ncnn_embeddings import BgeVulkanEmbedder
 from omnitensor_vulkan_runtime import QualifiedWorkload, generation_context, hebrew_route
 
 from omnitensor.plugins.document_qa import DocumentQuestionPlugin
-from omnitensor.plugins.file_operations import FileOperationsPrompting
 from omnitensor.plugins.ocr_extraction import VulkanOcrExtractionAdapter
 
 BGE_ARTIFACT_ID = "bge-small-en-v1-5-ask-gpu"
@@ -22,7 +21,7 @@ OCR_REC_ARTIFACT_ID = "ppocrv6-medium-rec"
 
 def create() -> QualifiedWorkload:
     bootstrap, store, runtime, model, qualification, router = generation_context(
-        "ask-selected-files", FileOperationsPrompting()
+        "ask-selected-files"
     )
     # The measured Hebrew translation route, exactly as the inline workload
     # wires it: the file side grew the shared operation enum (OMNI-0617

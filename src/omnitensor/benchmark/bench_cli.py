@@ -2,8 +2,8 @@
 
     python -m omnitensor.benchmark.bench_cli --models qwen3-8b-q4-k-m,qwen3-4b-q4-k-m
 
-Grouped by model rather than by workload, because loading a model is the
-expensive part: one load, every case, then the next model. Results are written
+Cases are grouped by model and workload. Each workload uses its production
+prompt policy and gives the GPU lease back after each generation. Results are written
 after each model finishes, so a run that is interrupted after two hours still
 leaves two hours of findings behind.
 
@@ -100,15 +100,17 @@ def run_model(
     lease_root: Path,
     say,
 ) -> tuple[Run, ...]:
-    """Load one model once, then every case of every workload on it."""
-    with loaded_model(path, device, lease_root=lease_root, say=say) as loaded:
-        every_task = tasks()
-        runs = []
-        for workload in workloads:
-            task_factory = every_task.get(workload)
-            if task_factory is None:
-                say(f"skipping {workload}: this provider does not run it")
-                continue
+    """Run each workload in a runtime configured like its production worker."""
+    every_task = tasks()
+    runs = []
+    for workload in workloads:
+        task_factory = every_task.get(workload)
+        if task_factory is None:
+            say(f"skipping {workload}: this provider does not run it")
+            continue
+        with loaded_model(
+            path, device, lease_root=lease_root, workload=workload, say=say
+        ) as loaded:
             cases = case_files.load(workload, case_root)
             say(f"{model_id} · {workload}: {len(cases)} cases")
             outcomes = asyncio_run(
@@ -132,7 +134,7 @@ def run_model(
             if tally.failures():
                 say(f"  what failed: {json.dumps(tally.failures())}")
             runs.append(run)
-        return tuple(runs)
+    return tuple(runs)
 
 
 def fit_note(model_id: str, path: Path, device: VulkanDevice, say) -> bool:

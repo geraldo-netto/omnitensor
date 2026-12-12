@@ -127,7 +127,11 @@ def trial(
 ) -> Run:
     """Load the model once and run every selected case on one wording."""
     with loaded_model(
-        model_path(artifact_root, model_id, library), device, lease_root=lease_root, say=say
+        model_path(artifact_root, model_id, library),
+        device,
+        lease_root=lease_root,
+        workload=workload,
+        say=say,
     ) as loaded:
         cases = case_files.load(workload, case_root)
         if answerable_only:

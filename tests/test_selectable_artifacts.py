@@ -155,6 +155,7 @@ def test_the_inventory_says_of_every_artifact_whether_it_may_be_chosen():
     assert published == {
         "qwen3-5-9b-iq4-xs": True,
         "qwen3-8b-q4-k-m": True,
+        "qwen3-5-4b-q4-k-m": True,
         "bge-small-en-v1-5-ask-gpu": False,
         "ppocrv6-medium-det": False,
         "ppocrv6-medium-rec": False,

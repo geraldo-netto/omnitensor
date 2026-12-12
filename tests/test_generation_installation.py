@@ -339,6 +339,7 @@ DECLARED_ARTIFACTS = {
     "ask-selected-files": [
         "qwen3-5-9b-iq4-xs",
         "qwen3-8b-q4-k-m",
+        "qwen3-5-4b-q4-k-m",
         "bge-small-en-v1-5-ask-gpu",
         # The OCR extraction pair (OMNI-0615), fixed-role beside the embedder.
         "ppocrv6-medium-det",
@@ -362,7 +363,12 @@ DECLARED_ARTIFACTS = {
         "ppocrv6-medium-rec",
     ],
     "media-similarity": [],
-    "selected-text-tools": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "dictalm2-hebrew-q4-k-m"],
+    "selected-text-tools": [
+        "qwen3-5-9b-iq4-xs",
+        "qwen3-8b-q4-k-m",
+        "qwen3-5-4b-q4-k-m",
+        "dictalm2-hebrew-q4-k-m",
+    ],
 }
 
 

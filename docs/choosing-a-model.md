@@ -33,8 +33,7 @@ on its strength.
 [`benchmarks/results/applicability.json`](../benchmarks/results/applicability.json)
 labels every archived run: `current` (answers satisfy the contract of their
 day and today's), `superseded-contract`, `contract-invalid` or `no-documents`.
-Only `current` runs may support a quality claim, and today they are all
-Qwen3.5-9B IQ4_XS on the RX 6600 XT:
+Only `current` runs may support a quality claim. The following earlier results used Qwen3.5-9B IQ4_XS on the RX 6600 XT:
 
 | workload | result | run |
 | --- | --- | --- |
@@ -151,14 +150,14 @@ manifest. A library file is a source for that installation — pass its path to
 the installer (see `docs/qwen-workload-installation.md`) instead of
 downloading it again. The installer streams the complete file and checks its SHA-256.
 
-The library catalogues pin bytes and provenance and claim nothing else: no
-workload has been measured on any of them (OMNI-0672), and their providers say
-`requires-local-workload-acceptance`.
+On 2026-12-12, Qwen3.5-4B Q4_K_M and the 9B IQ4_XS incumbent each returned ten correct, schema-valid answers on ten file-question cases and ten on ten selected-text cases. On the RX 6600 XT the 4B averaged 15.91 and 15.80 seconds per case respectively. The 9B averaged 18.56 and 18.87 seconds. For these two workloads the 4B is a selectable smaller option. Event extraction scored 2/16 for the 4B and 8/16 for the incumbent. Keep the event choice independent. The organizer requires its own corrected run with the worker's file IDs and evidence spans.
+
+See the individual workload measurements in [the local-library comparison](../benchmarks/results/model-library/workload-comparison.json).
 
 | catalogue id | file | weights | fits the 8 GiB RX 6600 XT whole? |
 | --- | --- | --- | --- |
 | `qwen3-5-4b-q4-k-m` | `Qwen3.5-4B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 2.6 GiB | yes |
-| `qwen3-5-9b-q4-k-m` (already catalogued for vision) | `Qwen3.5-9B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 5.3 GiB | estimated yes at 32,768 tokens with q8_0 KV (6.32 GiB total) |
+| `qwen3-5-9b-q4-k-m` (already catalogued for vision) | `Qwen3.5-9B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 5.3 GiB | yes, 33/33 layers with 32,768 context and q8_0 KV |
 | `gemma-4-31b-it-qat-q4-0` | `gemma-4-31B_q4_0-it.gguf` | 16.4 GiB | no |
 | `glm-4-7-flash-q4-k-m` | `GLM-4.7-Flash-Q4_K_M.gguf` | 17.1 GiB | no |
 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | `Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf` | 17.3 GiB | no |

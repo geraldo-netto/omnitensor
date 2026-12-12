@@ -1,6 +1,6 @@
 {
  "workload": "file-organizer",
- "note": "One fragment per file: its name, then what it contains. Expectations name the task's own answer shape — `suggestions` — not the `plan` the plugin maps it to afterwards; this harness measures the model, so it asks for what the model emits. The answer names a file `selected-file-N`, N being its fragment's position, never by its name, so a case that asks about one file says so with `suggests_for` or `keeps_name` over that identity rather than with `contains`, which only prose can satisfy (OMNI-0662).",
+ "note": "Each fixture source gives the basename on its first line and the extracted body below. The harness publishes the worker’s ordered metadata fragments followed by its content spans. Expectations name the task's own answer shape — `suggestions` — not the `plan` the plugin maps it to afterwards; this harness measures the model, so it asks for what the model emits. The answer names a file `selected-file-N`, N being its fragment's position, never by its name, so a case that asks about one file says so with `suggests_for` or `keeps_name` over that identity rather than with `contains`, which only prose can satisfy (OMNI-0662).",
  "cases": [
   {
    "id": "organize-two-invoices",

@@ -15,6 +15,7 @@ from omnitensor.plugins.event_workload import (
     EventRecoveryJournal,
     event_generation_task,
 )
+from omnitensor.plugins.file_operations import FileOperationsPrompting
 from omnitensor.plugins.file_organizer import FileOrganizerPlugin, file_organizer_task
 from omnitensor.plugins.fragments import MemoryFragmentStore
 from omnitensor.plugins.generation import (
@@ -244,7 +245,20 @@ def _provenance(artifact) -> ArtifactProvenance:
     )
 
 
-def generation_context(plugin_id: str, prompting: TaskPrompting = NO_PROMPTING):
+def workload_prompting(plugin_id: str) -> TaskPrompting:
+    """Prompt policy shared by the worker and the benchmark for this workload."""
+    return _PROMPTING[plugin_id]()
+
+
+_PROMPTING = {
+    "ask-selected-files": FileOperationsPrompting,
+    "event-extraction": EventPrompting,
+    "file-organizer": lambda: NO_PROMPTING,
+    "selected-text-tools": SelectedTextPrompting,
+}
+
+
+def generation_context(plugin_id: str):
     """Everything a Qwen workload needs before its own plugin is built.
 
     Public because a workload distribution that is more than a re-export —
@@ -255,12 +269,7 @@ def generation_context(plugin_id: str, prompting: TaskPrompting = NO_PROMPTING):
     bootstrap = current_plugin_bootstrap(plugin_id)
     if bootstrap.accelerator_lease_path is None:
         raise RuntimeError("GPU accelerator grant is unavailable")
-    # The model a person chose, or this workload's default. The default is read
-    # from the receipt rather than kept as a constant here: a second copy of it
-    # went stale the day the default moved to the 9B, and nothing would have
-    # said so. Its receipt is verified for *this* workload below, so an
-    # unqualified pair refuses to start rather than quietly answering with
-    # something nobody measured.
+    # Each profile's choice overrides its own shipped default.
     model = bootstrap.chosen_or(default_model(plugin_id))
     qualification = load_qualification(
         plugin_id,
@@ -269,7 +278,9 @@ def generation_context(plugin_id: str, prompting: TaskPrompting = NO_PROMPTING):
         _TASKS[plugin_id](),
     )
     store = MemoryFragmentStore()
-    runtime = LlamaVulkanRuntime(store, bootstrap.accelerator_lease_path, prompting=prompting)
+    runtime = LlamaVulkanRuntime(
+        store, bootstrap.accelerator_lease_path, prompting=workload_prompting(plugin_id)
+    )
     descriptor = GenerationProviderDescriptor(
         provider_id="qwen3-workloads-gpu",
         accelerator="gpu",
@@ -308,9 +319,7 @@ def workload_tasks() -> dict[str, Callable[[], GenerationTask]]:
 
 
 def create_event_extraction() -> QualifiedWorkload:
-    bootstrap, store, runtime, model, qualification, router = generation_context(
-        "event-extraction", EventPrompting()
-    )
+    bootstrap, store, runtime, model, qualification, router = generation_context("event-extraction")
     if bootstrap.state_path is None:
         raise RuntimeError("event recovery state is unavailable")
     plugin = EventExtractionPlugin(
@@ -355,7 +364,7 @@ hebrew_route = _hebrew_route
 
 def create_selected_text_tools() -> QualifiedWorkload:
     bootstrap, store, runtime, model, qualification, router = generation_context(
-        "selected-text-tools", SelectedTextPrompting()
+        "selected-text-tools"
     )
     if bootstrap.state_path is None:
         raise RuntimeError("selected-text load receipt state is unavailable")

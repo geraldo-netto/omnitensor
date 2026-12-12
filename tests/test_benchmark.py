@@ -73,6 +73,25 @@ def test_benchmark_fragment_references_fit_answer_contracts(
         assert fragment.text_sha256 == fragment.source_sha256
 
 
+def test_omni_0672_organizer_uses_worker_metadata_and_exact_content_spans():
+    case = Case("organize", "file-organizer", ("a.txt\nAlpha", "b.txt\nBravo"))
+    meta_a, meta_b, span_a, span_b = fragments(case, "bench-organize")
+    assert [json.loads(item.text) for item in (meta_a, meta_b)] == [
+        {"fileId": "selected-file-1", "fileName": "a.txt"},
+        {"fileId": "selected-file-2", "fileName": "b.txt"},
+    ]
+    assert [(item.text, item.reference) for item in (span_a, span_b)] == [
+        ("Alpha", "private:bench-organize:source:1:page:1:span:0-5"),
+        ("Bravo", "private:bench-organize:source:2:page:1:span:0-5"),
+    ]
+
+
+@pytest.mark.parametrize("source", ["a.txt", "a.txt\n", "\ncontents", "../a.txt\ncontents"])
+def test_organizer_fixture_requires_basename_and_body(source):
+    with pytest.raises(ValueError):
+        fragments(Case("organize", "file-organizer", (source,)), "bench-organize")
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("reply", ["supplied", "invented", "invalid-json", "runtime-error"])
 async def test_benchmark_citations_and_fragment_cleanup(reply):
