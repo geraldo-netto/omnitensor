@@ -29,6 +29,7 @@ REQUIRED_SCHEMAS = (
     "control-request.schema.json",
     "control-reply.schema.json",
     "runtime-contract.schema.json",
+    "runtime-capabilities.schema.json",
     "runtime-snapshot.schema.json",
     "runtime-command.schema.json",
     "runtime-acknowledgement.schema.json",
