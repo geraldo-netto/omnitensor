@@ -18,7 +18,6 @@ from .budgets import (
 from .ipc import HandshakeOffer, handshake_frame
 from .sandbox import FilesystemSandbox
 
-MAX_SUPERVISED_WORKERS = 128
 MAX_WORKER_ARGUMENTS = 128
 MAX_WORKER_ARGUMENT_CHARS = 4096
 DEFAULT_HANDSHAKE_TIMEOUT_SECONDS = 5.0
@@ -234,13 +233,10 @@ def seal_worker_diagnostics(process: WorkerProcess) -> None:
 def validate_specs(
     specs: Sequence[WorkerSpec],
     *,
-    max_workers: int = MAX_SUPERVISED_WORKERS,
     max_arguments: int = MAX_WORKER_ARGUMENTS,
     max_argument_chars: int = MAX_WORKER_ARGUMENT_CHARS,
     validate_offer: Callable[[HandshakeOffer], object] = handshake_frame,
 ) -> tuple[WorkerSpec, ...]:
-    if len(specs) > max_workers:
-        raise ValueError(f"at most {max_workers} workers may be supervised")
     ordered = tuple(sorted(specs, key=lambda spec: spec.plugin_id))
     if len({spec.plugin_id for spec in ordered}) != len(ordered):
         raise ValueError("worker plugin IDs must be unique")
@@ -318,7 +314,6 @@ __all__ = [
     "DEFAULT_HANDSHAKE_TIMEOUT_SECONDS",
     "DEFAULT_STARTUP_TIMEOUT_SECONDS",
     "DEFAULT_STOP_TIMEOUT_SECONDS",
-    "MAX_SUPERVISED_WORKERS",
     "MAX_WORKER_ARGUMENT_CHARS",
     "MAX_WORKER_ARGUMENTS",
     "WorkerDiagnosticTail",

@@ -39,7 +39,6 @@ from .supervisor_process import (
     DEFAULT_HANDSHAKE_TIMEOUT_SECONDS,
     DEFAULT_STARTUP_TIMEOUT_SECONDS,
     DEFAULT_STOP_TIMEOUT_SECONDS,
-    MAX_SUPERVISED_WORKERS,
     MAX_WORKER_ARGUMENT_CHARS,
     MAX_WORKER_ARGUMENTS,
     AsyncioSubprocessLauncher,
@@ -80,7 +79,6 @@ async def _force_stop(process: WorkerProcess, timeout: float) -> bool:
 def _validate_specs(specs: Sequence[WorkerSpec]) -> tuple[WorkerSpec, ...]:
     return _validate_specs_owner(
         specs,
-        max_workers=MAX_SUPERVISED_WORKERS,
         max_arguments=MAX_WORKER_ARGUMENTS,
         max_argument_chars=MAX_WORKER_ARGUMENT_CHARS,
         validate_offer=handshake_frame,

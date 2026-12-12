@@ -325,6 +325,37 @@ def test_omni_0705_an_inventory_past_the_old_128_plugins_is_contract_valid():
     assert validate_document(INVENTORY_SCHEMA, document) == []
 
 
+def test_omni_0708_a_plugin_past_the_old_per_plugin_maxima_is_contract_valid():
+    """The inventory capped one plugin's artifacts at 16, permissions and protocol
+    capabilities at 32, its configuration schema at 64 members and its secret
+    keys at 64, so one such plugin made the whole inventory invalid."""
+    secrets = {
+        f"key-{index:02d}": {"type": "string", "x-omnitensor-secret": True} for index in range(70)
+    }
+    configuration = {"type": "object", "properties": secrets}
+    configuration.update({f"x-note-{index:02d}": index for index in range(70)})
+    plugin = resolved(
+        artifacts=[artifact(f"model-{index:02d}") for index in range(20)],
+        permissions=[f"read:/srv/data-{index:02d}" for index in range(40)],
+        configuration=configuration,
+    )
+    plugin.manifest["plugin"]["protocol"]["capabilities"] = [
+        f"cap-{index:02d}" for index in range(40)
+    ]
+
+    document = build_plugin_inventory(
+        [plugin], resolve_artifact=ready, generated_at_ms=1_700_000_000_000
+    )
+
+    [entry] = document["plugins"]
+    assert len(entry["artifacts"]) == 20
+    assert len(entry["permissions"]) == 40
+    assert len(entry["protocol"]["capabilities"]) == 40
+    assert len(entry["configurationSchema"]) == 72
+    assert len(entry["secretConfigurationKeys"]) == 70
+    assert validate_document(INVENTORY_SCHEMA, document) == []
+
+
 def test_an_empty_inventory_is_still_contract_valid():
     document = build_plugin_inventory([], resolve_artifact=ready, generated_at_ms=1_700_000_000_000)
     assert validate_document(INVENTORY_SCHEMA, document) == []

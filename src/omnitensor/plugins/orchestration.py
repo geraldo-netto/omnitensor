@@ -48,8 +48,6 @@ from .policy import PipelinePolicyGate
 from .runner import STAGE_ORDER, PipelineRunner
 from .worker_budgets import flow_deadline_for
 
-MAX_RUNNERS = 256
-
 # A stage sees only the previous stage's output, and those outputs are a closed
 # set the state machine validates — so the job's identity travels beside the
 # chain rather than through it.  It is set once at submission, in the caller's
@@ -430,8 +428,6 @@ def build_plugin_runners(
         raise OrchestrationError(
             "cancellations-invalid", "cancellations must be a JobCancellationRegistry"
         )
-    if len(workloads) > MAX_RUNNERS:
-        raise OrchestrationError("too-many-profiles", f"at most {MAX_RUNNERS} profiles are wired")
     runners: dict[str, PipelineRunner] = {}
     skipped: dict[str, str] = {}
     for profile_id, workload in sorted(workloads.items()):

@@ -39,8 +39,6 @@ DEFAULT_SOCKET_PATH = "/run/omnitensor/bpf-aggregate.sock"
 DEFAULT_MAX_AGGREGATE_BYTES = 256 * 1024
 DEFAULT_TIMEOUT_SECONDS = 2.0
 AGGREGATE_VERSION = 1
-MAX_SERIES = 64
-MAX_BUCKETS = 64
 MAX_NAME_LENGTH = 64
 MAX_COUNT = 2**53 - 1
 # Scale from a histogram's declared unit to the microseconds the feature
@@ -230,14 +228,14 @@ def parse_aggregate(document: object) -> KernelAggregate:
 
 
 def _histograms(raw: object) -> tuple[LatencyHistogram, ...]:
-    if not isinstance(raw, list) or len(raw) > MAX_SERIES:
+    if not isinstance(raw, list):
         raise KernelTelemetryError("aggregate-invalid", "histograms are invalid")
     parsed = []
     for item in raw:
         if not isinstance(item, Mapping):
             raise KernelTelemetryError("aggregate-invalid", "histogram must be an object")
         buckets = item.get("buckets")
-        if not isinstance(buckets, list) or len(buckets) > MAX_BUCKETS:
+        if not isinstance(buckets, list):
             raise KernelTelemetryError("aggregate-invalid", "histogram buckets are invalid")
         for count in buckets:
             if isinstance(count, bool) or not isinstance(count, int) or not 0 <= count <= MAX_COUNT:
@@ -253,7 +251,7 @@ def _histograms(raw: object) -> tuple[LatencyHistogram, ...]:
 
 
 def _counters(raw: object) -> tuple[KernelCounter, ...]:
-    if not isinstance(raw, list) or len(raw) > MAX_SERIES:
+    if not isinstance(raw, list):
         raise KernelTelemetryError("aggregate-invalid", "counters are invalid")
     parsed = []
     for item in raw:

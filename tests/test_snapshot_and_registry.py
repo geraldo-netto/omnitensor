@@ -149,6 +149,31 @@ def test_omni_0705_profiles_past_the_old_256_are_a_valid_snapshot(fake_nodes):
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
 
+def test_omni_0708_kernel_series_past_the_old_64_are_a_valid_snapshot(fake_nodes):
+    """The schema capped kernel histograms, their buckets and counters at 64,
+    so a helper exporting one more published no snapshot at all."""
+    add_pcie_tpu(fake_nodes)
+    aggregate = kernel_telemetry.KernelAggregate(
+        kernel_telemetry.KernelTelemetryState.READY,
+        histograms=tuple(
+            kernel_telemetry.LatencyHistogram(f"h-{index}", "us", (1,) * 70) for index in range(70)
+        ),
+        counters=tuple(kernel_telemetry.KernelCounter(f"c-{index}", index) for index in range(70)),
+    )
+
+    snapshot = build_snapshot(
+        devices=detect_devices(fake_nodes),
+        metrics={},
+        profiles={},
+        generated_at_ms=1,
+        **snapshot_blocks(kernel_telemetry=aggregate.document()),
+    )
+
+    assert len(snapshot["kernelTelemetry"]["histograms"]) == 70
+    assert len(snapshot["kernelTelemetry"]["counters"]) == 70
+    assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+
 def test_snapshot_is_contract_valid_and_written_atomically(fake_nodes, tmp_path):
     add_pcie_tpu(fake_nodes)
     devices = detect_devices(fake_nodes)

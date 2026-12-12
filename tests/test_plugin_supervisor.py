@@ -6,7 +6,6 @@ from dataclasses import dataclass
 import pytest
 
 from omnitensor.plugins import (
-    MAX_SUPERVISED_WORKERS,
     MAX_WORKER_ARGUMENT_CHARS,
     MAX_WORKER_ARGUMENTS,
     AsyncioSubprocessLauncher,
@@ -1232,7 +1231,18 @@ def test_timeouts_must_be_positive_numbers(timeout):
         PluginWorkerSupervisor(cancel_timeout=timeout)
 
 
-def test_worker_specs_are_bounded_unique_and_protocol_validated():
+def test_any_number_of_workers_is_supervised():
+    """OMNI-0708: past 128 specs the supervisor refused to start any worker,
+    whatever the host could hold. The count of installed plugins is not capped."""
+    from omnitensor.plugins.supervisor_process import validate_specs  # noqa: PLC0415
+
+    specs = [worker_spec(f"plugin-{index:03d}") for index in range(200)]
+    assert [spec.plugin_id for spec in validate_specs(specs)] == sorted(
+        spec.plugin_id for spec in specs
+    )
+
+
+def test_worker_specs_are_unique_and_protocol_validated():
     async def rejected(specs, match):
         supervisor = PluginWorkerSupervisor(FakeLauncher())
         with pytest.raises(ValueError, match=match):
@@ -1240,10 +1250,6 @@ def test_worker_specs_are_bounded_unique_and_protocol_validated():
         assert not supervisor.running
 
     async def scenario():
-        await rejected(
-            [worker_spec(f"plugin-{index}") for index in range(MAX_SUPERVISED_WORKERS + 1)],
-            "at most 128 workers",
-        )
         await rejected([worker_spec("same"), worker_spec("same")], "must be unique")
         await rejected([WorkerSpec("empty", ())], "argv must contain")
         await rejected(

@@ -311,7 +311,6 @@
         },
         "histograms": {
           "type": "array",
-          "maxItems": 64,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -333,7 +332,6 @@
               },
               "buckets": {
                 "type": "array",
-                "maxItems": 64,
                 "items": {
                   "$ref": "#/$defs/kernelCount"
                 }
@@ -343,7 +341,6 @@
         },
         "counters": {
           "type": "array",
-          "maxItems": 64,
           "items": {
             "type": "object",
             "additionalProperties": false,

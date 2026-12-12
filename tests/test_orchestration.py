@@ -456,10 +456,13 @@ def test_recovery_accepts_a_structural_cancellation_journal():
     assert recover_interrupted_jobs(Journal()) is interrupted
 
 
-def test_the_number_of_wired_profiles_is_bounded(tmp_path):
+def test_every_profile_of_a_large_catalog_is_wired(tmp_path):
+    """OMNI-0708: past 256 profiles no runner was wired at all, in a catalogue
+    OMNI-0705 made valid. Every profile that can execute gets its runner."""
     catalog = {f"profile-{index}": workload(f"profile-{index}") for index in range(300)}
-    with pytest.raises(OrchestrationError, match="too-many-profiles"):
-        runners(tmp_path, catalog)
+    built, _registry = runners(tmp_path, catalog)
+    assert sorted(built.runners) == sorted(catalog)
+    assert not built.skipped
 
 
 def test_a_profile_declaring_no_permissions_still_runs(tmp_path):

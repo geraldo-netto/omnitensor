@@ -153,7 +153,6 @@
             },
             "capabilities": {
               "type": "array",
-              "maxItems": 32,
               "uniqueItems": true,
               "items": {
                 "type": "string",
@@ -178,7 +177,6 @@
         },
         "artifacts": {
           "type": "array",
-          "maxItems": 16,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -223,7 +221,6 @@
         },
         "permissions": {
           "type": "array",
-          "maxItems": 32,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -245,8 +242,7 @@
           }
         },
         "configurationSchema": {
-          "type": "object",
-          "maxProperties": 64
+          "type": "object"
         },
         "inputSchema": {
           "description": "Verbatim copy of the manifest's plugin.schemas.input: what this workload accepts as a job payload. Every manifest declares one, so every entry carries it.",
@@ -270,7 +266,6 @@
         },
         "secretConfigurationKeys": {
           "type": "array",
-          "maxItems": 64,
           "uniqueItems": true,
           "items": {
             "type": "string",

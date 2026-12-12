@@ -31,7 +31,6 @@ PUBLIC_FACADE_NAMES = (
     "HandshakeAgreement",
     "IDLE_WORKER_DETAIL",
     "IPCProtocolError",
-    "MAX_SUPERVISED_WORKERS",
     "MAX_WORKER_ARGUMENTS",
     "MAX_WORKER_ARGUMENT_CHARS",
     "PluginRequest",
@@ -159,7 +158,6 @@ def test_supervisor_coordinator_resolves_facade_defaults_and_callbacks(monkeypat
 
     validation = []
     offer_validator = object()
-    monkeypatch.setattr(supervisor, "MAX_SUPERVISED_WORKERS", 7)
     monkeypatch.setattr(supervisor, "MAX_WORKER_ARGUMENTS", 8)
     monkeypatch.setattr(supervisor, "MAX_WORKER_ARGUMENT_CHARS", 9)
     monkeypatch.setattr(supervisor, "handshake_frame", offer_validator)
@@ -174,7 +172,6 @@ def test_supervisor_coordinator_resolves_facade_defaults_and_callbacks(monkeypat
         (
             [spec],
             {
-                "max_workers": 7,
                 "max_arguments": 8,
                 "max_argument_chars": 9,
                 "validate_offer": offer_validator,

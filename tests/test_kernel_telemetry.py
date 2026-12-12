@@ -99,7 +99,6 @@ def test_an_ordinary_aggregate_is_not_mistaken_for_an_identifying_one():
         {"histograms": [{"name": "x", "unit": "us", "buckets": [True]}]},
         {"histograms": [{"name": "x", "unit": "us", "buckets": "many"}]},
         {"histograms": ["not-an-object"]},
-        {"histograms": [{"name": "x", "unit": "us", "buckets": [0] * 100}]},
         {"counters": {}},
         {"counters": ["not-an-object"]},
         {"counters": [{"name": "x", "value": -1}]},
@@ -116,18 +115,21 @@ def test_a_non_object_aggregate_is_refused():
         parse_aggregate(["not", "an", "object"])
 
 
-def test_aggregate_bounds_accept_their_exact_safe_limits():
-    histograms = [{"name": f"h-{index}", "unit": "us", "buckets": []} for index in range(64)]
-    histograms[0]["buckets"] = [0] * 63 + [2**53 - 1]
-    counters = [{"name": f"c-{index}", "value": 0} for index in range(64)]
+def test_an_aggregate_of_any_size_is_read_whole():
+    """OMNI-0708: 64 series and 64 buckets were refused as invalid, so a helper
+    that exported one more published nothing at all. The size is not capped;
+    only each count stays a JSON-safe integer."""
+    histograms = [{"name": f"h-{index}", "unit": "us", "buckets": []} for index in range(100)]
+    histograms[0]["buckets"] = [0] * 99 + [2**53 - 1]
+    counters = [{"name": f"c-{index}", "value": 0} for index in range(100)]
     counters[-1]["value"] = 2**53 - 1
 
     aggregate = parse_aggregate(document(histograms=histograms, counters=counters))
 
-    assert len(aggregate.histograms) == 64
-    assert len(aggregate.histograms[0].buckets) == 64
+    assert len(aggregate.histograms) == 100
+    assert len(aggregate.histograms[0].buckets) == 100
     assert aggregate.histograms[0].buckets[-1] == 2**53 - 1
-    assert len(aggregate.counters) == 64
+    assert len(aggregate.counters) == 100
     assert aggregate.counters[0].value == 0
     assert aggregate.counters[-1].value == 2**53 - 1
 
