@@ -80,6 +80,7 @@ small:
 | Prefer a card, set a weight | `apply-command` `set-profile-device`, `set-profile-weight` |
 | Choose the card every model uses unless a workload prefers another | `apply-command` `set-default-device` |
 | Choose the model a workload runs | `apply-command` `set-profile-model` |
+| Choose how many plugin jobs run at once | `apply-command` `set-plugin-slots` |
 | Run something | `submit-job`, `get-job-result`, `cancel-job` |
 | Configure a workload | `apply-command` `set-profile-configuration` |
 

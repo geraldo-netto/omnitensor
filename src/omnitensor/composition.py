@@ -17,7 +17,6 @@ from .control import ControlService
 from .device_registry import DeviceRegistry
 from .host import build_host_ports
 from .kernel_telemetry import UnixSocketAggregateSource
-from .plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
 from .plugins.artifact_installation import ArtifactInstaller
 from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
@@ -102,20 +101,6 @@ def _env_accelerator_device_ids(
     }
 
 
-def _env_plugin_slots(environ: Mapping[str, str] | None = None) -> int:
-    """How many plugin jobs may run at once, from the environment.
-
-    An unset or unreadable value is the default rather than a startup failure:
-    the pool is a tuning knob, and refusing to start over a typo in it would
-    take the whole runtime down for a number that has a sane answer.
-    """
-    source = os.environ if environ is None else environ
-    raw = source.get("OMNITENSOR_PLUGIN_SLOTS", "").strip()
-    if not raw.isdigit():
-        return DEFAULT_MAX_CONCURRENT
-    return max(1, min(MAX_CONCURRENT_LIMIT, int(raw)))
-
-
 @dataclass(frozen=True)
 class ServiceEnvironment:
     """Validated path/device values at the process environment boundary."""
@@ -129,7 +114,6 @@ class ServiceEnvironment:
     input_roots: tuple[Path, ...]
     selected_file_roots: tuple[Path, ...]
     accelerator_device_ids: dict[str, str]
-    plugin_slots: int
 
     @classmethod
     def read(cls, environ: Mapping[str, str] | None = None) -> ServiceEnvironment:
@@ -145,7 +129,6 @@ class ServiceEnvironment:
             input_roots=_env_input_roots(environ),
             selected_file_roots=_env_selected_file_roots(environ),
             accelerator_device_ids=_env_accelerator_device_ids(environ),
-            plugin_slots=_env_plugin_slots(environ),
         )
 
     def service_options(self) -> dict[str, Any]:
@@ -159,7 +142,6 @@ class ServiceEnvironment:
             "input_roots": self.input_roots,
             "selected_file_roots": self.selected_file_roots,
             "accelerator_device_ids": self.accelerator_device_ids,
-            "plugin_slots": self.plugin_slots,
         }
 
 

@@ -657,3 +657,19 @@ def test_a_profile_runs_on_its_pin_then_the_default_then_the_runtimes_choice(def
         assert resolved == pins[asked]
     else:
         assert resolved == default
+
+
+@given(value=st.integers(-5, 40) | st.booleans() | st.none() | st.floats() | st.text(max_size=3))
+def test_a_stored_plugin_slots_value_is_a_width_or_nothing(tmp_path_factory, value):
+    """OMNI-0676: whatever the policy file holds, the pool gets 1..32 or the runtime's own."""
+    from omnitensor.state import PolicyStore  # noqa: PLC0415
+
+    path = tmp_path_factory.mktemp("policy") / "policy.json"
+    path.write_text(json.dumps({"pluginSlots": value}))
+
+    slots = PolicyStore(path, {}).load().plugin_slots
+
+    if type(value) is int and 1 <= value <= 32:
+        assert slots == value
+    else:
+        assert slots is None

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .atomicio import write_json_atomic
+from .plugin_admission import MAX_CONCURRENT_LIMIT
 
 MIN_WEIGHT = 1
 MAX_WEIGHT = 5
@@ -65,6 +66,10 @@ class PolicyState:
     # card that drives the monitors is a poor place for a compute job, because
     # one hung submission resets that card and takes the display server with it.
     default_device: str | None = None
+    # How many plugin jobs may run at once across every plugin, when a person
+    # chose. Absent means the runtime's own width. It was the unit environment
+    # variable OMNITENSOR_PLUGIN_SLOTS, which no client could change (OMNI-0676).
+    plugin_slots: int | None = None
     revision: int = 0
 
     def device_for(self, profile_id: str | None) -> str | None:
@@ -98,6 +103,8 @@ class PolicyState:
         document = {"revision": self.revision, "paused": self.paused, "profiles": profiles}
         if self.default_device is not None:
             document["defaultDeviceId"] = self.default_device
+        if self.plugin_slots is not None:
+            document["pluginSlots"] = self.plugin_slots
         return document
 
     def portfolio(self) -> dict:
@@ -110,7 +117,19 @@ class PolicyState:
             "deviceChoices": dict(sorted(self.device_choices.items())),
             "modelChoices": dict(sorted(self.model_choices.items())),
             "defaultDeviceId": self.default_device,
+            "pluginSlots": self.plugin_slots,
         }
+
+
+def plugin_slots_value(value: object) -> int | None:
+    """A width a person may choose, or None for anything else.
+
+    Whole numbers from 1 to the pool's own limit. A bool is not a number here,
+    though Python counts it as one.
+    """
+    if type(value) is int and 1 <= value <= MAX_CONCURRENT_LIMIT:
+        return value
+    return None
 
 
 def _adopt_stored_profiles(profiles: dict[str, ProfilePolicy], supplied: dict) -> None:
@@ -195,6 +214,7 @@ class PolicyStore:
                 and GPU_DEVICE_ID_PATTERN.fullmatch(default_device)
                 else None
             ),
+            plugin_slots=plugin_slots_value(raw.get("pluginSlots")),
             revision=_sanitized_revision(raw.get("revision")),
         )
 
@@ -208,6 +228,7 @@ class PolicyStore:
             "deviceChoices": dict(sorted(state.device_choices.items())),
             "modelChoices": dict(sorted(state.model_choices.items())),
             "defaultDeviceId": state.default_device,
+            "pluginSlots": state.plugin_slots,
             "revision": state.revision,
         }
         write_json_atomic(self._path, payload, prefix=".policy-")

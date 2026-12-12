@@ -64,6 +64,7 @@ def acknowledgement(**changes):
             "deviceChoices": {},
             "modelChoices": {},
             "defaultDeviceId": None,
+            "pluginSlots": None,
         },
     }
     document.update(changes)

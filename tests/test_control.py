@@ -1037,3 +1037,47 @@ def test_an_adoption_reaches_the_listener_named_after_the_fact(tmp_path):
 
     assert adopted == ("external-example",)
     assert applied == [True]
+
+
+def test_plugin_slots_are_validated_persisted_acknowledged_and_cleared():
+    """OMNI-0676: the pool's width is policy a client sets, not a unit variable."""
+    store = MemoryStore()
+    control = selectable_control(store)
+
+    chosen = apply(control, command("set-plugin-slots", None, 2))
+
+    assert chosen["status"] == "applied"
+    assert chosen["portfolio"]["pluginSlots"] == 2
+    assert store.saved[-1].plugin_slots == 2
+
+    cleared = apply(control, command("set-plugin-slots", None, None, revision=1))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["pluginSlots"] is None
+    assert store.saved[-1].plugin_slots is None
+
+
+@pytest.mark.parametrize(
+    ("profile_id", "value"),
+    [("visual-library", 2), (None, 0), (None, 33), (None, True), (None, "4"), (None, 2.5)],
+)
+def test_the_plugin_slots_command_is_closed_on_the_wire(profile_id, value):
+    """It names no profile and carries a width from 1 to 32 or nothing."""
+    control = selectable_control()
+
+    refused = apply(control, command("set-plugin-slots", profile_id, value))
+
+    assert refused["status"] == "rejected"
+    assert control.state.plugin_slots is None
+    assert control.state.revision == 0
+
+
+def test_a_width_the_schema_would_pass_is_still_checked_by_the_runtime():
+    from omnitensor.control import _set_plugin_slots  # noqa: PLC0415
+
+    state = PolicyState()
+
+    assert _set_plugin_slots(state, 40) == "Plugin slots must be a whole number from 1 to 32"
+    assert state.plugin_slots is None
+    assert _set_plugin_slots(state, 32) is None
+    assert state.plugin_slots == 32

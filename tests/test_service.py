@@ -1104,6 +1104,29 @@ def test_a_plugin_weight_reaches_the_pool_that_orders_plugin_jobs(fake_nodes, tm
     assert service._plugin_queue.max_concurrent == DEFAULT_MAX_CONCURRENT
 
 
+def test_a_changed_plugin_slots_policy_resizes_the_pool_now(fake_nodes, tmp_path):
+    """OMNI-0676: the width was read once from the unit environment at start."""
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
+
+    service.control.state.plugin_slots = 2
+    service._policy_changed()
+    assert service._plugin_queue.max_concurrent == 2
+
+    service.control.state.plugin_slots = None
+    service._policy_changed()
+    assert service._plugin_queue.max_concurrent == DEFAULT_MAX_CONCURRENT
+
+
+def test_a_stored_plugin_slots_policy_is_the_width_at_start(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    (tmp_path / "state").mkdir(exist_ok=True)
+    (tmp_path / "state/policy.json").write_text('{"pluginSlots": 3}')
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
+
+    assert service._plugin_queue.max_concurrent == 3
+
+
 def test_unpersistable_plugin_adoption_is_retried_on_the_next_publish(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
 

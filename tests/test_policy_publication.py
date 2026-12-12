@@ -134,6 +134,27 @@ class TestTheDocument:
             "defaultDeviceId": "gpu-renderD128",
         }
 
+    def test_chosen_plugin_slots_are_published_beside_the_pause(self):
+        state = PolicyState(plugin_slots=2, revision=3)
+
+        assert state.snapshot_document() == {
+            "revision": 3,
+            "paused": False,
+            "profiles": {},
+            "pluginSlots": 2,
+        }
+        assert state.portfolio()["pluginSlots"] == 2
+        assert "pluginSlots" not in PolicyState().snapshot_document()
+        assert PolicyState().portfolio()["pluginSlots"] is None
+
+    def test_chosen_plugin_slots_are_published_contract_valid(self, fake_nodes, tmp_path):
+        add_gpu(fake_nodes, node=128)
+        snapshot, state = published(fake_nodes, tmp_path, command("set-plugin-slots", value=1))
+
+        assert snapshot["policy"]["pluginSlots"] == 1
+        assert state.plugin_slots == 1
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
     def test_no_default_device_publishes_no_key(self):
         """Absent means the runtime chooses, the same as on a profile."""
         assert "defaultDeviceId" not in PolicyState().snapshot_document()

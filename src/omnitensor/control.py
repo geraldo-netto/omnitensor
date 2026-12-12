@@ -18,6 +18,7 @@ import re
 import time
 from pathlib import Path
 
+from .plugin_admission import MAX_CONCURRENT_LIMIT
 from .plugins.offloop import run_off_loop
 from .plugins.settings import PluginSettingsError
 from .ports import PolicyStorage
@@ -30,6 +31,7 @@ from .state import (
     PolicyState,
     PolicyStore,
     ProfilePolicy,
+    plugin_slots_value,
 )
 
 LOGGER = logging.getLogger("omnitensor.control")
@@ -327,6 +329,8 @@ class ControlService:
             return None
         if operation == "set-default-device":
             return self._set_default_device(state, command["value"])
+        if operation == "set-plugin-slots":
+            return _set_plugin_slots(state, command["value"])
         if operation == SET_PROFILE_CONFIGURATION:
             # Already stored, against the workload's schema rather than this
             # one's. The policy change is the revision and nothing else.
@@ -541,3 +545,15 @@ def build_control_service(
         **({} if profile_models is None else {"profile_models": profile_models}),
         **({} if on_applied is None else {"on_applied": on_applied}),
     )
+
+
+def _set_plugin_slots(state: PolicyState, value) -> str | None:
+    """Choose how many plugin jobs run at once; None hands it back to the runtime."""
+    if value is None:
+        state.plugin_slots = None
+        return None
+    slots = plugin_slots_value(value)
+    if slots is None:
+        return f"Plugin slots must be a whole number from 1 to {MAX_CONCURRENT_LIMIT}"
+    state.plugin_slots = slots
+    return None

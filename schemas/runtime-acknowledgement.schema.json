@@ -48,7 +48,8 @@
         "profiles",
         "deviceChoices",
         "modelChoices",
-        "defaultDeviceId"
+        "defaultDeviceId",
+        "pluginSlots"
       ],
       "properties": {
         "paused": {
@@ -107,6 +108,19 @@
             {
               "type": "string",
               "pattern": "^gpu-renderD[0-9]{1,6}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pluginSlots": {
+          "description": "How many plugin jobs may run at once, when a person chose. Null means the runtime's own width.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
             },
             {
               "type": "null"

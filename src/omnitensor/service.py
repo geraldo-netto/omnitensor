@@ -181,7 +181,6 @@ class OmniTensorService:
         storage_changes: StorageChanges | None = None,
         publish_interval_s: float = PUBLISH_INTERVAL_S,
         discovery_interval_s: float = DISCOVERY_INTERVAL_S,
-        plugin_slots: int = DEFAULT_MAX_CONCURRENT,
     ):
         self._storage_changes = storage_changes
         self._callers = CallerIdentityResolver()
@@ -236,7 +235,7 @@ class OmniTensorService:
         self._plugin_queue = PluginAdmissionQueue(
             weight_of=self._weight_of,
             admits=self._admits,
-            max_concurrent=plugin_slots,
+            max_concurrent=self._plugin_slots(),
             pressure=read_pressure,
         )
         self._job_dispatcher = routing.PluginAwareDispatcher(
@@ -334,11 +333,17 @@ class OmniTensorService:
         # Same reason the scheduler is kicked: a plugin job held because its
         # profile was disabled must be re-evaluated now, not when whatever is
         # running happens to finish.
+        self._plugin_queue.set_max_concurrent(self._plugin_slots())
         self._plugin_queue.kick()
         changed_profiles = self._changed_choices() | self._changed_models()
         plugin_profiles = changed_profiles & self._plugin_ids()
         if plugin_profiles:
             self._schedule_plugin_reload(plugin_profiles)
+
+    def _plugin_slots(self) -> int:
+        """The pool's width: the person's choice, else the runtime's own."""
+        chosen = self.control.state.plugin_slots
+        return DEFAULT_MAX_CONCURRENT if chosen is None else chosen
 
     def _configuration_changed(self, profile_id: str) -> None:
         """Replace the worker that is holding the configuration just replaced.

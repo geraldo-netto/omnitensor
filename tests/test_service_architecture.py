@@ -792,12 +792,14 @@ def test_environment_composition_passes_exact_options_to_the_service_factory(tmp
     options = ServiceEnvironment.read(environment).service_options()
     assert len(calls) == 1
     passed = calls[0]
-    assert set(options).intersection(passed) == {"plugin_slots"}
+    # The pool's width is policy now (OMNI-0676): nothing the environment
+    # reads is handed to the service by name.
+    assert set(options).intersection(passed) == set()
     assert passed["host"].publisher._path == options["snapshot_path"]
     assert passed["host"].discovery._discovery._selected_ids == {"gpu": "gpu-renderD130"}
     assert passed["input_access"].input_roots == (tmp_path / "audio", tmp_path / "תמונה")
     assert passed["input_access"].selected_file_roots == ()
-    assert passed["plugin_slots"] == options["plugin_slots"]
+    assert "plugin_slots" not in passed
 
 
 def test_the_composition_root_constructs_the_adapters_the_runtime_used_to_build(tmp_path):

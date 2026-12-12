@@ -39,6 +39,7 @@
         "set-profile-model",
         "set-profile-configuration",
         "set-default-device",
+        "set-plugin-slots",
         "set-paused",
         "apply-profiles"
       ]
@@ -241,6 +242,36 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "set-plugin-slots"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "null"
+          },
+          "value": {
+            "description": "How many plugin jobs may run at once across every plugin; null hands the width back to the runtime.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "changes": false
         }

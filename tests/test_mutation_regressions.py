@@ -191,6 +191,7 @@ def test_policy_save_writes_the_complete_policy_document(tmp_path):
         "deviceChoices": {},
         "modelChoices": {},
         "paused": False,
+        "pluginSlots": None,
         "profiles": {
             "alpha": {"enabled": False, "weight": 1},
             "zeta": {"enabled": True, "weight": 5},
