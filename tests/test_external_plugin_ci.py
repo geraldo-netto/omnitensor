@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -104,7 +105,7 @@ def test_smoke_contains_entry_point_enumeration_and_identity_failures():
 
     with pytest.raises(PluginSmokeError) as error:
         asyncio.run(run_installed_plugin_smoke("smoke-plugin", {}, entry_points_provider=fail))
-    assert str(error.value) == "entry-point enumeration failed: OSError"
+    assert re.fullmatch(r"entry-point-enumeration-failed \[[0-9a-f]{16}\]", str(error.value))
 
     for entries in ([], [FakeEntryPoint(), FakeEntryPoint()]):
         with pytest.raises(PluginSmokeError) as error:
@@ -123,7 +124,7 @@ def test_smoke_contains_load_contract_and_terminal_failures():
         raise RuntimeError("private")
 
     cases = [
-        (FakeEntryPoint(factory=fail_factory), "plugin load failed: RuntimeError"),
+        (FakeEntryPoint(factory=fail_factory), r"plugin-load-failed \[[0-9a-f]{16}\]"),
         (
             FakeEntryPoint(factory=dict),
             "entry point does not implement the declared plugin",
@@ -144,7 +145,7 @@ def test_smoke_contains_load_contract_and_terminal_failures():
                     ],
                 )
             )
-        assert str(error.value) == detail
+        assert re.fullmatch(detail, str(error.value))
 
     with pytest.raises(PluginSmokeError, match="does not implement"):
         asyncio.run(
@@ -177,7 +178,8 @@ def test_smoke_json_documents_are_finite_bounded_objects():
 
 
 def test_smoke_cli_prints_stable_json(monkeypatch, capsys):
-    async def run(plugin_id, payload, configuration):
+    async def run(plugin_id, payload, configuration, *, developer_diagnostics):
+        assert developer_diagnostics is False
         assert (plugin_id, payload, configuration) == (
             "smoke-plugin",
             {"value": 2},
@@ -214,3 +216,31 @@ def test_external_plugin_workflow_builds_real_wheels_and_runs_outside_checkout()
     # Still outside the checkout: an accidental relative import of the source
     # tree has to fail rather than pass quietly.
     assert 'cd "$work"' in script
+
+
+@pytest.mark.parametrize("diagnostics", [False, True])
+def test_omni_0402_smoke_contains_exception_text_and_type_at_execution(diagnostics, capsys):
+    import traceback
+
+    class Broken(SmokePlugin):
+        async def execute(self, *_args):
+            raise type("private_type", (ValueError,), {})("private_log_message")
+
+    with pytest.raises(PluginSmokeError) as caught:
+        asyncio.run(
+            run_installed_plugin_smoke(
+                "smoke-plugin",
+                {},
+                developer_diagnostics=diagnostics,
+                entry_points_provider=lambda **_: [FakeEntryPoint(factory=Broken)],
+            )
+        )
+    detail = str(caught.value)
+    assert detail.startswith("plugin-execution-failed [")
+    stderr = capsys.readouterr().err
+    assert "private_type" not in detail + stderr
+    assert "private_log_message" not in "".join(traceback.format_exception(caught.value)) + stderr
+    if diagnostics:
+        assert detail in stderr and "category=value" in stderr
+    else:
+        assert not stderr

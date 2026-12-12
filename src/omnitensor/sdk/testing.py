@@ -24,6 +24,7 @@ from ..plugins.triggers import (
     TriggerKind,
 )
 from .contracts import ArtifactProvider, PipelineHooks, ProgressSink, ResultSink
+from .diagnostics import failure_detail
 from .helpers import (
     ArtifactView,
     CancellationController,
@@ -257,6 +258,7 @@ class LocalPipelineRunner:
         clock: FakeClock,
         results: ResultSink,
         progress: ProgressSink | None = None,
+        developer_diagnostics: bool = False,
     ) -> None:
         for value, contract, name in (
             (collector, Collector, "collector"),
@@ -277,6 +279,7 @@ class LocalPipelineRunner:
         self._clock = clock
         self._results = results
         self._progress = progress
+        self._diagnostics = developer_diagnostics
 
     async def run(
         self,
@@ -331,7 +334,12 @@ class LocalPipelineRunner:
         except Exception as error:  # noqa: BLE001 - containment: this must not escape into the caller
             result = failed_result(
                 request,
-                f"local pipeline failed: {type(error).__name__}",
+                failure_detail(
+                    "local-pipeline-failed",
+                    error,
+                    diagnostics=self._diagnostics,
+                    stage=capture.items[-1].stage if capture.items else "admission",
+                ),
                 completed_at_ms=self._clock.now_ms,
             )
         await self._results.publish(result)

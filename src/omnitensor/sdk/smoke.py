@@ -16,6 +16,7 @@ from ..plugins.protocol import (
     WorkloadPlugin,
 )
 from .conformance import run_plugin_contract
+from .diagnostics import failure_detail
 
 MAX_SMOKE_DOCUMENT_BYTES = 64 * 1024
 
@@ -29,6 +30,7 @@ async def run_installed_plugin_smoke(
     payload: Mapping,
     configuration: Mapping | None = None,
     *,
+    developer_diagnostics: bool = False,
     entry_points_provider: Callable[..., Iterable] = metadata.entry_points,
 ) -> dict:
     """Load one installed entry point and execute a complete contract job."""
@@ -38,7 +40,7 @@ async def run_installed_plugin_smoke(
         raise TypeError("payload must be a mapping")
     if configuration is not None and not isinstance(configuration, Mapping):
         raise TypeError("configuration must be a mapping")
-    plugin = _load_installed_plugin(plugin_id, entry_points_provider)
+    plugin = _load_installed_plugin(plugin_id, entry_points_provider, developer_diagnostics)
     context = PluginContext(plugin_id, 1, dict(configuration or {}), frozenset())
     request = PluginRequest(
         "installed-smoke-job",
@@ -48,7 +50,17 @@ async def run_installed_plugin_smoke(
         0,
         30_000,
     )
-    report = await run_plugin_contract(plugin, context, request)
+    try:
+        report = await run_plugin_contract(plugin, context, request)
+    except Exception as error:  # noqa: BLE001 - contain arbitrary plugin exceptions
+        raise PluginSmokeError(
+            failure_detail(
+                "plugin-execution-failed",
+                error,
+                diagnostics=developer_diagnostics,
+                stage="contract",
+            )
+        ) from None
     document = {
         "pluginId": plugin_id,
         "status": report.result.status.value,
@@ -64,20 +76,28 @@ async def run_installed_plugin_smoke(
 def _load_installed_plugin(
     plugin_id: str,
     entry_points_provider: Callable[..., Iterable],
+    diagnostics: bool,
 ) -> WorkloadPlugin:
     try:
-        candidates = tuple(entry_points_provider(group=PLUGIN_ENTRY_POINT_GROUP))
-    except Exception as error:
-        raise PluginSmokeError(f"entry-point enumeration failed: {type(error).__name__}") from error
-    matches = [candidate for candidate in candidates if candidate.name == plugin_id]
+        candidates = entry_points_provider(group=PLUGIN_ENTRY_POINT_GROUP)
+        matches = [candidate for candidate in candidates if candidate.name == plugin_id]
+    except Exception as error:  # noqa: BLE001 - contain arbitrary plugin exceptions
+        raise PluginSmokeError(
+            failure_detail(
+                "entry-point-enumeration-failed", error, diagnostics=diagnostics, stage="enumerate"
+            )
+        ) from None
     if len(matches) != 1:
         raise PluginSmokeError("plugin entry point is missing or ambiguous")
     try:
         factory = matches[0].load()
         plugin = factory()
-    except Exception as error:
-        raise PluginSmokeError(f"plugin load failed: {type(error).__name__}") from error
-    if not isinstance(plugin, WorkloadPlugin) or plugin.plugin_id != plugin_id:
+        declared = isinstance(plugin, WorkloadPlugin) and plugin.plugin_id == plugin_id
+    except Exception as error:  # noqa: BLE001 - contain arbitrary plugin exceptions
+        raise PluginSmokeError(
+            failure_detail("plugin-load-failed", error, diagnostics=diagnostics, stage="load")
+        ) from None
+    if not declared:
         raise PluginSmokeError("entry point does not implement the declared plugin")
     return plugin
 
@@ -103,6 +123,11 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Execute one installed OmniTensor plugin smoke job",
     )
+    parser.add_argument(
+        "--developer-diagnostics",
+        action="store_true",
+        help="print a redacted diagnostic on failure",
+    )
     parser.add_argument("--plugin-id", required=True)
     parser.add_argument("--payload", required=True)
     parser.add_argument("--configuration", default="{}")
@@ -118,6 +143,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             arguments.plugin_id,
             payload,
             configuration,
+            developer_diagnostics=arguments.developer_diagnostics,
         )
     )
     print(json.dumps(result, allow_nan=False, separators=(",", ":"), sort_keys=True))

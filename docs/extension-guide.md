@@ -108,6 +108,7 @@ Before installing anything:
   executes a full collect/infer/deliver cycle from replay fixtures;
 - the conformance suite ([plugin-conformance.md](plugin-conformance.md))
   checks the contracts the host relies on.
+  On an exception, the smoke runner returns a stable failure code and a per-occurrence diagnostic ID. Pass `--developer-diagnostics` to print the same ID, the stage and an allowlisted error category to stderr. SDK authors can enable the same output through `LocalPipelineRunner(developer_diagnostics=True, ...)`. Exception messages, plugin-defined type names, paths and input content are excluded.
 
 Use replayable fixtures rather than live sources. A collector that can only be
 tested against real hardware cannot be tested in CI, and its failure modes —

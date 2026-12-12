@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import re
 
 import pytest
 
@@ -142,7 +143,7 @@ def test_runner_fails_closed_before_collection_when_permission_is_missing(tmp_pa
         )
 
         assert run.result.status is sdk.PluginResultStatus.FAILED
-        assert run.result.detail == "local pipeline failed: SDKContractError"
+        assert re.fullmatch(r"local-pipeline-failed \[[0-9a-f]{16}\]", run.result.detail)
         assert run.progress == ()
         assert fixture["collector"].calls == []
         assert fixture["results"].items == [run.result]
@@ -173,13 +174,13 @@ def test_runner_maps_artifact_and_pipeline_failures_without_private_details(tmp_
         unavailable = await unavailable_runner.run(fixture["trigger"], artifact)
         failed = await fixture["runner"].run(fixture["trigger"], artifact)
 
-        assert unavailable.result.detail == "local pipeline failed: SDKContractError"
+        assert re.fullmatch(r"local-pipeline-failed \[[0-9a-f]{16}\]", unavailable.result.detail)
         assert [item.stage for item in unavailable.progress] == [
             "collect",
             "preprocess",
             "resolve",
         ]
-        assert failed.result.detail == "local pipeline failed: RuntimeError"
+        assert re.fullmatch(r"local-pipeline-failed \[[0-9a-f]{16}\]", failed.result.detail)
         assert "private" not in failed.result.detail
 
     asyncio.run(scenario())
