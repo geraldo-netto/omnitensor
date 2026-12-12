@@ -1,0 +1,55 @@
+{
+  "issue": "OMNI-0085",
+  "source": {
+    "title": "RCF-Power",
+    "url": "https://zenodo.org/records/20565892",
+    "authors": [
+      "Thanh Trang Tran",
+      "Tran Nhut Tam"
+    ],
+    "license": "CC BY 4.0",
+    "archiveMd5": "a18e70608f4a172e39ed1fd3f9aceeb6"
+  },
+  "trainerCommit": "fe88c3a",
+  "inputs": "Every 180th published row by index, discarding interpolated samples. Voltage in V rounded to mV. Anomaly labels from each station. Measurements describe mains voltage.",
+  "procedure": "One HardwareHealthTrainer with default parameters per station, using its chronological split and eight-observation windows. Separately fit a 1st/99th percentile interval on normal observations in the first 80% of each station series and score the last 20% without re-fitting.",
+  "decision": "No artifact qualified. Desktop fault coverage requires labeled device-level sensors.",
+  "stations": {
+    "station1_normal_features": {
+      "samples": 3357,
+      "nativeTrainerDecision": "model-not-useful: held-out hardware AUC is below the gate",
+      "rangeMv": [
+        211500,
+        222600
+      ],
+      "referenceHoldout": 672,
+      "faults": 13,
+      "truePositives": 6,
+      "falsePositives": 7
+    },
+    "station2_medium_features": {
+      "samples": 3353,
+      "nativeTrainerDecision": "model-not-stable: held-out hardware false-positive rate exceeds the gate",
+      "rangeMv": [
+        210100,
+        221800
+      ],
+      "referenceHoldout": 671,
+      "faults": 16,
+      "truePositives": 5,
+      "falsePositives": 11
+    },
+    "station3_high_features": {
+      "samples": 3350,
+      "nativeTrainerDecision": "model-not-useful: held-out hardware AUC is below the gate",
+      "rangeMv": [
+        213700,
+        224500
+      ],
+      "referenceHoldout": 670,
+      "faults": 12,
+      "truePositives": 3,
+      "falsePositives": 9
+    }
+  }
+}
