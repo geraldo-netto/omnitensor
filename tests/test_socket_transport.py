@@ -535,3 +535,86 @@ def test_omni_0554_resolver_failure_is_not_an_invalid_request(failure):
                 '{"version":1,"alertId":"a"}'
             )
         )
+
+
+@pytest.mark.parametrize(
+    ("incoming", "expected"),
+    [
+        (False, 0),
+        (True, 0),
+        (1.5, 0),
+        ("7", 0),
+        (None, 0),
+        (-1, 0),
+        (0, 0),
+        (1, 1),
+        (2**32 - 1, 2**32 - 1),
+        (2**32, 0),
+    ],
+)
+def test_omni_0297_refused_requests_preserve_only_unsigned_protocol_ids(incoming, expected):
+    from omnitensor.socket_transport import _salvaged_id
+
+    actual = _salvaged_id({"id": incoming})
+    assert type(actual) is int
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    ("reply", "code"),
+    [
+        (None, "connection-closed"),
+        ({"version": 1, "id": 1}, "reply-invalid"),
+        ({"version": 1, "id": 2, "result": {}}, "reply-mismatched"),
+        ({"version": 1, "id": 1, "error": {"code": "denied", "message": "refused"}}, "denied"),
+    ],
+)
+def test_omni_0297_client_requires_a_valid_correlated_reply(reply, code):
+    from omnitensor.socket_transport import _exchange
+
+    class Writer:
+        def write(self, payload):
+            self.payload = payload
+
+        async def drain(self):
+            self.drained = True
+
+    async def scenario():
+        reader = asyncio.StreamReader()
+        if reply is not None:
+            reader.feed_data(encode_frame(reply))
+        reader.feed_eof()
+        writer = Writer()
+        with pytest.raises(ControlSocketError) as caught:
+            await _exchange(reader, writer, "describe-contract", None)
+        assert caught.value.code == code
+        assert writer.drained
+        assert msgpack.unpackb(writer.payload[4:]) == {
+            "version": 1,
+            "id": 1,
+            "method": "describe-contract",
+            "params": {},
+        }
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("method", RUNTIME_METHODS)
+def test_omni_0297_every_protocol_method_reaches_its_named_handler(method, socket_path):
+    async def scenario():
+        async with serve(RecordingHandler(), socket_path):
+            result = await call_control(method, {"datum": 21}, socket_path=socket_path)
+        assert result == {"answered": method}
+
+    asyncio.run(scenario())
+
+
+def test_omni_0297_socket_override_from_environment_can_be_explicitly_empty(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.setenv("OMNITENSOR_CONTROL_SOCKET", "/a/control.sock")
+    monkeypatch.setenv("XDG_RUNTIME_DIR", "/a/runtime")
+    assert default_socket_path() == Path("/a/control.sock")
+    monkeypatch.setenv("OMNITENSOR_CONTROL_SOCKET", "")
+    assert default_socket_path() == Path("/a/runtime/omnitensor/control.sock")
+    assert default_socket_path({}) == Path(f"/run/user/{os.getuid()}/omnitensor/control.sock")

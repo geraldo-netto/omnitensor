@@ -194,3 +194,20 @@ async def test_the_off_loop_hop_is_used_for_every_call_when_one_is_supplied():
     await subject._publish_tick()
 
     assert hops == [subject._build, publisher.publish]
+
+
+def test_omni_0297_one_shot_passes_observed_view_to_builder():
+    publisher = Publisher()
+    observation = {"devices": ["gpu-23"]}
+    subject = SnapshotPublishLoop(
+        lambda view: {"generatedAt": 3, "runtime": view},
+        publisher,
+        stopping=asyncio.Event(),
+        interval_s=1,
+        observe=lambda: observation,
+        devices_present=lambda: True,
+    )
+    expected = {"generatedAt": 3, "runtime": {"devices": ["gpu-23"]}}
+    assert subject.publish_once() == expected
+    assert publisher.published == [expected]
+    assert subject.changed(dict(expected, generatedAt=4)) is False

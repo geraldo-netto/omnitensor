@@ -2582,6 +2582,7 @@ def test_omni_0478_watch_failure_restores_refresh_and_detaches(tmp_path, caplog)
 
     source = BrokenSubscription()
     service = build_service(tmp_path, storage_changes=source)
+
     async def verify_periodic_refresh():
         await service._watch_publication_inputs()
         service._publish.idle = True
@@ -2592,3 +2593,59 @@ def test_omni_0478_watch_failure_restores_refresh_and_detaches(tmp_path, caplog)
     assert source.closed
     assert not service._publish.change_driven
     assert "watch limit" in caplog.text
+
+
+def test_omni_0297_runtime_inventory_without_inspector_uses_protocol_epoch():
+    from omnitensor.runtime_api import RuntimeAPI
+
+    assert json.loads(RuntimeAPI(None, None).describe_plugins_text()) == {
+        "version": 1,
+        "generatedAt": 1,
+        "plugins": [],
+    }
+
+
+@pytest.mark.parametrize(
+    "method", ["describe-contract", "describe-plugins", "describe-capabilities"]
+)
+def test_omni_0297_inspection_admits_and_releases_the_calling_owner(method):
+    from unittest.mock import Mock, sentinel
+
+    from omnitensor.runtime_api import RuntimeAPI
+
+    callers = Mock()
+    callers.owner_token.return_value = "uid:741"
+    guard = Mock()
+    guard.admit.return_value = sentinel.slot
+    api = RuntimeAPI(None, None, callers=callers, guard=guard)
+    getattr(api, method.replace("-", "_") + "_text")()
+    guard.admit.assert_called_once_with(method, "uid:741", "")
+    guard.release_admitted.assert_called_once_with(sentinel.slot)
+
+
+@pytest.mark.parametrize(
+    ("method", "entry"),
+    [
+        ("get-job-result", "job_result_text"),
+        ("cancel-job", "cancel_job_text"),
+        ("submit-job", "submit_job_text"),
+    ],
+)
+def test_omni_0297_job_and_quota_share_the_single_resolved_owner(method, entry):
+    from unittest.mock import AsyncMock, Mock, sentinel
+
+    from omnitensor.runtime_api import RuntimeAPI
+
+    callers = Mock()
+    callers.owner_token.side_effect = ["uid:741"]
+    guard = Mock()
+    guard.admit.return_value = sentinel.slot
+    jobs = Mock()
+    callback = AsyncMock(return_value="reply")
+    setattr(jobs, entry, callback)
+    api = RuntimeAPI(None, jobs, callers=callers, guard=guard)
+    assert asyncio.run(getattr(api, entry)("request")) == "reply"
+    callback.assert_awaited_once_with("request", owner="uid:741")
+    guard.admit.assert_called_once_with(method, "uid:741", "request")
+    guard.release_admitted.assert_called_once_with(sentinel.slot)
+    callers.owner_token.assert_called_once_with()
