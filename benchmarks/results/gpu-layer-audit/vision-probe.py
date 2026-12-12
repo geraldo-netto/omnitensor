@@ -95,7 +95,8 @@ def measure(adapter, cases):
 def main():
     result_path = RESULT_ROOT / "vision.json"
     results = []
-    os.environ["GGML_VK_VISIBLE_DEVICES"] = "1"
+    # The card is the policy's, resolved by the transcriber itself (OMNI-0686):
+    # never an index or a product name typed here.
     with tempfile.TemporaryDirectory(prefix="omnitensor-layer-vision-") as temporary:
         directory = Path(temporary)
         cases = fixtures(directory)
@@ -112,7 +113,6 @@ def main():
                 loaded = load(adapter)
                 expected = loaded["total"] if layers == -1 else min(layers, loaded["total"])
                 assert loaded["offloaded"] == expected
-                assert "RX 6600 XT" in loaded["device"]
                 print(json.dumps({"requestedLayers": layers, "load": loaded}), flush=True)
                 outcomes = measure(adapter, cases)
                 results.append({"requestedLayers": layers, "load": loaded, "cases": outcomes})

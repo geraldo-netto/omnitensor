@@ -144,7 +144,6 @@ def run_model(root, variants, cases, facts):
     try:
         loaded = load(adapter)
         assert loaded["offloaded"] == loaded["total"]
-        assert "RX 6600 XT" in loaded["device"]
         runs = {name: run_variant(adapter, name, VARIANTS[name], cases, facts) for name in variants}
         return {"load": loaded, "variants": runs}
     finally:
@@ -156,7 +155,8 @@ def run_model(root, variants, cases, facts):
 
 
 def main() -> int:
-    os.environ["GGML_VK_VISIBLE_DEVICES"] = "1"
+    # The card is the policy's, resolved by the transcriber itself (OMNI-0686):
+    # never an index or a product name typed here.
     os.environ["OMNITENSOR_GPU_LAYERS"] = "-1"
     results = {}
     with tempfile.TemporaryDirectory(prefix="omnitensor-scene-") as temporary:

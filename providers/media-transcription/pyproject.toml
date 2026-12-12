@@ -12,6 +12,9 @@ dependencies = [
   "av>=14,<17",
   "CairoSVG>=2.7,<3",
   "defusedxml>=0.7.1,<1",
+  # Finds the workload's Vulkan card for Whisper and Qwen as well as for OCR
+  # (OMNI-0686): ggml is told that card's index, never a fixed one.
+  "ncnn>=1.0.20260526",
   "omnitensor>=0.1.9,<1",
   "omnitensor-vulkan-runtime==0.2.0",
   "Pillow>=11,<13",

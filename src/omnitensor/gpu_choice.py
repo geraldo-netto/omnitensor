@@ -22,6 +22,7 @@ than quietly moved.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -36,6 +37,10 @@ from .executors.vulkan import (
     select_vulkan_device,
 )
 from .state import GPU_DEVICE_ID_PATTERN, PolicyStore
+
+# ggml's Vulkan backend takes physical device indices here and lists only
+# those, renumbered from zero.
+GGML_VISIBLE_DEVICES = "GGML_VK_VISIBLE_DEVICES"
 
 
 class GpuChoiceError(RuntimeError):
@@ -143,6 +148,44 @@ def worker_vulkan_device(runtime) -> VulkanDevice:
         raise GpuChoiceError(error.reason) from error
 
 
+def ggml_vulkan_device(runtime) -> VulkanDevice:
+    """The card a llama.cpp or whisper.cpp load in this process goes to.
+
+    ``runtime`` is the imported ``ncnn`` module, asked through
+    :func:`worker_vulkan_device`. ggml has no "this card" parameter: its
+    ``main_gpu`` and ``gpu_device`` index ggml's own device list, which keeps
+    only some physical devices and renumbers them from zero, so a fixed index
+    there was whichever card that list happened to start with — on a desk
+    with every card visible, the one driving the monitors. Instead the chosen
+    card's physical index goes into ``GGML_VK_VISIBLE_DEVICES``, and ggml then
+    sees that card and no other, for the model and its projector alike.
+
+    ggml reads the variable once per process, when its Vulkan backend first
+    initialises, so a choice that changed after that cannot move a load:
+    :func:`confirm_ggml_device` is what refuses the card that answered.
+    """
+    chosen = worker_vulkan_device(runtime)
+    os.environ[GGML_VISIBLE_DEVICES] = str(chosen.index)
+    return chosen
+
+
+def confirm_ggml_device(chosen: VulkanDevice, reported: Sequence[str]) -> None:
+    """Refuse a load that named no Vulkan device, or one that is not ``chosen``.
+
+    ``reported`` is every device name the native runtime said the load used.
+    Compared with the name Vulkan gives the chosen card, never used to pick
+    one: the index chose the card, and this only says whether it was obeyed.
+    """
+    if not reported:
+        raise GpuChoiceError(f"the load named no Vulkan device; {chosen.name!r} was chosen")
+    wanted = chosen.name.strip().casefold()
+    strays = sorted({name.strip() for name in reported if name.strip().casefold() != wanted})
+    if strays:
+        raise GpuChoiceError(
+            f"{chosen.name!r} was chosen but the load reported {', '.join(map(repr, strays))}"
+        )
+
+
 def describe(device: Device) -> str:
     """One line naming the card, for a log read before a model loads on it."""
     role = "drives a display" if device.drives_display else "drives no display"
@@ -150,9 +193,12 @@ def describe(device: Device) -> str:
 
 
 __all__ = [
+    "GGML_VISIBLE_DEVICES",
     "GpuChoiceError",
     "chosen_gpu",
+    "confirm_ggml_device",
     "describe",
+    "ggml_vulkan_device",
     "gpu_for",
     "stored_default_device",
     "vulkan_request",

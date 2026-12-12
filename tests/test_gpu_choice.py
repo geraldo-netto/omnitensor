@@ -22,9 +22,12 @@ from omnitensor import gpu_choice
 from omnitensor.discovery import Device, detect_gpus, drives_display
 from omnitensor.executors.vulkan import UNMATCHABLE_DEVICE_ID, VulkanDeviceRequest
 from omnitensor.gpu_choice import (
+    GGML_VISIBLE_DEVICES,
     GpuChoiceError,
     chosen_gpu,
+    confirm_ggml_device,
     describe,
+    ggml_vulkan_device,
     gpu_for,
     stored_default_device,
     vulkan_request,
@@ -257,3 +260,52 @@ class TestTheCardAWorkerLoadsOn:
 
         with pytest.raises(GpuChoiceError, match="Vulkan loader failed"):
             worker_vulkan_device(SimpleNamespace(get_gpu_count=broken, get_gpu_info=None))
+
+
+class TestTheCardGgmlIsLeftWith:
+    """OMNI-0686: llama.cpp and whisper.cpp took device 0 of ggml's own list,
+    which with every card visible was whatever Vulkan listed first. The
+    chosen card's physical index is the only one ggml is allowed to see."""
+
+    def test_the_chosen_card_is_the_only_one_ggml_sees(self, desk, monkeypatch):
+        monkeypatch.setenv(GGML_VISIBLE_DEVICES, "0")
+        monkeypatch.setattr(gpu_choice, "chosen_gpu", lambda: next(iter(detect_gpus(desk))))
+
+        chosen = ggml_vulkan_device(_ncnn((MONITOR_CARD, QUIET_CARD)))
+
+        assert chosen.name == "AMD Radeon RX 6600 XT"
+        assert gpu_choice.os.environ[GGML_VISIBLE_DEVICES] == "1"
+
+    def test_a_refused_choice_leaves_ggml_unrestricted_by_it(self, monkeypatch):
+        monkeypatch.setenv(GGML_VISIBLE_DEVICES, "untouched")
+
+        with pytest.raises(GpuChoiceError, match="no Vulkan device is available"):
+            ggml_vulkan_device(_ncnn(()))
+
+        assert gpu_choice.os.environ[GGML_VISIBLE_DEVICES] == "untouched"
+
+    def test_a_load_on_the_chosen_card_is_confirmed(self):
+        chosen = gpu_choice.VulkanDevice(1, "AMD Radeon RX 6600 XT (RADV NAVI23)", 0)
+
+        confirm_ggml_device(chosen, (" AMD Radeon RX 6600 XT (RADV NAVI23) ",))
+
+    def test_a_load_that_named_no_device_is_refused(self):
+        chosen = gpu_choice.VulkanDevice(1, "AMD Radeon RX 6600 XT", 0)
+
+        with pytest.raises(GpuChoiceError, match="named no Vulkan device"):
+            confirm_ggml_device(chosen, ())
+
+    def test_any_other_card_in_the_load_is_refused_by_name(self):
+        chosen = gpu_choice.VulkanDevice(1, "AMD Radeon RX 6600 XT", 0)
+
+        with pytest.raises(GpuChoiceError, match="'AMD Radeon 610M'"):
+            confirm_ggml_device(chosen, ("AMD Radeon RX 6600 XT", "AMD Radeon 610M"))
+
+    @given(st.text(min_size=1), st.text(min_size=1))
+    def test_a_name_other_than_the_chosen_one_is_never_confirmed(self, wanted, reported):
+        chosen = gpu_choice.VulkanDevice(0, wanted, 0)
+        if reported.strip().casefold() == wanted.strip().casefold():
+            confirm_ggml_device(chosen, (reported,))
+        else:
+            with pytest.raises(GpuChoiceError):
+                confirm_ggml_device(chosen, (reported,))
