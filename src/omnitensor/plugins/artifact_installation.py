@@ -11,11 +11,16 @@ import os
 import shutil
 import stat
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from omnitensor.atomicio import JsonTooLargeError, read_json_bounded, write_json_atomic
+from omnitensor.atomicio import (
+    JsonTooLargeError,
+    read_json_bounded,
+    remove_durable,
+    write_json_atomic,
+)
 from omnitensor.atomicio import fsync_directory as _fsync_directory
 from omnitensor.storelock import store_lock
 
@@ -78,6 +83,14 @@ class ArtifactInstallation:
     reference: ArtifactReference
     path: Path
     previous: ArtifactReference | None
+
+
+@dataclass(frozen=True, slots=True)
+class ArtifactInstallRequest:
+    reference: ArtifactReference
+    source: Path
+    companions: Mapping[str, Path]
+    provenance: ArtifactProvenance | None
 
 
 def verify_pinned_source(
@@ -245,10 +258,50 @@ class ArtifactInstaller:
         artifact that resolves ready and cannot execute; every companion the
         format declares is therefore required, copied, and digested here.
         """
+        request = ArtifactInstallRequest(reference, source, dict(companions or {}), provenance)
+        self._validate_install_inputs(reference, request.companions)
+        return self._stage_install(request)
+
+    @contextlib.contextmanager
+    def installing_batch(
+        self, requests: Sequence[ArtifactInstallRequest]
+    ) -> Iterator[tuple[ArtifactInstallation, ...]]:
+        """Hold store ownership across installation and the caller's binding write."""
+        with artifact_store_lock(self._root), contextlib.ExitStack() as undo:
+            results = []
+            for request in requests:
+                self._validate_install_inputs(request.reference, request.companions)
+                self._remember_version(request.reference, undo)
+                results.append(self._stage_install(request))
+            yield tuple(results)
+            undo.pop_all()
+
+    def _remember_version(self, reference: ArtifactReference, undo: contextlib.ExitStack) -> None:
+        root = self._artifact_root(reference.id)
+        destination = root / reference.version
+        previous = self.activation(reference.id)
+        had_pointer = (root / _ACTIVATION_FILE).exists()
+        introduced = not destination.exists() and not destination.is_symlink()
+
+        def restore() -> None:
+            if had_pointer:
+                if self.activation(reference.id) != previous:
+                    self._write_activation(reference.id, previous)
+            else:
+                remove_durable(root / _ACTIVATION_FILE)
+            if introduced and destination.exists():
+                shutil.rmtree(destination)
+                _fsync_directory(root)
+
+        undo.callback(restore)
+
+    @staticmethod
+    def _validate_install_inputs(
+        reference: ArtifactReference, supplied: Mapping[str, Path]
+    ) -> None:
         invalid = artifact_reference_error(reference)
         if invalid:
             raise ArtifactInstallationError("reference-invalid", invalid)
-        supplied = dict(companions or {})
         required = companion_filenames(reference.format)
         missing = [name for name in required if name not in supplied]
         if missing:
@@ -264,6 +317,12 @@ class ArtifactInstaller:
                 "companion-unexpected",
                 f"{reference.format} accepts no companion named {unexpected[0]}",
             )
+
+    def _stage_install(self, request: ArtifactInstallRequest) -> ArtifactInstallation:
+        reference = request.reference
+        source = request.source
+        supplied = request.companions
+        provenance = request.provenance
         artifact_root = self._artifact_root(reference.id)
         current = self.activation(reference.id)
         stage = Path(tempfile.mkdtemp(prefix=".install-", dir=artifact_root))

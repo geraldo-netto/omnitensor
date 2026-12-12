@@ -24,10 +24,10 @@ from omnitensor.preparation import (
     PreparedArtifact,
     file_digest,
     prepare_artifact,
-    trusted_prepared_installer,
 )
 
 from ..atomicio import JsonTooLargeError, read_json_bounded, write_json_atomic
+from ..plugins.artifact_installation import ArtifactInstaller, ArtifactInstallRequest
 from ..registry import bundled_workloads_path, load_workloads, validate_workload_document
 from .binding import binding_manifest, model_fragment, native_evidence, publish_binding
 from .compilers import (
@@ -41,7 +41,6 @@ from .contracts import TrainingError, validate_training_report_document
 from .installation import (
     InstalledTraining,
     InstalledVariant,
-    remove_landed_artifacts,
     validated_targets,
 )
 
@@ -267,43 +266,36 @@ def promote_numeric_training(
         )
         for target in selected
     ]
-    install_trusted = trusted_prepared_installer(
-        artifact_root,
-        trust_verifier=trust_verifier,
-    )
-    installed: list[InstalledVariant] = []
-    landed_references = []
-    try:
-        for compiled, artifact, evidence in prepared:
-            provenance = signer(artifact.reference, report.report_sha256)
-            landed = install_trusted(artifact, provenance)
-            landed_references.append(artifact.reference)
-            fragment = _numeric_model_fragment(report, artifact, compiled, evidence)
-            installed.append(
-                InstalledVariant(
-                    compiled.accelerator,
-                    artifact.reference.id,
-                    artifact.reference.format,
-                    landed,
-                    fragment,
-                )
+    installer = ArtifactInstaller(Path(artifact_root), trust_verifier=trust_verifier)
+    requests = [
+        ArtifactInstallRequest(
+            artifact.reference,
+            artifact.source,
+            dict(artifact.companions),
+            signer(artifact.reference, report.report_sha256),
+        )
+        for _, artifact, _ in prepared
+    ]
+    binding_path = Path(bindings_root) / report.profile_id / "manifest.json"
+    with installer.installing_batch(requests) as receipts:
+        installed = [
+            InstalledVariant(
+                compiled.accelerator,
+                artifact.reference.id,
+                artifact.reference.format,
+                receipt.path,
+                _numeric_model_fragment(report, artifact, compiled, evidence),
             )
+            for (compiled, artifact, evidence), receipt in zip(prepared, receipts, strict=True)
+        ]
         binding = _numeric_binding_manifest(
             report,
             {variant.accelerator: variant.manifest_fragment for variant in installed},
             bundled_root=bundled_root,
         )
-        binding_path = Path(bindings_root) / report.profile_id / "manifest.json"
         publish_binding(
-            binding_path,
-            binding,
-            prefix=".numeric-model-binding-",
-            writer=write_json_atomic,
+            binding_path, binding, prefix=".numeric-model-binding-", writer=write_json_atomic
         )
-    except BaseException:
-        # The same all-or-none rule the untrusted publication follows.
-        remove_landed_artifacts(landed_references, artifact_root)
-        raise
     return InstalledTraining(report.profile_id, binding_path, tuple(installed))
 
 

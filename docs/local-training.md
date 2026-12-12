@@ -329,6 +329,17 @@ separate work. `omnitensor-install-trained-model` remains the convenience CLI
 specific to `forecast-v1`; it does not silently weaken the signed promotion boundary.
 Never rename ONNX to TFLite or treat compiler success as parity.
 
+For the five numeric recipes, install the training workspace’s `numeric-producers` extra with the pinned VulkanOCR source. Run the GPU producer with a named ncnn device index and explicit output directories.
+
+```sh
+uv run --package omnitensor-training --extra numeric-producers omnitensor-promote-numeric-model \
+  /path/to/report.json --fixture /path/to/parity.json --gpu-device 0 \
+  --artifact-id local-numeric --version 1.0.0 \
+  --artifact-root /path/to/artifacts --bindings-root /path/to/bindings
+```
+
+The version 1 parity fixture is a JSON object with `version`, `reportSha256` (SHA-256 of the exact report bytes), and `samples` (2–128 distinct float32 feature vectors in report order). Every vector must match the report’s feature width. Choose representative held-out values and boundaries. Supply `--key-root` and `--trust-root` to use isolated signing directories. The CLI checks every returned tensor against ONNX Runtime, enforces a maximum absolute error of 0.0001, and requires process-scoped GPU activity. Its JSON receipt names the device. Failed publication restores prior artifact versions and bindings. [Five native exporter trials](../benchmarks/results/numeric-promotion/vulkan.json)
+
 For sharing, publish the canonical recipe/report, preprocessing and result
 contracts, source license/attribution, portable model digest, and evaluation
 evidence. Publish each native artifact as a separate target/version with all

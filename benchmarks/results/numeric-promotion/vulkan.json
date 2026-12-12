@@ -1,0 +1,68 @@
+{
+  "recordedAt": "2026-12-12",
+  "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+  "scope": "Numerical verification of the five production exporters using independently constructed weights and feature vectors. The CLI compiled with pnnx, compared every ONNX Runtime CPU and Vulkan output, required matching DRM process activity, signed each artifact and wrote a validated local binding in an isolated store. Domain accuracy is outside this test.",
+  "maximumAllowedError": 0.0001,
+  "profiles": [
+    {
+      "profile": "storage-intelligence",
+      "recipe": "backblaze-smart-risk-v1",
+      "inputShape": [
+        1,
+        2
+      ],
+      "samples": 8,
+      "maximumAbsoluteError": 6.565824151039124e-08,
+      "portableSha256": "f12640a8f65968d0b92c24d9efe13f68aa1d0e3ee2e0b608c8840e4d031cfae7",
+      "nativeSha256": "251c7b3c8277f2c21361378fe3e5551749999d267d443a17a0726faa7d6620e9"
+    },
+    {
+      "profile": "network-peripherals",
+      "recipe": "aggregate-reconstruction-v1",
+      "inputShape": [
+        1,
+        14
+      ],
+      "samples": 8,
+      "maximumAbsoluteError": 4.76837158203125e-07,
+      "portableSha256": "395fe155846ce37911f4a706bf9194ce78dfe235da168215314a7187abc84c7a",
+      "nativeSha256": "c07b955eab19ec0c6173a9588e8718b380145fe09be00c54a01fa48bda357868"
+    },
+    {
+      "profile": "desktop-context",
+      "recipe": "confirmed-layout-suggestion-v1",
+      "inputShape": [
+        1,
+        20
+      ],
+      "samples": 8,
+      "maximumAbsoluteError": 5.960464477539063e-08,
+      "portableSha256": "937492df6610d375b8271d879a01660191e630b9b396c1aafff4c4859eb3e6c5",
+      "nativeSha256": "e42ed215ee2baf3171adae08be93aebb96c15ff49cb56ecba470968c1abeabf0"
+    },
+    {
+      "profile": "hardware-health",
+      "recipe": "labelled-sensor-window-v1",
+      "inputShape": [
+        1,
+        8
+      ],
+      "samples": 8,
+      "maximumAbsoluteError": 5.960464477539063e-08,
+      "portableSha256": "8344b6a2fa074476e806cef3139b6b3a48e6a55a908c962adcb0c677f6e3877b",
+      "nativeSha256": "6e76da8673fcfbe8067ee730481222423cdb7c6dbf019d8118cf76635b4cdfa6"
+    },
+    {
+      "profile": "build-advisor",
+      "recipe": "metadata-risk-ranking-v1",
+      "inputShape": [
+        1,
+        12
+      ],
+      "samples": 8,
+      "maximumAbsoluteError": 1.1920928955078125e-07,
+      "portableSha256": "65d108a07442ff6efe4d0d38b1f15c14160a985783f5b862e5e52f32856b62fd",
+      "nativeSha256": "e1d61518bc11668c8b61ddb494dd063875323c61ea9bf04f15c7ffa0d855a182"
+    }
+  ]
+}

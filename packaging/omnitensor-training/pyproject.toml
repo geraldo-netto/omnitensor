@@ -37,6 +37,7 @@ dependencies = [
 train = ["onnx>=1.16"]
 # Producer-only neural-model export, separate from small deterministic numeric
 # fitting.
+numeric-producers = ["ncnn>=1.0.20260526", "numpy>=1.24", "onnxruntime>=1.17", "pnnx>=20260526", "vulkanocr>=0.1,<1"]
 model-producers = ["onnx>=1.16", "numpy>=1.24", "torch>=2.2"]
 # Explicit one-shot Document Intelligence production: reconstructs the pinned
 # BGE encoder, compiles it to ncnn, and runs source/native parity on a named
@@ -80,6 +81,7 @@ omnitensor-train-build-model = "omnitensor.training.cli:build_train_main"
 omnitensor-train-hardware-model = "omnitensor.training.cli:hardware_train_main"
 omnitensor-train-desktop-model = "omnitensor.training.cli:desktop_train_main"
 omnitensor-revoke-desktop-training-history = "omnitensor.training.cli:desktop_revoke_main"
+omnitensor-promote-numeric-model = "omnitensor.training.numeric_promote_cli:promote_main"
 omnitensor-install-trained-model = "omnitensor.training.cli:install_main"
 omnitensor-run-forecast = "omnitensor.training.cli:forecast_main"
 omnitensor-fetch-model-source = "omnitensor.training.recipe_cli:fetch_main"
@@ -88,6 +90,7 @@ omnitensor-install-document-model = "omnitensor.training.document_model_cli:main
 
 [tool.uv.sources]
 omnitensor = { workspace = true }
+vulkanocr = { git = "https://github.com/geraldo-netto/VulkanOCR", rev = "431e8fba838d576660847fd454aed29951c05c97" }
 
 [tool.hatch.build.targets.wheel]
 # The source lives in the repository it was always in; only the wheel is

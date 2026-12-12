@@ -397,6 +397,49 @@ def test_promotion_preserves_compiler_errors_and_missing_provider(tmp_path):
     )
 
 
+def test_omni_0258_failed_repromotion_preserves_bound_artifact(tmp_path, monkeypatch):
+    path = write_report(tmp_path / "fit")
+    signer, verifier = signing_boundary()
+    args = dict(
+        report_path=path,
+        artifact_id="local-risk",
+        variant_versions={"gpu": "1.0.0"},
+        targets=("gpu",),
+        artifact_root=tmp_path / "artifacts",
+        bindings_root=tmp_path / "bindings",
+        compilers=(FakeCompiler("gpu"),),
+        parity_verifier=Parity(),
+        signer=signer,
+        trust_verifier=verifier,
+    )
+    prior = promote_numeric_training(**args)
+    weights = prior.variants[0].installed_at.with_suffix(".bin")
+    activation = weights.parents[1] / "activation.json"
+    before = (weights.read_bytes(), activation.read_bytes(), prior.binding_path.read_bytes())
+
+    def unavailable(*_args, **_kwargs):
+        raise OSError("binding unavailable")
+
+    monkeypatch.setattr(numeric_promotion, "publish_binding", unavailable)
+    with pytest.raises(OSError, match="binding unavailable"):
+        promote_numeric_training(**args)
+    assert (
+        weights.read_bytes(),
+        activation.read_bytes(),
+        prior.binding_path.read_bytes(),
+    ) == before
+
+    args["variant_versions"] = {"gpu": "2.0.0"}
+    with pytest.raises(OSError, match="binding unavailable"):
+        promote_numeric_training(**args)
+    assert not (weights.parents[1] / "2.0.0").exists()
+    assert (
+        weights.read_bytes(),
+        activation.read_bytes(),
+        prior.binding_path.read_bytes(),
+    ) == before
+
+
 def test_promotion_rejects_unsigned_artifact_before_binding(tmp_path):
     path = write_report(tmp_path / "fit")
     _signer, verifier = signing_boundary()
