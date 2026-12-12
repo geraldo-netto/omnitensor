@@ -6,9 +6,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-# Qwen2.5-VL-7B Q4_K_M is 4,683,072,032 bytes. Keep the service-wide bound
-# finite while admitting that pinned vision model and no unbounded input.
-DEFAULT_MAX_ARTIFACT_BYTES = 6 * 1024 * 1024 * 1024
 _IDENTIFIER = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _VERSION = re.compile(r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
@@ -127,15 +124,10 @@ class ArtifactResolver:
     def __init__(
         self,
         roots: list[Path] | tuple[Path, ...],
-        *,
-        max_artifact_bytes: int = DEFAULT_MAX_ARTIFACT_BYTES,
     ):
         if not roots:
             raise ValueError("at least one artifact root is required")
-        if max_artifact_bytes < 1:
-            raise ValueError("max_artifact_bytes must be positive")
         self._roots = tuple(Path(root).resolve() for root in roots)
-        self._max_artifact_bytes = max_artifact_bytes
 
     def resolve(self, reference: ArtifactReference) -> ArtifactResolution:
         invalid = artifact_reference_error(reference)
@@ -173,30 +165,13 @@ class ArtifactResolver:
     ) -> ArtifactResolution:
         # Local import avoids preparation -> artifact installer -> resolver at
         # module import time while keeping hashing canonical.
-        from omnitensor.preparation import (  # noqa: PLC0415 - deferred: an optional or heavy dependency
-            FileDigestTooLargeError,
-            file_digest,
-        )
+        from omnitensor.preparation import file_digest  # noqa: PLC0415
 
         if not path.is_file():
             return ArtifactResolution(False, None, f"artifact is not a regular file: {path}", 0)
         try:
             size = path.stat().st_size
-            if size > self._max_artifact_bytes:
-                return ArtifactResolution(
-                    False,
-                    None,
-                    f"artifact exceeds {self._max_artifact_bytes} bytes",
-                    size,
-                )
-            digest = file_digest(path, max_bytes=self._max_artifact_bytes)
-        except FileDigestTooLargeError as error:
-            return ArtifactResolution(
-                False,
-                None,
-                f"artifact exceeds {self._max_artifact_bytes} bytes",
-                error.observed_bytes,
-            )
+            digest = file_digest(path)
         except OSError as error:
             return ArtifactResolution(False, None, f"artifact cannot be read: {error}", 0)
         if digest != reference.sha256:

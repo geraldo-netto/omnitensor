@@ -10,7 +10,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from omnitensor.plugins import (
-    DEFAULT_MAX_ARTIFACT_BYTES,
     ArtifactActivation,
     ArtifactInstallationError,
     ArtifactInstaller,
@@ -61,10 +60,6 @@ def test_artifact_filename_rejects_unknown_formats_exactly():
     with pytest.raises(ValueError) as excinfo:
         artifact_filename("pickle")
     assert str(excinfo.value) == "unsupported artifact format: pickle"
-
-
-def test_default_bound_admits_pinned_qwen_vl_but_remains_finite():
-    assert 4_683_072_032 < DEFAULT_MAX_ARTIFACT_BYTES == 6 * 1024**3
 
 
 def test_resolver_returns_only_a_verified_regular_file(tmp_path):
@@ -121,17 +116,6 @@ def test_resolver_continues_from_a_missing_root_to_the_next_root(tmp_path):
     )
 
 
-def test_resolver_enforces_the_exact_size_boundary(tmp_path):
-    accepted = reference(b"12345")
-    install(tmp_path, accepted, b"12345")
-    assert ArtifactResolver([tmp_path], max_artifact_bytes=5).resolve(accepted).ready is True
-
-    rejected = reference(b"123456", id="large-model")
-    install(tmp_path, rejected, b"123456")
-    resolution = ArtifactResolver([tmp_path], max_artifact_bytes=5).resolve(rejected)
-    assert resolution == ArtifactResolution(False, None, "artifact exceeds 5 bytes", 6)
-
-
 def test_resolver_rejects_symlink_escape_from_an_allowlisted_root(tmp_path):
     root = tmp_path / "root"
     outside = tmp_path / "outside"
@@ -170,8 +154,7 @@ def test_resolver_reports_read_errors_without_exposing_the_path(tmp_path, monkey
     install(tmp_path, artifact)
     resolver = ArtifactResolver([tmp_path])
 
-    def denied(_path, *, max_bytes):
-        assert max_bytes == resolver._max_artifact_bytes
+    def denied(_path):
         raise OSError("denied")
 
     monkeypatch.setattr(preparation, "file_digest", denied)
@@ -183,35 +166,10 @@ def test_resolver_reports_read_errors_without_exposing_the_path(tmp_path, monkey
     )
 
 
-def test_resolver_rechecks_the_bytes_read_when_a_file_grows(tmp_path, monkeypatch):
-    import omnitensor.preparation as preparation
-    from omnitensor.preparation import FileDigestTooLargeError
-
-    artifact = reference()
-    install(tmp_path, artifact)
-    resolver = ArtifactResolver([tmp_path], max_artifact_bytes=5)
-
-    def grew(_path, *, max_bytes):
-        raise FileDigestTooLargeError(max_bytes, max_bytes + 1)
-
-    monkeypatch.setattr(preparation, "file_digest", grew)
-    assert resolver.resolve(artifact) == ArtifactResolution(
-        False,
-        None,
-        "artifact exceeds 5 bytes",
-        6,
-    )
-
-
 def test_resolver_rejects_invalid_configuration():
     with pytest.raises(ValueError) as empty:
         ArtifactResolver([])
     assert str(empty.value) == "at least one artifact root is required"
-
-    with pytest.raises(ValueError) as non_positive:
-        ArtifactResolver([Path("models")], max_artifact_bytes=0)
-    assert str(non_positive.value) == "max_artifact_bytes must be positive"
-    assert ArtifactResolver([Path("models")], max_artifact_bytes=1)._max_artifact_bytes == 1
 
 
 @pytest.mark.parametrize(
@@ -304,10 +262,6 @@ def test_installer_rejects_invalid_references_with_stable_error(tmp_path):
 def test_installer_configuration_and_staging_are_exact(tmp_path, monkeypatch):
     import omnitensor.plugins.artifact_installation as installation_module
 
-    with pytest.raises(ValueError) as excinfo:
-        ArtifactInstaller(tmp_path, max_artifact_bytes=0)
-    assert str(excinfo.value) == "max_artifact_bytes must be positive"
-
     source = tmp_path / "model.onnx"
     source.write_bytes(b"model")
     store = tmp_path / "store"
@@ -319,11 +273,10 @@ def test_installer_configuration_and_staging_are_exact(tmp_path, monkeypatch):
         return real_mkdtemp(prefix=prefix, dir=dir)
 
     monkeypatch.setattr(installation_module.tempfile, "mkdtemp", recording_mkdtemp)
-    installer = ArtifactInstaller(store, max_artifact_bytes=5)
+    installer = ArtifactInstaller(store)
     installer.install(reference(), source)
 
     assert installer._root == store.resolve()
-    assert installer._max_artifact_bytes == 5
     assert calls == [(".install-", store.resolve() / "sample-model")]
 
 
@@ -456,15 +409,10 @@ def test_installer_rejects_symlink_sources_and_immutable_version_conflicts(tmp_p
     )
 
 
-def test_installer_enforces_size_and_rollback_boundaries(tmp_path):
-    source = tmp_path / "model.onnx"
-    source.write_bytes(b"12345")
+def test_installer_without_active_version_has_no_rollback(tmp_path):
     artifact = reference(b"12345")
-    installer = ArtifactInstaller(tmp_path / "store", max_artifact_bytes=4)
+    installer = ArtifactInstaller(tmp_path / "store")
 
-    with pytest.raises(ArtifactInstallationError) as too_large:
-        installer.install(artifact, source)
-    assert too_large.value.code == "artifact-too-large"
     with pytest.raises(ArtifactInstallationError) as no_rollback:
         installer.rollback(artifact.id)
     assert no_rollback.value.code == "rollback-unavailable"
@@ -866,9 +814,7 @@ def test_a_companion_the_manifest_declares_is_checked_against_the_manifest(tmp_p
     assert "the manifest declares is missing" in installer.resolve(absent).reason
 
 
-def test_declared_companion_digest_forwards_the_store_bound_exactly(tmp_path):
-    from omnitensor.preparation import FileDigestTooLargeError
-
+def test_declared_companion_digest_verifies_all_bytes(tmp_path):
     version_root = tmp_path / "version"
     version_root.mkdir()
     companion = version_root / "model.bin"
@@ -880,13 +826,10 @@ def test_declared_companion_digest_forwards_the_store_bound_exactly(tmp_path):
         "a" * 64,
         (("model.bin", hashlib.sha256(b"12345").hexdigest()),),
     )
-    installer = ArtifactInstaller(tmp_path / "store", max_artifact_bytes=4)
+    installer = ArtifactInstaller(tmp_path / "store")
 
-    assert installer.verify_declared_companions(version_root, reference) == (
-        "companion file is unreadable: model.bin: file exceeds 4 bytes"
-    )
-    with pytest.raises(FileDigestTooLargeError, match="file exceeds 4 bytes"):
-        installer._file_digests(version_root)  # noqa: SLF001
+    assert installer.verify_declared_companions(version_root, reference) == ""
+    assert installer._file_digests(version_root) == dict(reference.companions)
 
     companion.write_bytes(b"1234")
     assert installer.verify_declared_companions(version_root, reference) == (
@@ -929,3 +872,18 @@ def test_reinstalling_a_version_with_different_companion_bytes_is_refused(tmp_pa
     assert "replace model.bin" in str(excinfo.value)
     # And the installed file is still the one that was there.
     assert (store / "m" / "1.0.0" / "model.bin").read_bytes() == b"the weights"
+
+
+def test_omni_0669_installs_and_resolves_sparse_model_over_six_gib(tmp_path):
+    with tempfile.TemporaryDirectory(dir=tmp_path) as directory:
+        size = 6 * 1024**3 + 1
+        source = Path(directory) / "large.gguf"
+        with source.open("wb") as stream:
+            stream.truncate(size)
+        # SHA-256 of exactly 6 GiB + 1 zero bytes, independently computed with sha256sum.
+        model = reference(
+            format="gguf", sha256="db5062f6fbf3a29e82c58fbd889f1b5582326926228bbfbc561ece617e954a10"
+        )
+        store = ArtifactInstaller(Path(directory) / "store")
+        installed = store.install(model, source)
+        assert store.resolve(model) == ArtifactResolution(True, installed.path, "", size)

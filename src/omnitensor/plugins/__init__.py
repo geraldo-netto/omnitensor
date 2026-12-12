@@ -17,7 +17,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "ArtifactCacheAccounting": (".artifact_cache", "ArtifactCacheAccounting"),
     "ArtifactCacheCollection": (".artifact_cache", "ArtifactCacheCollection"),
     "ArtifactCacheError": (".artifact_cache", "ArtifactCacheError"),
-    "DEFAULT_MAX_ARTIFACT_BYTES": (".artifacts", "DEFAULT_MAX_ARTIFACT_BYTES"),
     "DEFAULT_HANDSHAKE_TIMEOUT_SECONDS": (
         ".supervisor_process",
         "DEFAULT_HANDSHAKE_TIMEOUT_SECONDS",

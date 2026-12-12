@@ -141,8 +141,7 @@ The running service does not read the library: a workload still runs only
 what was installed into the verified artifact store and declared in its
 manifest. A library file is a source for that installation — pass its path to
 the installer (see `docs/qwen-workload-installation.md`) instead of
-downloading it again. Installing a model larger than 6 GiB is refused today
-(OMNI-0669).
+downloading it again. The installer streams the complete file and checks its SHA-256.
 
 The library catalogues pin bytes and provenance and claim nothing else: no
 workload has been measured on any of them (OMNI-0672), and their providers say

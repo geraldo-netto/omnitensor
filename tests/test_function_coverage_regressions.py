@@ -14,7 +14,6 @@ from omnitensor import acceptance_checks
 from omnitensor.control import _integral_weight
 from omnitensor.job_codec import _request_id_from_text
 from omnitensor.plugins.artifact_installation import (
-    ArtifactInstallationError,
     _copy_digested,
 )
 from omnitensor.plugins.build_ingestion import BuildMetadataIngestor
@@ -162,24 +161,28 @@ def test_base_collector_accepts_the_exact_item_limit():
     assert "truncatedItems" not in output
 
 
-def test_target_companion_copy_removes_partial_output_on_overflow(tmp_path):
+def test_target_companion_copy_removes_partial_output_on_sync_failure(tmp_path, monkeypatch):
     source = tmp_path / "weights.bin"
     destination = tmp_path / "installed.bin"
     source.write_bytes(b"too large")
 
-    with pytest.raises(ArtifactInstallationError, match="companion-too-large"):
-        _copy_digested(source, destination, 2)
+    def failed_sync(fd):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("omnitensor.plugins.artifact_installation.os.fsync", failed_sync)
+    with pytest.raises(OSError, match="disk full"):
+        _copy_digested(source, destination)
 
     assert not destination.exists()
 
 
-def test_target_companion_copy_accepts_the_exact_byte_limit(tmp_path):
+def test_target_companion_copy_digests_the_bytes_written(tmp_path):
     source = tmp_path / "weights.bin"
     destination = tmp_path / "installed.bin"
     payload = b"exact"
     source.write_bytes(payload)
 
-    assert _copy_digested(source, destination, len(payload)) == hashlib.sha256(payload).hexdigest()
+    assert _copy_digested(source, destination) == hashlib.sha256(payload).hexdigest()
     assert destination.read_bytes() == payload
 
 

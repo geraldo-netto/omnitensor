@@ -26,7 +26,6 @@ from .artifact_trust import (
     artifact_provenance_document,
 )
 from .artifacts import (
-    DEFAULT_MAX_ARTIFACT_BYTES,
     ArtifactReference,
     ArtifactResolution,
     ArtifactResolver,
@@ -217,13 +216,9 @@ class ArtifactInstaller:
         self,
         root: Path,
         *,
-        max_artifact_bytes: int = DEFAULT_MAX_ARTIFACT_BYTES,
         trust_verifier: ArtifactTrustVerifier | None = None,
     ):
-        if max_artifact_bytes < 1:
-            raise ValueError("max_artifact_bytes must be positive")
         self._root = Path(root).resolve()
-        self._max_artifact_bytes = max_artifact_bytes
         self._trust_verifier = trust_verifier
 
     @_store_locked
@@ -310,7 +305,7 @@ class ArtifactInstaller:
         for name, path in sorted(companions.items()):
             destination = stage / name
             try:
-                digest = _copy_digested(Path(path), destination, self._max_artifact_bytes)
+                digest = _copy_digested(Path(path), destination)
             except OSError as error:
                 raise ArtifactInstallationError(
                     "companion-unreadable", f"could not read companion {name}: {error}"
@@ -339,7 +334,7 @@ class ArtifactInstaller:
             if not path.is_file():
                 return f"companion file is missing: {name}"
             try:
-                observed = file_digest(path, max_bytes=self._max_artifact_bytes)
+                observed = file_digest(path)
             except OSError as error:
                 return f"companion file is unreadable: {name}: {error}"
             if observed != expected:
@@ -364,7 +359,7 @@ class ArtifactInstaller:
             if not path.is_file():
                 return f"companion file the manifest declares is missing: {name}"
             try:
-                observed = file_digest(path, max_bytes=self._max_artifact_bytes)
+                observed = file_digest(path)
             except OSError as error:
                 return f"companion file is unreadable: {name}: {error}"
             if observed != expected:
@@ -400,10 +395,7 @@ class ArtifactInstaller:
         companion = self.verify_companions(version_root)
         if companion:
             return ArtifactResolution(False, None, companion, 0)
-        return ArtifactResolver(
-            [self._root],
-            max_artifact_bytes=self._max_artifact_bytes,
-        ).resolve(active)
+        return ArtifactResolver([self._root]).resolve(active)
 
     def resolve(self, reference: ArtifactReference) -> ArtifactResolution:
         """Resolve one manifest-declared reference, digest and companions included.
@@ -422,10 +414,7 @@ class ArtifactInstaller:
         declared = self.verify_declared_companions(version_root, reference)
         if declared:
             return ArtifactResolution(False, None, declared, 0)
-        return ArtifactResolver(
-            [self._root],
-            max_artifact_bytes=self._max_artifact_bytes,
-        ).resolve(reference)
+        return ArtifactResolver([self._root]).resolve(reference)
 
     @_store_locked
     def uninstall(self, reference: ArtifactReference) -> bool:
@@ -463,10 +452,7 @@ class ArtifactInstaller:
         trust = self._stored_trust(current.rollback)
         if trust:
             raise ArtifactInstallationError("rollback-invalid", trust)
-        resolution = ArtifactResolver(
-            [self._root],
-            max_artifact_bytes=self._max_artifact_bytes,
-        ).resolve(current.rollback)
+        resolution = ArtifactResolver([self._root]).resolve(current.rollback)
         if not resolution.ready or resolution.path is None:
             raise ArtifactInstallationError("rollback-invalid", resolution.reason)
         self._write_activation(
@@ -520,36 +506,17 @@ class ArtifactInstaller:
             )
         return artifact_root
 
-    def _copy_verified(self, source: Path, destination: Path, expected_digest: str) -> int:  # noqa: E501
+    def _copy_verified(self, source: Path, destination: Path, expected_digest: str) -> None:
         try:
             source_fd = _open_regular_file(source)
         except OSError as error:
             raise ArtifactInstallationError(
                 "source-invalid", f"cannot open artifact: {error}"
             ) from error
-        digest = hashlib.sha256()
-        total = 0
-        try:
-            with os.fdopen(source_fd, "rb") as input_stream, destination.open("xb") as output:
-                while chunk := input_stream.read(_READ_CHUNK_BYTES):
-                    total += len(chunk)
-                    if total > self._max_artifact_bytes:
-                        raise ArtifactInstallationError(
-                            "artifact-too-large",
-                            f"artifact exceeds {self._max_artifact_bytes} bytes",
-                        )
-                    digest.update(chunk)
-                    output.write(chunk)
-                output.flush()
-                os.fsync(output.fileno())
-        except BaseException:
-            with contextlib.suppress(OSError):
-                destination.unlink()
-            raise
-        if digest.hexdigest() != expected_digest:
+        digest = _copy_to_stage(source_fd, destination)
+        if digest != expected_digest:
             destination.unlink()
             raise ArtifactInstallationError("digest-mismatch", "artifact sha256 mismatch")
-        return total
 
     def _refuse_changed_companions(
         self,
@@ -595,7 +562,7 @@ class ArtifactInstaller:
         from omnitensor.preparation import file_digest  # noqa: PLC0415
 
         return {
-            path.name: file_digest(path, max_bytes=self._max_artifact_bytes)
+            path.name: file_digest(path)
             for path in root.iterdir()
             if path.is_file() and path.name not in _GENERATED_FILES
         }
@@ -609,10 +576,7 @@ class ArtifactInstaller:
         destination = artifact_root / reference.version
         active_path = destination / artifact_filename(reference.format)
         if destination.exists():
-            resolution = ArtifactResolver(
-                [self._root],
-                max_artifact_bytes=self._max_artifact_bytes,
-            ).resolve(reference)
+            resolution = ArtifactResolver([self._root]).resolve(reference)
             if resolution.ready and resolution.path is not None:
                 # A version is immutable, so reinstalling the same bytes is a
                 # no-op rather than an error. Arriving with a *different* set of
@@ -710,30 +674,29 @@ def artifact_store_lock(root: Path):
     return store_lock(root, ARTIFACT_STORE_LOCK_FILE)
 
 
-def _copy_digested(source: Path, destination: Path, max_bytes: int) -> str:
+def _copy_digested(source: Path, destination: Path) -> str:
     """Copy a companion file and return the digest of the bytes that landed.
 
     No expected digest is taken: the manifest pins only the primary file, so
     what is recorded here has to describe what was actually written rather
     than restate a claim made elsewhere.
     """
+    return _copy_to_stage(_open_regular_file(source), destination)
+
+
+def _copy_to_stage(source_fd: int, destination: Path) -> str:
+    """Consume the descriptor and remove only a partial file created by this copy."""
     digest = hashlib.sha256()
-    total = 0
-    source_fd = _open_regular_file(source)
-    try:
-        with os.fdopen(source_fd, "rb") as input_stream, destination.open("xb") as output:
-            while chunk := input_stream.read(_READ_CHUNK_BYTES):
-                total += len(chunk)
-                if total > max_bytes:
-                    raise ArtifactInstallationError(
-                        "companion-too-large", f"companion exceeds {max_bytes} bytes"
-                    )
-                digest.update(chunk)
-                output.write(chunk)
-            output.flush()
-            os.fsync(output.fileno())
-    except BaseException:
-        with contextlib.suppress(OSError):
-            destination.unlink()
-        raise
+    with os.fdopen(source_fd, "rb") as input_stream:
+        output = destination.open("xb")
+        try:
+            with output:
+                while chunk := input_stream.read(_READ_CHUNK_BYTES):
+                    digest.update(chunk)
+                    output.write(chunk)
+                output.flush()
+                os.fsync(output.fileno())
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
     return digest.hexdigest()
