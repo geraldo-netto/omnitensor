@@ -1,0 +1,384 @@
+{
+  "issue": [
+    "OMNI-0097",
+    "OMNI-0098"
+  ],
+  "source": {
+    "institution": "The Metropolitan Museum of Art",
+    "license": "CC0",
+    "url": "https://www.metmuseum.org/hubs/open-access",
+    "catalog": "https://github.com/metmuseum/openaccess"
+  },
+  "baseStudy": "met-object-holdout.json",
+  "model": "OpenAI CLIP ViT-B/32",
+  "labels": [
+    "abacus",
+    "apron",
+    "breastplate",
+    "coffeepot",
+    "kimono"
+  ],
+  "method": "Score the five frozen text prompts against native normalized image embeddings. Select the least restrictive top-two cosine margin that gives at least 90% precision and eight admissions on the original 20 calibration images. Apply once to the other 34 images. For open-set rejection, evaluate the first 12 distinct verified public-domain photographs per class among the first 60 CSV records for flute, necklace and shield. Verify class against the object API and URL-encode image paths. All 36 are outside the five candidate classes and disjoint by ID and SHA-256 from both previous studies. Any admitted tag on these objects is an error.",
+  "threshold": 0.01988118886947632,
+  "calibration": {
+    "correct": 15,
+    "admitted": 16,
+    "total": 20
+  },
+  "holdout": {
+    "correct": 20,
+    "admitted": 25,
+    "total": 34
+  },
+  "outsideVocabulary": {
+    "total": 36,
+    "falseAdmissions": 26,
+    "abstained": 10,
+    "byClass": {
+      "flute": 2,
+      "necklace": 12,
+      "shield": 12
+    }
+  },
+  "native": {
+    "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+    "scope": "process",
+    "counters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 4033385225
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ]
+  },
+  "decision": "Withhold automatic tags. Held-out precision is 20/25 within the vocabulary and 26/36 unknown objects get a spurious tag. Embedding retrieval remains independently measurable.",
+  "images": [
+    {
+      "label": "flute",
+      "objectID": 74426,
+      "sha256": "e0a6dde22709c0db88ff24883a3ddef7e95e2449c0e65e1c4a69af0015c4bd20",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP159058.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.003920257091522217,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 196057,
+      "sha256": "9d32f2e2700b88287177d347a72a95a35d2c7d64c2ffe5b3a55bcd80c30bdb52",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/69297.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.025186687707901,
+      "admitted": true
+    },
+    {
+      "label": "flute",
+      "objectID": 309167,
+      "sha256": "a5b73dce366b80fe443431111d1fe325f18fa4cea6647c407ac2cbdf3ccfc489",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/vs64_228_641.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.010075703263282776,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 313818,
+      "sha256": "2bb50a3dc2b44a7a3cd14028b0fb75664019a7ef3266c5071c8ae9e541828afe",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/DP218817.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.0008468329906463623,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 449449,
+      "sha256": "889bf1d2bdd12e67efbb411701539e9e95dbc0a4c8f6d18ee27f95a7cadf29a6",
+      "url": "https://images.metmuseum.org/CRDImages/is/web-large/sf38-40-239a.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.017580777406692505,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 500789,
+      "sha256": "24c8ba62a85847f0b0d4eaa58b4b7f2bef2f66876655e3aa595be619038c822f",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/midp89.4.220.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.005225330591201782,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 500793,
+      "sha256": "cce64185ce572fa2d99e872b09afc882387a7939110117b2485a17a9cd1aa109",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/245910.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.026043593883514404,
+      "admitted": true
+    },
+    {
+      "label": "flute",
+      "objectID": 501143,
+      "sha256": "68dbbff62c955ad17890015ca71b8da72d03eb3541acec13cd11bd3e2f441446",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/259036.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.011049970984458923,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 501144,
+      "sha256": "c9354190deffea6114c00fee3b3825e462daee2a889addf654a6906fa83dd925",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/259037.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.018544062972068787,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 501145,
+      "sha256": "59d4b5327b2ce5fdca6c6e461b9104fc81e707e33f86e45634ebf4821274385e",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/MUS519A center right.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.014685392379760742,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 501146,
+      "sha256": "e83d1caef6555533c573ac87bf50dc5a240d3b121ee1a883615c58518d1a517e",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/259038.jpg",
+      "proposedLabel": "abacus",
+      "margin": 0.003497511148452759,
+      "admitted": false
+    },
+    {
+      "label": "flute",
+      "objectID": 501147,
+      "sha256": "6496eafec40501d3908bf5f403137414da3dd049439e04db3022295656a98e64",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/260510.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.0068967342376708984,
+      "admitted": false
+    },
+    {
+      "label": "necklace",
+      "objectID": 5404,
+      "sha256": "882bc44f34e3e362dadad1f6a033264e63989ecae0552cd08745292c2393a88d",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/117830.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.05981370806694031,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 16824,
+      "sha256": "3a30ae2c7162fe140e6f000dc65fbec06a3b0b5d7d5133eba2981fc7ce27bbe4",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT4706.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.06036432087421417,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 17575,
+      "sha256": "a003f10e8dbe7b54ad930f038411d3e19aa6fb6ed6d02d6a240e24feebf67dbc",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP110369.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.0392289012670517,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 20138,
+      "sha256": "55a77d2792b83a0b7871a4196c5ccb29b80672fba3d5e0a828b100284c5f5f7f",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/TR.597.1.2008.JPG",
+      "proposedLabel": "breastplate",
+      "margin": 0.051354825496673584,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 20463,
+      "sha256": "76d0b981fd7257c5112f2600eaa4e060abba24b278bc5d8b4c4050564f490ed6",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP-42523-001.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.037461742758750916,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 37612,
+      "sha256": "5bf3b90b23361f3fb447970edf2f8429a6f1aac073e18d1a9ad519003594c22f",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/54_27_4.JPG",
+      "proposedLabel": "breastplate",
+      "margin": 0.046349942684173584,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 39408,
+      "sha256": "4ee257dee058df573216b5be4ac289694f0b1649833f30f78a545da352a9d3c5",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DT6630.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.024834364652633667,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 39409,
+      "sha256": "8420802a2cf8979fff0bd9995b47d1946a398a7d44c489f9c3d2fdbe3a3b958a",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DT5241.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.034297794103622437,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 39436,
+      "sha256": "246998682d147fec187463e64121e980fdb439958b444fd88d2db94870fb633f",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/1983_495_O.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.04395632445812225,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 39481,
+      "sha256": "3491d9759d642ba619ac3d2172785f1a3a678d1f991d0bbd7692367a1204a228",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/54_132_5.JPG",
+      "proposedLabel": "breastplate",
+      "margin": 0.029932349920272827,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 40141,
+      "sha256": "862ec2c6fb660d3c97a5391315c3492a7ab2d715b19a6996ff6f882009782cd0",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/1998_544_7.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.06193222105503082,
+      "admitted": true
+    },
+    {
+      "label": "necklace",
+      "objectID": 40553,
+      "sha256": "91dec8726d83d992afa6248df40cf65b7ea45bea79a6249a14ec3edef1e96795",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/12_176_1_O.JPG",
+      "proposedLabel": "breastplate",
+      "margin": 0.04011523723602295,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 21992,
+      "sha256": "c0ac9e919ab0510021b2d2b1dcd8a25ea1e3cd36d31b088820314f07029f4ded",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/2268.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.07980753481388092,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 21993,
+      "sha256": "a0684f945260381f5b6ba8e844f2eb00eadfdff02db2b96457875502fde60f5b",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DT272214.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.08185696601867676,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 22281,
+      "sha256": "6478176e1e33483eaaec15f16d30871c357da8b8d78559780f1d5575348f442b",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/23373.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.052625641226768494,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 22411,
+      "sha256": "87a02b320e48759e081d76b77a785674538417fc82beab9996232f92481609a0",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/AA95.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.0841386616230011,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 22896,
+      "sha256": "1ef3327b6c5ec811be55cf49615aabc3383556f4a2332b3e9f5b95a695e00333",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/LC-25_163_2-001.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.0568225234746933,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 23948,
+      "sha256": "23d87c5244aad3aa943a178b7e5587db8dd3971f973553e58098f7d2f961750c",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DP273556.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.0614594966173172,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 24296,
+      "sha256": "d8d105d686f389307df8169bb3e8202ba7c14c1f66dde1446e1dd5c0aa4b6c9f",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DP153423.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.03694674372673035,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 24688,
+      "sha256": "5a4ea6dd671a082bc016d3ff0faa780f83818f40ead14f9713a0e7975d1cc426",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DT271736.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.06303107738494873,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 24693,
+      "sha256": "50750ee3fe5e2e186fad27f9a858dfe1bf4186475e9f2be0d2918ea0eb6f2dbf",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/LC-42_50_16-030.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.06831471621990204,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 24700,
+      "sha256": "bc2f9f8da04bac922d8fd6190ffed4ba1cd5ffd0a286461e0fa8692ced688e2d",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DP135026.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.06532427668571472,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 24897,
+      "sha256": "4f91a745bd84b74517273be9b52dfb7f72955b6e5d7f763f19b2c3275d6197a3",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/LC-1983_136-001.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.02329525351524353,
+      "admitted": true
+    },
+    {
+      "label": "shield",
+      "objectID": 25408,
+      "sha256": "78ea3913ce6b956ba60651978b93db091f237aefe8ad26a22f1c4e16b61f8e8c",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/LC-04_3_264_29_158_319-001.jpg",
+      "proposedLabel": "breastplate",
+      "margin": 0.09298625588417053,
+      "admitted": true
+    }
+  ]
+}
