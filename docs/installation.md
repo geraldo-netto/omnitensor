@@ -340,9 +340,29 @@ The unit receives only `CAP_BPF` and `CAP_PERFMON`. It loads the object with
 `/sys/fs/bpf/omnitensor`, verifies every pin, and fails rather than serving an
 empty result after a partial load.
 
-Verify the privileged boundary before trusting its measurements:
+From a fresh login, connect as the collector user to activate the helper. Then verify the running service and its kernel pins.
 
 ```sh
+systemctl is-active omnitensor-bpf.socket
+python3 - <<'PY'
+import json
+import socket
+
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+    client.settimeout(2.0)
+    client.connect("/run/omnitensor/bpf-aggregate.sock")
+    with client.makefile("rb") as stream:
+        raw = stream.readline(256 * 1024 + 1)
+    assert len(raw) <= 256 * 1024 and raw.endswith(b"\n")
+    document = json.loads(raw)
+assert document["version"] == 1
+assert {item["name"] for item in document["histograms"]} == {
+    "runq_latency_us",
+    "block_latency_us",
+}
+print(json.dumps(document, indent=2))
+PY
+
 sudo systemctl is-active omnitensor-bpf.service
 
 for map in runq_latency_us block_latency_us wakeup_at; do
@@ -353,20 +373,6 @@ for link in on_wakeup on_switch on_block_complete; do
 done
 
 sudo /usr/lib/omnitensor/bpf/omnitensor-bpf-helper.py --print-once
-python3 - <<'PY'
-import json
-import socket
-
-with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-    client.connect("/run/omnitensor/bpf-aggregate.sock")
-    document = json.loads(client.recv(256 * 1024))
-assert document["version"] == 1
-assert {item["name"] for item in document["histograms"]} == {
-    "runq_latency_us",
-    "block_latency_us",
-}
-print(json.dumps(document, indent=2))
-PY
 ```
 
 Restart the user service with
