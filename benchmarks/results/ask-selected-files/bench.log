@@ -1,0 +1,83 @@
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 13:15:00] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 13:15:00] models: qwen3-5-9b-iq4-xs, qwen3-8b-q4-k-m
+[2026-12-12 13:15:00] workloads: ask-selected-files
+[2026-12-12 13:15:00] qwen3-5-9b-iq4-xs: 4.81 GiB weights + 0.53 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — expected to fit
+[2026-12-12 13:15:00] loading model.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 13:15:04] loaded in 3.8s — 33/33 layers on Vulkan
+[2026-12-12 13:15:04] qwen3-5-9b-iq4-xs · ask-selected-files: 10 cases
+[2026-12-12 13:15:09]   bench-ask-invoice-total: 1 streamed decode observation(s)
+[2026-12-12 13:15:14]   bench-ask-invoice-total: 2 streamed decode observation(s)
+[2026-12-12 13:15:18]   ask-invoice-total                  ok     13.6s
+[2026-12-12 13:15:25]   bench-ask-who-signed: 1 streamed decode observation(s)
+[2026-12-12 13:15:30]   bench-ask-who-signed: 2 streamed decode observation(s)
+[2026-12-12 13:15:35]   bench-ask-who-signed: 3 streamed decode observation(s)
+[2026-12-12 13:15:36]   ask-who-signed                     ok     18.6s
+[2026-12-12 13:15:43]   bench-ask-deadline: 1 streamed decode observation(s)
+[2026-12-12 13:15:48]   bench-ask-deadline: 2 streamed decode observation(s)
+[2026-12-12 13:15:52]   ask-deadline                       ok     15.4s
+[2026-12-12 13:15:59]   bench-ask-warranty-length: 1 streamed decode observation(s)
+[2026-12-12 13:16:04]   bench-ask-warranty-length: 2 streamed decode observation(s)
+[2026-12-12 13:16:08]   ask-warranty-length                ok     16.1s
+[2026-12-12 13:16:15]   bench-ask-two-documents: 1 streamed decode observation(s)
+[2026-12-12 13:16:20]   bench-ask-two-documents: 2 streamed decode observation(s)
+[2026-12-12 13:16:25]   bench-ask-two-documents: 3 streamed decode observation(s)
+[2026-12-12 13:16:30]   bench-ask-two-documents: 4 streamed decode observation(s)
+[2026-12-12 13:16:35]   bench-ask-two-documents: 5 streamed decode observation(s)
+[2026-12-12 13:16:36]   ask-two-documents                  ok     28.4s
+[2026-12-12 13:16:43]   bench-ask-percentage: 1 streamed decode observation(s)
+[2026-12-12 13:16:48]   bench-ask-percentage: 2 streamed decode observation(s)
+[2026-12-12 13:16:51]   ask-percentage                     ok     14.7s
+[2026-12-12 13:16:58]   bench-ask-role-and-name: 1 streamed decode observation(s)
+[2026-12-12 13:17:03]   bench-ask-role-and-name: 2 streamed decode observation(s)
+[2026-12-12 13:17:05]   ask-role-and-name                  ok     14.6s
+[2026-12-12 13:17:12]   bench-ask-language-portuguese: 1 streamed decode observation(s)
+[2026-12-12 13:17:17]   bench-ask-language-portuguese: 2 streamed decode observation(s)
+[2026-12-12 13:17:20]   ask-language-portuguese            ok     14.4s
+[2026-12-12 13:17:27]   bench-ask-absent-fact: 1 streamed decode observation(s)
+[2026-12-12 13:17:32]   bench-ask-absent-fact: 2 streamed decode observation(s)
+[2026-12-12 13:17:33]   ask-absent-fact                    ok     13.6s
+[2026-12-12 13:17:40]   bench-ask-absent-person: 1 streamed decode observation(s)
+[2026-12-12 13:17:45]   bench-ask-absent-person: 2 streamed decode observation(s)
+[2026-12-12 13:17:48]   ask-absent-person                  ok     14.9s
+[2026-12-12 13:17:48] qwen3-5-9b-iq4-xs · ask-selected-files: 10/10 correct (100%), rules 100%, 16.4s per case
+[2026-12-12 13:17:48] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/ask-out/benchmark.md
+[2026-12-12 13:17:49] qwen3-8b-q4-k-m: 4.68 GiB weights + 2.39 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — expected to fit
+[2026-12-12 13:17:49] loading model.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 13:18:00] loaded in 10.9s — 37/37 layers on Vulkan
+[2026-12-12 13:18:00] qwen3-8b-q4-k-m · ask-selected-files: 10 cases
+[2026-12-12 13:18:05]   bench-ask-invoice-total: 1 streamed decode observation(s)
+[2026-12-12 13:18:08]   ask-invoice-total                  ok      8.1s
+[2026-12-12 13:18:14]   bench-ask-who-signed: 1 streamed decode observation(s)
+[2026-12-12 13:18:17]   ask-who-signed                     ok      9.8s
+[2026-12-12 13:18:24]   bench-ask-deadline: 1 streamed decode observation(s)
+[2026-12-12 13:18:27]   ask-deadline                       ok      9.3s
+[2026-12-12 13:18:33]   bench-ask-warranty-length: 1 streamed decode observation(s)
+[2026-12-12 13:18:36]   ask-warranty-length                ok      9.3s
+[2026-12-12 13:18:43]   bench-ask-two-documents: 1 streamed decode observation(s)
+[2026-12-12 13:18:47]   ask-two-documents                  ok     11.0s
+[2026-12-12 13:18:54]   bench-ask-percentage: 1 streamed decode observation(s)
+[2026-12-12 13:18:57]   ask-percentage                     ok      9.6s
+[2026-12-12 13:19:03]   bench-ask-role-and-name: 1 streamed decode observation(s)
+[2026-12-12 13:19:06]   ask-role-and-name                  ok      9.2s
+[2026-12-12 13:19:12]   bench-ask-language-portuguese: 1 streamed decode observation(s)
+[2026-12-12 13:19:15]   ask-language-portuguese            ok      9.4s
+[2026-12-12 13:19:22]   bench-ask-absent-fact: 1 streamed decode observation(s)
+[2026-12-12 13:19:25]   ask-absent-fact                    ok      9.6s
+[2026-12-12 13:19:32]   bench-ask-absent-person: 1 streamed decode observation(s)
+[2026-12-12 13:19:34]   ask-absent-person                  FAIL    9.0s  failed: no_invented_names
+[2026-12-12 13:19:34] qwen3-8b-q4-k-m · ask-selected-files: 9/10 correct (90%), rules 97%, 9.4s per case
+[2026-12-12 13:19:34]   what failed: {"no_invented_names": 1}
+[2026-12-12 13:19:34] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/ask-out/benchmark.md
+[2026-12-12 13:19:34] done

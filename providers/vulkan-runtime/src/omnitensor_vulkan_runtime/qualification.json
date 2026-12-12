@@ -23,7 +23,7 @@
    "valueCache": "q8_0"
   }
  },
- "recordedAt": "2026-08-17",
+ "recordedAt": "2026-12-12",
  "runtime": {
   "binaries": {
    "libggml-vulkan.so": "505fd5f88249babd789a5ef9272617893833526b69616d08e269cd7562b48ccf",
@@ -39,10 +39,13 @@
    "default": "qwen3-5-9b-iq4-xs",
    "models": {
     "qwen3-5-9b-iq4-xs": {
-     "result": "unmeasured"
+     "result": "passed",
+     "taskSha256": "8a3b3f58948de6369cc79272335f58d624750961842d6a1de71a48637a3df3ee"
     },
     "qwen3-8b-q4-k-m": {
-     "result": "unmeasured"
+     "reason": "translate to Portuguese answered with the control object and cited it instead of the content, refused as answer-invalid on every run (benchmarks/results/ask-selected-files); file questions scored 9/10 with one invented name",
+     "result": "failed",
+     "taskSha256": "8a3b3f58948de6369cc79272335f58d624750961842d6a1de71a48637a3df3ee"
     }
    }
   },

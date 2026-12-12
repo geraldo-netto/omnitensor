@@ -661,6 +661,19 @@ def test_selected_text_pairs_are_unmeasured_after_inline_ask_changes_the_task():
     )
 
 
+def test_ask_selected_files_pairs_are_measured_against_the_current_task():
+    """OMNI-0629: the 2026-12-12 live run binds each pair to the task it ran."""
+    from omnitensor.plugins.document_answer import document_question_task
+
+    digest = qualification.task_sha256(document_question_task())
+    records = _receipt()["workloads"]["ask-selected-files"]["models"]
+
+    assert records["qwen3-5-9b-iq4-xs"] == {"result": "passed", "taskSha256": digest}
+    assert records["qwen3-8b-q4-k-m"]["result"] == "failed"
+    assert records["qwen3-8b-q4-k-m"]["taskSha256"] == digest
+    assert records["qwen3-8b-q4-k-m"]["reason"].strip()
+
+
 def _with_second_model(document, model_id, record):
     """The receipt as it looks once a second model has been qualified."""
     document["models"][model_id] = dict(document["models"]["qwen3-8b-q4-k-m"])
