@@ -84,6 +84,12 @@ To go back to the default, send `null` as the value: the stored choice is
 cleared and the workload follows whatever the qualification receipt defaults
 to, which is a different fact from having chosen that model.
 
+### Sharing one GPU across workloads
+
+Each generation worker retains its own selected model path. It closes the native model and releases the card lease when a request finishes, including cancellation and failure. The next request pays the load cost again. This lets a worker with a different model use the card while the first worker stays alive.
+
+On 2026-12-12, two live worker processes alternated on one RX 6600 XT with llama-cpp-python 0.3.34. The 4B worker answered an invoice question, the 9B worker summarized selected text, and the original 4B worker answered again. All three answers passed their case rules with 33/33 layers on Vulkan. A separate file handle acquired the same lease immediately after each answer while both workers remained available. The measured loads took 1.57 s, 17.85 s and 1.25 s respectively. These three requests verify handoff and illustrate reload cost, without estimating a typical latency.
+
 ## What is installed here
 
 ```sh

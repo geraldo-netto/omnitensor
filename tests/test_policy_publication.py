@@ -260,6 +260,27 @@ class TestChoosingAModel:
         assert "not declared by this workload" in reply["message"]
         assert control.state.model_choices == {}
 
+    def test_omni_0499_two_profiles_retain_independent_model_choices(self, tmp_path):
+        from omnitensor.control import ControlService
+        from omnitensor.state import PolicyStore
+
+        small = "qwen3-5-4b-q4-k-m"
+        large = "qwen3-5-9b-q4-k-m"
+        profiles = ("ask-selected-files", "selected-text-tools")
+        store = PolicyStore(
+            tmp_path / "policy.json", dict.fromkeys(profiles, ProfilePolicy(True, 1))
+        )
+        control = ControlService(
+            store, profile_exists=profiles.__contains__, profile_models=lambda _id: (small, large)
+        )
+        for profile, model in zip(profiles, (small, large), strict=True):
+            assert (
+                self.apply(control, model, control.state.revision, profile)["status"] == "applied"
+            )
+        assert store.load().model_choices == dict(zip(profiles, (small, large), strict=True))
+        assert self.apply(control, None, control.state.revision, profiles[0])["status"] == "applied"
+        assert store.load().model_choices == {profiles[1]: large}
+
     def test_clearing_the_choice_returns_the_workload_to_its_default(self, tmp_path):
         """Absent is not the same fact as having chosen what the receipt
         defaults to, so it is published as absent."""
