@@ -1,0 +1,87 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py runtime: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/runtime.py
+gpu layer budget: 6
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 23:12:07] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 23:12:08] models: qwen3-next-80b-a3b-instruct-q4-k-m
+[2026-12-12 23:12:08] workloads: selected-text-tools
+[2026-12-12 23:12:32] qwen3-next-80b-a3b-instruct-q4-k-m: 45.17 GiB weights + 0.40 GiB cache at 32,768 tokens against 7.92 GiB free on gpu-renderD128 — short 38.34 GiB
+[2026-12-12 23:12:32] loading Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 23:12:36] loaded in 3.4s — 6/49 layers on Vulkan
+[2026-12-12 23:12:36] qwen3-next-80b-a3b-instruct-q4-k-m · selected-text-tools: 10 cases
+[2026-12-12 23:12:52]   bench-text-summarize: 1 streamed decode observation(s)
+[2026-12-12 23:12:57]   bench-text-summarize: 2 streamed decode observation(s)
+[2026-12-12 23:13:02]   bench-text-summarize: 3 streamed decode observation(s)
+[2026-12-12 23:13:07]   bench-text-summarize: 4 streamed decode observation(s)
+[2026-12-12 23:13:12]   bench-text-summarize: 5 streamed decode observation(s)
+[2026-12-12 23:13:17]   bench-text-summarize: 6 streamed decode observation(s)
+[2026-12-12 23:13:22]   text-summarize                     ok     45.3s
+[2026-12-12 23:13:42]   bench-text-summarize-keeps-the-name: 1 streamed decode observation(s)
+[2026-12-12 23:13:47]   bench-text-summarize-keeps-the-name: 2 streamed decode observation(s)
+[2026-12-12 23:13:52]   bench-text-summarize-keeps-the-name: 3 streamed decode observation(s)
+[2026-12-12 23:13:57]   bench-text-summarize-keeps-the-name: 4 streamed decode observation(s)
+[2026-12-12 23:14:02]   bench-text-summarize-keeps-the-name: 5 streamed decode observation(s)
+[2026-12-12 23:14:07]   bench-text-summarize-keeps-the-name: 6 streamed decode observation(s)
+[2026-12-12 23:14:12]   text-summarize-keeps-the-name      ok     50.8s
+[2026-12-12 23:14:31]   bench-text-explain: 1 streamed decode observation(s)
+[2026-12-12 23:14:36]   bench-text-explain: 2 streamed decode observation(s)
+[2026-12-12 23:14:41]   bench-text-explain: 3 streamed decode observation(s)
+[2026-12-12 23:14:46]   bench-text-explain: 4 streamed decode observation(s)
+[2026-12-12 23:14:51]   bench-text-explain: 5 streamed decode observation(s)
+[2026-12-12 23:14:56]   bench-text-explain: 6 streamed decode observation(s)
+[2026-12-12 23:14:58]   text-explain                       ok     45.5s
+[2026-12-12 23:15:17]   bench-text-rewrite: 1 streamed decode observation(s)
+[2026-12-12 23:15:22]   bench-text-rewrite: 2 streamed decode observation(s)
+[2026-12-12 23:15:27]   bench-text-rewrite: 3 streamed decode observation(s)
+[2026-12-12 23:15:32]   bench-text-rewrite: 4 streamed decode observation(s)
+[2026-12-12 23:15:37]   bench-text-rewrite: 5 streamed decode observation(s)
+[2026-12-12 23:15:41]   text-rewrite                       ok     43.6s
+[2026-12-12 23:16:02]   bench-text-extract-tasks: 1 streamed decode observation(s)
+[2026-12-12 23:16:07]   bench-text-extract-tasks: 2 streamed decode observation(s)
+[2026-12-12 23:16:12]   bench-text-extract-tasks: 3 streamed decode observation(s)
+[2026-12-12 23:16:17]   bench-text-extract-tasks: 4 streamed decode observation(s)
+[2026-12-12 23:16:22]   bench-text-extract-tasks: 5 streamed decode observation(s)
+[2026-12-12 23:16:27]   bench-text-extract-tasks: 6 streamed decode observation(s)
+[2026-12-12 23:16:30]   text-extract-tasks                 FAIL   48.5s  failed: at_least
+[2026-12-12 23:16:49]   bench-text-extract-single-task: 1 streamed decode observation(s)
+[2026-12-12 23:16:54]   bench-text-extract-single-task: 2 streamed decode observation(s)
+[2026-12-12 23:16:59]   bench-text-extract-single-task: 3 streamed decode observation(s)
+[2026-12-12 23:17:04]   bench-text-extract-single-task: 4 streamed decode observation(s)
+[2026-12-12 23:17:09]   bench-text-extract-single-task: 5 streamed decode observation(s)
+[2026-12-12 23:17:13]   text-extract-single-task           FAIL   43.2s  failed: at_least
+[2026-12-12 23:17:31]   bench-text-translate-hebrew: 1 streamed decode observation(s)
+[2026-12-12 23:17:36]   bench-text-translate-hebrew: 2 streamed decode observation(s)
+[2026-12-12 23:17:41]   bench-text-translate-hebrew: 3 streamed decode observation(s)
+[2026-12-12 23:17:46]   bench-text-translate-hebrew: 4 streamed decode observation(s)
+[2026-12-12 23:17:51]   bench-text-translate-hebrew: 5 streamed decode observation(s)
+[2026-12-12 23:17:56]   text-translate-hebrew              ok     43.4s
+[2026-12-12 23:18:13]   bench-text-translate-hebrew-names: 1 streamed decode observation(s)
+[2026-12-12 23:18:18]   bench-text-translate-hebrew-names: 2 streamed decode observation(s)
+[2026-12-12 23:18:23]   bench-text-translate-hebrew-names: 3 streamed decode observation(s)
+[2026-12-12 23:18:28]   bench-text-translate-hebrew-names: 4 streamed decode observation(s)
+[2026-12-12 23:18:33]   text-translate-hebrew-names        ok     36.5s
+[2026-12-12 23:18:50]   bench-text-translate-hebrew-paragraph: 1 streamed decode observation(s)
+[2026-12-12 23:18:55]   bench-text-translate-hebrew-paragraph: 2 streamed decode observation(s)
+[2026-12-12 23:19:00]   bench-text-translate-hebrew-paragraph: 3 streamed decode observation(s)
+[2026-12-12 23:19:05]   bench-text-translate-hebrew-paragraph: 4 streamed decode observation(s)
+[2026-12-12 23:19:10]   bench-text-translate-hebrew-paragraph: 5 streamed decode observation(s)
+[2026-12-12 23:19:15]   text-translate-hebrew-paragraph    FAIL   42.2s  failed: no_foreign_script
+[2026-12-12 23:19:33]   bench-text-translate-portuguese: 1 streamed decode observation(s)
+[2026-12-12 23:19:38]   bench-text-translate-portuguese: 2 streamed decode observation(s)
+[2026-12-12 23:19:43]   bench-text-translate-portuguese: 3 streamed decode observation(s)
+[2026-12-12 23:19:48]   bench-text-translate-portuguese: 4 streamed decode observation(s)
+[2026-12-12 23:19:53]   text-translate-portuguese          ok     38.2s
+[2026-12-12 23:19:53] qwen3-next-80b-a3b-instruct-q4-k-m · selected-text-tools: 7/10 correct (70%), rules 92%, 43.7s per case
+[2026-12-12 23:19:53]   what failed: {"at_least": 2, "no_foreign_script": 1}
+[2026-12-12 23:19:53] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/lib/qwen3-next-80b-a3b-instruct-q4-k-m/selected-text-tools/benchmark.md
+[2026-12-12 23:19:53] done

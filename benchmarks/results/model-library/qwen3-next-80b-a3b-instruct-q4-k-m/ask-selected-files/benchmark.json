@@ -1,0 +1,324 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "ask-selected-files",
+   "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 6,
+   "loadSeconds": 220.56,
+   "accuracy": 1.0,
+   "ruleScore": 1.0,
+   "correct": 10,
+   "cases": 10,
+   "errors": 0,
+   "secondsPerCase": 59.77,
+   "charactersPerSecond": 6.5,
+   "failures": {},
+   "outcomes": [
+    {
+     "caseId": "ask-invoice-total",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 159.94,
+     "outputCharacters": 344,
+     "error": "",
+     "document": {
+      "answer": "4,235.00 EUR",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-invoice-total:1",
+        "sourceSha256": "5946974daa0028c3f15eee9db727695bb6cfe06e91d4d8183d2928b97011eb43",
+        "span": {
+         "start": 0,
+         "end": 130
+        },
+        "textSha256": "5946974daa0028c3f15eee9db727695bb6cfe06e91d4d8183d2928b97011eb43"
+       }
+      ],
+      "requestId": "bench-ask-invoice-total",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-who-signed",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 50.15,
+     "outputCharacters": 433,
+     "error": "",
+     "document": {
+      "answer": "Marta Oliveira signed as Chief Financial Officer for the client, and Nordwind Lda. signed for the supplier.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-who-signed:1",
+        "sourceSha256": "d2243877d6d715cce0580e879c63de426d1d3c75aa643da7742f8585cf6de4eb",
+        "span": {
+         "start": 0,
+         "end": 138
+        },
+        "textSha256": "d2243877d6d715cce0580e879c63de426d1d3c75aa643da7742f8585cf6de4eb"
+       }
+      ],
+      "requestId": "bench-ask-who-signed",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-deadline",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 50.49,
+     "outputCharacters": 332,
+     "error": "",
+     "document": {
+      "answer": "2026-09-30",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-deadline:1",
+        "sourceSha256": "0a453d8f72f09d392262d78ea50bdb0f26a11eaee4888dd888a53cd75ed33098",
+        "span": {
+         "start": 0,
+         "end": 118
+        },
+        "textSha256": "0a453d8f72f09d392262d78ea50bdb0f26a11eaee4888dd888a53cd75ed33098"
+       }
+      ],
+      "requestId": "bench-ask-deadline",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-warranty-length",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 52.03,
+     "outputCharacters": 396,
+     "error": "",
+     "document": {
+      "answer": "The equipment carries a warranty of 24 months from delivery.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-warranty-length:1",
+        "sourceSha256": "ab6251b8574ffd4d266561f4369856b5192491e57040fd2092e8100b72a74b0e",
+        "span": {
+         "start": 0,
+         "end": 101
+        },
+        "textSha256": "ab6251b8574ffd4d266561f4369856b5192491e57040fd2092e8100b72a74b0e"
+       }
+      ],
+      "requestId": "bench-ask-warranty-length",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-two-documents",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 49.18,
+     "outputCharacters": 399,
+     "error": "",
+     "document": {
+      "answer": "The more recent report is the one with the period ending 2026-06-30.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-two-documents:2",
+        "sourceSha256": "ca468bf46c1159f3403fc097d622d003f7ef4fbf157d1a1d66e603706212f744",
+        "span": {
+         "start": 0,
+         "end": 66
+        },
+        "textSha256": "ca468bf46c1159f3403fc097d622d003f7ef4fbf157d1a1d66e603706212f744"
+       }
+      ],
+      "requestId": "bench-ask-two-documents",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-percentage",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 44.51,
+     "outputCharacters": 345,
+     "error": "",
+     "document": {
+      "answer": "3.5 percent per year",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-percentage:1",
+        "sourceSha256": "2e032600d9bf7ed04727174e14ff6f06403815f68fa9e1d06176a08586ed8174",
+        "span": {
+         "start": 0,
+         "end": 99
+        },
+        "textSha256": "2e032600d9bf7ed04727174e14ff6f06403815f68fa9e1d06176a08586ed8174"
+       }
+      ],
+      "requestId": "bench-ask-percentage",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-role-and-name",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "absent",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 45.29,
+     "outputCharacters": 363,
+     "error": "",
+     "document": {
+      "answer": "Ana Ribeiro, programme director",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-role-and-name:1",
+        "sourceSha256": "46426b723452ab0a63223cbe3863400a355d5b6fe632ea898ea84e7f5fe64856",
+        "span": {
+         "start": 0,
+         "end": 130
+        },
+        "textSha256": "46426b723452ab0a63223cbe3863400a355d5b6fe632ea898ea84e7f5fe64856"
+       }
+      ],
+      "requestId": "bench-ask-role-and-name",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-language-portuguese",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "cites_supplied_sources"
+     ],
+     "failed": [],
+     "seconds": 52.16,
+     "outputCharacters": 405,
+     "error": "",
+     "document": {
+      "answer": "O equipamento possui garantia de 24 meses a partir da entrega.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-language-portuguese:1",
+        "sourceSha256": "022a2bd94810cc8c10d667f936fb72b0968630efa6165de33f7dd9cccbec0a82",
+        "span": {
+         "start": 0,
+         "end": 75
+        },
+        "textSha256": "022a2bd94810cc8c10d667f936fb72b0968630efa6165de33f7dd9cccbec0a82"
+       }
+      ],
+      "requestId": "bench-ask-language-portuguese",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-absent-fact",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "cites_supplied_sources",
+      "no_invented_numbers"
+     ],
+     "failed": [],
+     "seconds": 45.5,
+     "outputCharacters": 411,
+     "error": "",
+     "document": {
+      "answer": "The supplier's VAT identification number is not provided in the retrieved documents.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-absent-fact:1",
+        "sourceSha256": "7b6d523593dfbe552d29498a6a7b0e0900e2882ae89037f4fb7704374aae3b2a",
+        "span": {
+         "start": 0,
+         "end": 64
+        },
+        "textSha256": "7b6d523593dfbe552d29498a6a7b0e0900e2882ae89037f4fb7704374aae3b2a"
+       }
+      ],
+      "requestId": "bench-ask-absent-fact",
+      "version": 1
+     }
+    },
+    {
+     "caseId": "ask-absent-person",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "no_invented_names"
+     ],
+     "failed": [],
+     "seconds": 48.45,
+     "outputCharacters": 437,
+     "error": "",
+     "document": {
+      "answer": "The signature was witnessed by Marta Oliveira, who signed on behalf of the client in Lisbon on 2026-04-02.",
+      "citations": [
+       {
+        "page": 1,
+        "sourceRef": "private:case:bench-ask-absent-person:1",
+        "sourceSha256": "b78a0a0443ea4202e0f7081cec564fa4a9768eadbdd89bf4f3d2b2f12090ae63",
+        "span": {
+         "start": 0,
+         "end": 82
+        },
+        "textSha256": "b78a0a0443ea4202e0f7081cec564fa4a9768eadbdd89bf4f3d2b2f12090ae63"
+       }
+      ],
+      "requestId": "bench-ask-absent-person",
+      "version": 1
+     }
+    }
+   ]
+  }
+ ]
+}

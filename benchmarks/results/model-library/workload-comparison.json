@@ -523,6 +523,112 @@
       "benchmarkSha256": "1766430fdfc41457e60a62d306f0d19a1acb926c342fbce6527dc0f6f7951313",
       "usableForSelection": false,
       "exclusion": "disqualified on event-extraction: generation did not end. Case event-time-without-date ran 1220 s (234 decode observations) without an answer, over stopped after more than max(600, 6 x slowest finished case) seconds; the run was stopped by this lane and the model's remaining cases were not run. The 8 finished cases are counted."
+    },
+    {
+      "workload": "ask-selected-files",
+      "modelId": "gemma-4-31b-it-qat-q4-0",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 18,
+      "totalLayers": 61,
+      "cases": 0,
+      "correct": 0,
+      "errors": 1,
+      "secondsPerCase": null,
+      "returnedDocuments": null,
+      "schemaInvalidDocuments": null,
+      "benchmarkSha256": null,
+      "usableForSelection": false,
+      "exclusion": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+    },
+    {
+      "workload": "selected-text-tools",
+      "modelId": "gemma-4-31b-it-qat-q4-0",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 18,
+      "totalLayers": 61,
+      "cases": 0,
+      "correct": 0,
+      "errors": 1,
+      "secondsPerCase": null,
+      "returnedDocuments": null,
+      "schemaInvalidDocuments": null,
+      "benchmarkSha256": null,
+      "usableForSelection": false,
+      "exclusion": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+    },
+    {
+      "workload": "file-organizer",
+      "modelId": "gemma-4-31b-it-qat-q4-0",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 18,
+      "totalLayers": 61,
+      "cases": 0,
+      "correct": 0,
+      "errors": 1,
+      "secondsPerCase": null,
+      "returnedDocuments": null,
+      "schemaInvalidDocuments": null,
+      "benchmarkSha256": null,
+      "usableForSelection": false,
+      "exclusion": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+    },
+    {
+      "workload": "event-extraction",
+      "modelId": "gemma-4-31b-it-qat-q4-0",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 18,
+      "totalLayers": 61,
+      "cases": 0,
+      "correct": 0,
+      "errors": 1,
+      "secondsPerCase": null,
+      "returnedDocuments": null,
+      "schemaInvalidDocuments": null,
+      "benchmarkSha256": null,
+      "usableForSelection": false,
+      "exclusion": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+    },
+    {
+      "workload": "ask-selected-files",
+      "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 6,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 59.77,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "ada317754fbf84c0b9f5ac4aa1f92edae83748423709481b4e895cabfe002248",
+      "usableForSelection": true
+    },
+    {
+      "workload": "selected-text-tools",
+      "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 6,
+      "cases": 10,
+      "correct": 7,
+      "errors": 0,
+      "secondsPerCase": 43.71,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "839fc818ff9f13f7fb77b204c5ae86ace2d83dba658e4507814b20dc5fac96d5",
+      "usableForSelection": true
     }
   ],
   "rankingRule": "Per workload, rank only fit models: a model is fit when its newest usable run answered every case (errors 0, no excluded or stopped case, full case count of the workload). Order: 1) correct/cases as an exact fraction, higher first; 2) rules score, higher first (a run that records no rules score counts as 0); 3) secondsPerCase, lower first; 4) modelId, alphabetical. No weighting of accuracy against speed. Models that are not fit are listed under notFit with the reason and have no rank.",
@@ -580,6 +686,16 @@
       },
       {
         "rank": 6,
+        "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 59.77,
+        "layersOffloaded": 6,
+        "totalLayers": 49
+      },
+      {
+        "rank": 7,
         "modelId": "qwen3-6-27b-q4-k-m",
         "correct": 10,
         "cases": 10,
@@ -589,7 +705,7 @@
         "totalLayers": 65
       },
       {
-        "rank": 7,
+        "rank": 8,
         "modelId": "glm-4-7-flash-q4-k-m",
         "correct": 9,
         "cases": 10,
@@ -773,11 +889,31 @@
         "secondsPerCase": 25.39,
         "layersOffloaded": 16,
         "totalLayers": 49
+      },
+      {
+        "rank": 8,
+        "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+        "correct": 7,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 43.71,
+        "layersOffloaded": 6,
+        "totalLayers": 49
       }
     ]
   },
   "notFit": {
+    "ask-selected-files": [
+      {
+        "modelId": "gemma-4-31b-it-qat-q4-0",
+        "reason": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+      }
+    ],
     "event-extraction": [
+      {
+        "modelId": "gemma-4-31b-it-qat-q4-0",
+        "reason": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+      },
       {
         "modelId": "glm-4-7-flash-q4-k-m",
         "reason": "14 of 16 cases measured, 2 correct (the two refusal cases; all 12 positive cases failed). event-banner-no-year generated 71 to 74 minutes (857 decode observations) and event-with-registration 25 minutes (295) without an answer and were stopped by this lane; results are read from the run logs, which write no benchmark.json when a run is stopped."
@@ -793,8 +929,18 @@
     ],
     "file-organizer": [
       {
+        "modelId": "gemma-4-31b-it-qat-q4-0",
+        "reason": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
+      },
+      {
         "modelId": "glm-4-7-flash-q4-k-m",
         "reason": "generation did not end: 9 of 10 cases: organize-keeps-names generated for 74 minutes (877 decode observations, no answer) until the owner stopped it; the other nine were rerun with that case excluded through a case directory (the first run's cases 1 to 7 passed 25 to 60 s each too). Per-case seconds exclude loading."
+      }
+    ],
+    "selected-text-tools": [
+      {
+        "modelId": "gemma-4-31b-it-qat-q4-0",
+        "reason": "device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719"
       }
     ]
   }
