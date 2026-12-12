@@ -129,5 +129,5 @@
       "conservativeAstEstimate": 3
     }
   ],
-  "sonarEvidence": "unavailable; OMNI-0653"
+  "sonarEvidence": "sonar-complexity.json"
 }

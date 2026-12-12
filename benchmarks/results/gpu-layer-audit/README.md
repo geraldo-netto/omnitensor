@@ -149,10 +149,8 @@ and resets the global native logger before its borrowed callback can be freed.
 No concurrent decode/release is introduced. Native observations and these
 bounded controls are not an unrestricted native memory-safety proof.
 
-The [per-function local estimates](complexity-estimates.json) are at most 6
-for every newly added/changed function, including nested test methods. These
-are estimates, not SonarQube
-measurements. No scanner/analyzer is available locally; OMNI-0653 retains the
-missing evidence without downloading tooling. Separate findings remain in
-TODO.md for archived report applicability, nested scoring, native diagnostic
-backpressure, OCR benchmark cleanup, and scene-description fidelity.
+[SonarPython 5.22.0.33216](sonar-complexity.json) measured all 21 functions
+listed in the [original estimates](complexity-estimates.json) at audit commit
+`3dfbc98`. The maximum cyclomatic complexity was 4 against a limit of 9.
+The report identifies each function by source digest, name and line, and
+records the analyzer and bridge digests.

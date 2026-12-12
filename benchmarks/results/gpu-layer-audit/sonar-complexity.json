@@ -1,0 +1,162 @@
+{
+  "analyzer": "5.22.0.33216",
+  "jar_sha256": "ffa138c6552163c2ee25265a3ef2ec98ae74d1515a390f00f0992775b07303d2",
+  "bridge_sha256": "e7c4c89eb2664bd6d33b2d31ea8d62b6505538c6501d1749fbcb427c43cab42f",
+  "files": [
+    {
+      "path": "benchmarks/results/gpu-layer-audit/vision-probe.py",
+      "sha256": "f8025e2bdedf5fa5d5078cb363338256dbab13d5b367e5cc75b9856a481bd020",
+      "functions": [
+        {
+          "line": 36,
+          "name": "fixtures",
+          "complexity": 4
+        },
+        {
+          "line": 53,
+          "name": "memory",
+          "complexity": 1
+        },
+        {
+          "line": 60,
+          "name": "load",
+          "complexity": 2
+        },
+        {
+          "line": 77,
+          "name": "measure",
+          "complexity": 2
+        },
+        {
+          "line": 95,
+          "name": "main",
+          "complexity": 3
+        }
+      ]
+    },
+    {
+      "path": "providers/media-transcription/tests/test_mutation_models_presentations.py",
+      "sha256": "7f3a24024a634208ec2862a030097b4eb45eca509f01052de7bb493e54214f9f",
+      "functions": [
+        {
+          "line": 433,
+          "name": "test_qwen_load_and_release_preserve_every_vulkan_resource",
+          "complexity": 1
+        },
+        {
+          "line": 459,
+          "name": "__init__",
+          "complexity": 2
+        }
+      ]
+    },
+    {
+      "path": "providers/vulkan-runtime/tests/test_runtime.py",
+      "sha256": "0d6cb583f34a3611e5931034cc0261281342323b94f54768016a772fe15afeb3",
+      "functions": [
+        {
+          "line": 1069,
+          "name": "test_runtime_native_load_accepts_a_declared_partial_offload",
+          "complexity": 2
+        },
+        {
+          "line": 1092,
+          "name": "__init__",
+          "complexity": 1
+        },
+        {
+          "line": 1101,
+          "name": "close",
+          "complexity": 1
+        }
+      ]
+    },
+    {
+      "path": "src/omnitensor/benchmark/harness.py",
+      "sha256": "85dc0f7c6685f191062537a5a0b0a4bfe24a4810fea2743f38305ea221cac9e4",
+      "functions": [
+        {
+          "line": 97,
+          "name": "fragments",
+          "complexity": 2
+        }
+      ]
+    },
+    {
+      "path": "src/omnitensor/benchmark/scoring.py",
+      "sha256": "43d18aa988a3b952e55e2e8446a60fc6069ab91b5a0de5a5af3e9205f877d3ab",
+      "functions": [
+        {
+          "line": 100,
+          "name": "_text_of",
+          "complexity": 4
+        }
+      ]
+    },
+    {
+      "path": "tests/test_benchmark.py",
+      "sha256": "3d19d95ed28970198f1f6028f816425024d86fdb9276368e6b6d46c42cc5d09d",
+      "functions": [
+        {
+          "line": 57,
+          "name": "test_benchmark_fragment_references_fit_answer_contracts",
+          "complexity": 2
+        },
+        {
+          "line": 78,
+          "name": "test_benchmark_citations_and_fragment_cleanup",
+          "complexity": 1
+        },
+        {
+          "line": 83,
+          "name": "generate",
+          "complexity": 4
+        },
+        {
+          "line": 122,
+          "name": "test_citation_metadata_cannot_change_answer_content",
+          "complexity": 1
+        },
+        {
+          "line": 220,
+          "name": "test_citation_metadata_is_not_an_invented_number",
+          "complexity": 1
+        },
+        {
+          "line": 243,
+          "name": "test_citation_numbers_cannot_supply_a_missing_answer_fact",
+          "complexity": 1
+        },
+        {
+          "line": 265,
+          "name": "test_content_rules_still_read_each_answer_surface",
+          "complexity": 1
+        }
+      ]
+    },
+    {
+      "path": "tests/test_plugin_sandbox.py",
+      "sha256": "1a404e8bdcd6c6d1ebc3dfa6ca22af5b991b249d651f31419c83d0e9b6195779",
+      "functions": [
+        {
+          "line": 460,
+          "name": "test_the_gpu_layer_budget_crosses_clearenv_when_set",
+          "complexity": 1
+        }
+      ]
+    },
+    {
+      "path": "tests/test_systemd_unit.py",
+      "sha256": "ec53b265648fd6d4f4971835debaed997dec30195c4cc8acd2206b02caecb92d",
+      "functions": [
+        {
+          "line": 70,
+          "name": "test_unit_leaves_gpu_layer_placement_to_operator_overrides",
+          "complexity": 1
+        }
+      ]
+    }
+  ],
+  "gitCommit": "3dfbc98272f5f2bb9d73992c55cdc0ba84d586cd",
+  "metric": "SonarSource Python ComplexityVisitor.complexity(FunctionDef)"
+}

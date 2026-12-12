@@ -141,6 +141,6 @@
       }
     }
   ],
-  "sonar": "unavailable, retained as OMNI-0653",
+  "sonar": "sonar-complexity.json",
   "policy": "20-layer setting reverted; all-layer default restored; retain test and measurement corrections"
 }
