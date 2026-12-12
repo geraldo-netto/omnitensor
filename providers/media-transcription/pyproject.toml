@@ -12,7 +12,7 @@ dependencies = [
   "av>=14,<17",
   "CairoSVG>=2.7,<3",
   "defusedxml>=0.7.1,<1",
-  "omnitensor>=0.1,<1",
+  "omnitensor>=0.1.9,<1",
   "omnitensor-vulkan-runtime==0.2.0",
   "Pillow>=11,<13",
   "PyMuPDF>=1.24,<2",

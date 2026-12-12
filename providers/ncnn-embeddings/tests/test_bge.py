@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from omnitensor_ncnn_embeddings import bge
 
+from omnitensor import gpu_choice
 from omnitensor.discovery import Device
 from omnitensor.gpu_choice import GpuChoiceError
 from omnitensor.plugins.document_spans import EmbeddingProvider
@@ -56,7 +57,7 @@ def test_a_sole_gpu_is_used_whatever_it_is_called(monkeypatch):
     not the device the receipt named.
     """
     monkeypatch.setitem(sys.modules, "ncnn", _ncnn(("AMD Radeon 610M (RADV GFX1103_R1)",)))
-    monkeypatch.setattr(bge, "chosen_gpu", pytest.fail)
+    monkeypatch.setattr(gpu_choice, "chosen_gpu", pytest.fail)
 
     assert bge.vulkan_device_index() == 0
 
@@ -89,7 +90,7 @@ def test_with_every_card_visible_the_shared_rule_chooses(monkeypatch):
     monitor = _card("gpu-renderD129", INTEGRATED, drives_display=True)
     quiet = _card("gpu-renderD128", DISCRETE, drives_display=False)
     monkeypatch.setattr(
-        bge,
+        gpu_choice,
         "chosen_gpu",
         lambda: next(card for card in (monitor, quiet) if not card.drives_display),
     )
@@ -105,12 +106,12 @@ def test_a_choice_that_cannot_be_made_is_refused_with_its_reason(monkeypatch):
     def absent():
         raise GpuChoiceError("gpu-renderD130 was stored as the default but is not present")
 
-    monkeypatch.setattr(bge, "chosen_gpu", absent)
+    monkeypatch.setattr(gpu_choice, "chosen_gpu", absent)
     with pytest.raises(ValueError, match="cannot choose the GPU to embed on: gpu-renderD130"):
         bge.vulkan_device_index()
 
     unmatched = _card("gpu-renderD128", (0x8086, 0x1234), drives_display=False)
-    monkeypatch.setattr(bge, "chosen_gpu", lambda: unmatched)
+    monkeypatch.setattr(gpu_choice, "chosen_gpu", lambda: unmatched)
     with pytest.raises(ValueError, match="absent from the hardware Vulkan inventory"):
         bge.vulkan_device_index()
 
@@ -134,7 +135,7 @@ def test_a_software_device_is_never_embedded_on(monkeypatch):
 
 def test_a_hardware_card_beside_a_software_one_is_unambiguous(monkeypatch):
     monkeypatch.setitem(sys.modules, "ncnn", _ncnn(("llvmpipe", "AMD Radeon 610M"), kinds=(3, 1)))
-    monkeypatch.setattr(bge, "chosen_gpu", pytest.fail)
+    monkeypatch.setattr(gpu_choice, "chosen_gpu", pytest.fail)
 
     assert bge.vulkan_device_index() == 1
 

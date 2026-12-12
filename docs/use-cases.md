@@ -22,7 +22,7 @@ trusted integrations unless explicitly listed below.
 | Observation | Contract-valid devices, queue depth, profile state, and routing detail in snapshots |
 | Inference pipeline | Version 1 bounded `submit-job`/`cancel-job` control-socket methods and backend scheduler exist; verified artifact dispatch and host use-case pipelines remain readiness-gated |
 
-`idle` with `no model bundled` means the catalog profile has no concrete model
+`idle` with `Ready, but no model is installed` means the catalog profile has no concrete model
 selection. `watching` means a manifest names a model format and a compatible
 backend route is available. It does not prove model weights are installed,
 acceptance measurements passed, or the surrounding host pipeline exists.

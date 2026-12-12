@@ -28,7 +28,6 @@ from omnitensor import host as host_module
 from omnitensor.artifact_readiness import ArtifactResolver
 from omnitensor.composition import (
     ServiceEnvironment,
-    _env_accelerator_device_ids,
     _env_input_roots,
     _env_path,
     _env_paths,
@@ -718,7 +717,6 @@ def test_host_port_composition_owns_the_production_adapter_choices(tmp_path):
     ports = build_host_ports(
         snapshot_path=tmp_path / "snapshot.json",
         discovery_paths=discovery_paths,
-        accelerator_device_ids={"gpu": "gpu-renderD129"},
     )
 
     # The sysfs adapter stays the detector; the wrapper only adds the kernel
@@ -726,7 +724,6 @@ def test_host_port_composition_owns_the_production_adapter_choices(tmp_path):
     assert isinstance(ports.discovery, EventDrivenDeviceDiscovery)
     assert isinstance(ports.discovery._discovery, SysfsDeviceDiscovery)
     assert ports.discovery._discovery._paths is discovery_paths
-    assert ports.discovery._discovery._selected_ids == {"gpu": "gpu-renderD129"}
     assert isinstance(ports.publisher, FileSnapshotPublisher)
     assert ports.publisher._path == tmp_path / "snapshot.json"
     assert isinstance(ports.transport, SocketControlTransport)
@@ -735,26 +732,23 @@ def test_host_port_composition_owns_the_production_adapter_choices(tmp_path):
 
 def test_sysfs_adapter_delegates_exact_host_state(monkeypatch, tmp_path):
     paths = DiscoveryPaths(tmp_path / "dev", tmp_path / "sys")
-    selected = {"tpu": "tpu-pcie-7"}
     device = Device("tpu-pcie-7", "tpu", "TPU", "pcie")
     calls = []
     monkeypatch.setattr(
         host_module,
         "detect_devices",
-        lambda actual_paths, actual_selected: (
-            calls.append((actual_paths, actual_selected)) or [device]
-        ),
+        lambda actual_paths: calls.append(actual_paths) or [device],
     )
     monkeypatch.setattr(
         host_module,
         "device_utilization",
         lambda actual_paths, actual_device: calls.append((actual_paths, actual_device)) or 37.5,
     )
-    adapter = SysfsDeviceDiscovery(paths, selected)
+    adapter = SysfsDeviceDiscovery(paths)
 
     assert adapter.detect() == [device]
     assert adapter.utilization(device) == 37.5
-    assert calls == [(paths, selected), (paths, device)]
+    assert calls == [paths, (paths, device)]
 
 
 def test_file_snapshot_adapter_publishes_and_retracts_atomically(tmp_path):
@@ -780,6 +774,7 @@ def test_environment_composition_passes_exact_options_to_the_service_factory(tmp
         "OMNITENSOR_MODEL_BINDINGS": str(tmp_path / "bindings"),
         "OMNITENSOR_GRANTS_PATH": str(tmp_path / "grants.json"),
         "OMNITENSOR_INPUT_ROOTS": f"{tmp_path / 'audio'}:{tmp_path / 'תמונה'}",
+        # Gone (OMNI-0684): the default device per kind is policy.
         "OMNITENSOR_GPU_DEVICE": " gpu-renderD130 ",
     }
     calls = []
@@ -792,12 +787,14 @@ def test_environment_composition_passes_exact_options_to_the_service_factory(tmp
     options = ServiceEnvironment.read(environment).service_options()
     assert len(calls) == 1
     passed = calls[0]
-    assert set(options).intersection(passed) == {"plugin_slots"}
+    # The pool's width is policy now (OMNI-0676): nothing the environment
+    # reads is handed to the service by name.
+    assert set(options).intersection(passed) == set()
     assert passed["host"].publisher._path == options["snapshot_path"]
-    assert passed["host"].discovery._discovery._selected_ids == {"gpu": "gpu-renderD130"}
+    assert not hasattr(passed["host"].discovery._discovery, "_selected_ids")
     assert passed["input_access"].input_roots == (tmp_path / "audio", tmp_path / "תמונה")
     assert passed["input_access"].selected_file_roots == ()
-    assert passed["plugin_slots"] == options["plugin_slots"]
+    assert "plugin_slots" not in passed
 
 
 def test_the_composition_root_constructs_the_adapters_the_runtime_used_to_build(tmp_path):
@@ -902,7 +899,7 @@ def test_the_root_builds_the_runtime_and_the_control_service_around_each_other(t
     control = passed["control"]
     assert control._profile_models == runtime.declared_artifacts
     assert control._profile_configuration == runtime.configuration_spec
-    assert control._gpu_device_ids == passed["devices"].gpu_ids
+    assert control._device_ids == passed["devices"].ids_of
     # And the runtime's closures resolve against the control service that did
     # not exist when they were written.
     assert runtime._profile_model_choice("hardware-health") is None
@@ -969,7 +966,7 @@ def test_omni_0552_overrides_reach_the_adapters_that_use_them(tmp_path):
     assert built["build_dispatcher"]() is dispatcher
     assert built["plugin_runtime"]._grant_source is grants
     assert built["plugin_runtime"]._settings_store is settings
-    assert built["control"]._gpu_device_ids == devices.gpu_ids
+    assert built["control"]._device_ids == devices.ids_of
 
 
 def test_an_adapter_a_caller_supplies_wins_over_the_root_default(tmp_path):
@@ -1016,7 +1013,7 @@ def test_environment_composition_uses_the_public_service_by_default(tmp_path):
     assert isinstance(built, service.OmniTensorService)
 
 
-def test_environment_helpers_honour_defaults_and_all_device_bindings(monkeypatch, tmp_path):
+def test_environment_path_helpers_honour_defaults(monkeypatch, tmp_path):
     fallback = str(tmp_path / "fallback")
     explicit = str(tmp_path / "explicit")
     assert _env_path("PATH_SETTING", fallback, {}) == tmp_path / "fallback"
@@ -1026,22 +1023,6 @@ def test_environment_helpers_honour_defaults_and_all_device_bindings(monkeypatch
     monkeypatch.setenv("PATH_SETTING", explicit)
     assert _env_path("PATH_SETTING", fallback) == tmp_path / "explicit"
     assert _env_paths("ROOTS", {}) == ()
-
-    values = {
-        "OMNITENSOR_GPU_DEVICE": " gpu-renderD7 ",
-        "OMNITENSOR_NPU_DEVICE": "npu-accel2",
-        "OMNITENSOR_TPU_DEVICE": "tpu-pcie-9",
-    }
-    assert _env_accelerator_device_ids(values) == {
-        "gpu": "gpu-renderD7",
-        "npu": "npu-accel2",
-        "tpu": "tpu-pcie-9",
-    }
-    assert _env_accelerator_device_ids({"OMNITENSOR_GPU_DEVICE": "   "}) == {}
-    monkeypatch.setenv("OMNITENSOR_GPU_DEVICE", "gpu-renderD8")
-    monkeypatch.delenv("OMNITENSOR_NPU_DEVICE", raising=False)
-    monkeypatch.delenv("OMNITENSOR_TPU_DEVICE", raising=False)
-    assert _env_accelerator_device_ids() == {"gpu": "gpu-renderD8"}
 
 
 def test_executor_factory_binds_each_backend_and_presence_exactly():

@@ -203,6 +203,10 @@ class VulkanGpuExecutor(CachingExecutor):
         # availability() on the event loop thread; the lock makes the
         # publication of the answer safe across threads.
         self._selected: tuple[int, str] | None = None
+        # The product name the driver reports for the selected device, kept
+        # with the selection: it is what a person calls the card, and the
+        # snapshot publishes it on the device entry (OMNI-0679).
+        self._selected_name: str | None = None
         self._failure: tuple[str, float] | None = None
         self._selection_lock = threading.Lock()
 
@@ -237,22 +241,39 @@ class VulkanGpuExecutor(CachingExecutor):
             failure = self._failure
             if failure is not None and self._clock() - failure[1] < self._selection_retry_seconds:
                 return None, failure[0]
-        answer = self._enumerate_device()
+        index, reason, name = self._enumerate_device()
+        answer = (index, reason)
         with self._selection_lock:
-            if answer[0] is not None:
+            if index is not None:
                 self._selected = answer
+                self._selected_name = name or None
                 self._failure = None
             else:
                 self._failure = (answer[1], self._clock())
         return answer
 
-    def _enumerate_device(self) -> tuple[int | None, str]:
+    def _enumerate_device(self) -> tuple[int | None, str, str]:
         try:
-            return select_vulkan_device(self._runtime, self._requested_device).index, ""
+            device = select_vulkan_device(self._runtime, self._requested_device)
         except VulkanSelectionError as error:
             if error.kind == "enumeration":
-                return None, f"Vulkan device enumeration failed: {error.reason}"
-            return None, error.reason
+                return None, f"Vulkan device enumeration failed: {error.reason}", ""
+            return None, error.reason, ""
+        return device.index, "", device.name
+
+    @property
+    def device_name(self) -> str | None:
+        """The driver's name for the card this executor runs on, when known.
+
+        Asked through the same cached selection that every job uses, so
+        naming the card costs one enumeration for the executor's life, and a
+        card that cannot be selected has no name to publish.
+        """
+        if not self._device_present or self._runtime is None:
+            return None
+        self._select_device()
+        with self._selection_lock:
+            return self._selected_name
 
     def _runtime_health(self) -> Availability:
         device, reason, code = self._available_device()

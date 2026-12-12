@@ -433,7 +433,7 @@ def test_qwen_transcription_reports_exact_invalid_output(monkeypatch, tmp_path, 
 @pytest.mark.parametrize("gpu_layers", [-1, 20])
 def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path, monkeypatch, gpu_layers):
     """OMNI-0649: text and vision honor the same service placement setting."""
-    monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, str(gpu_layers))
+    _chosen_gpu_layers(monkeypatch, gpu_layers)
     lease = _Lease()
     transcriber = models.QwenVulkanVisualTranscriber(
         tmp_path / "vision.gguf",
@@ -1004,20 +1004,30 @@ def test_create_wires_one_shared_adapter_lease_and_vision_into_every_port(monkey
     assert str(error.value) == "the visual projector is unavailable"
 
 
-def test_the_gpu_layer_knob_reaches_the_vision_load(monkeypatch):
-    """The same knob the vulkan runtime honours works here (OMNI-0601).
+def _chosen_gpu_layers(monkeypatch, layers):
+    """This worker's bootstrap, as the host writes it when policy holds a budget."""
+    from omnitensor.sdk import PluginBootstrap  # noqa: PLC0415
+    from omnitensor.sdk import bootstrap as bootstrap_module  # noqa: PLC0415
+
+    monkeypatch.setattr(
+        bootstrap_module,
+        "_CURRENT",
+        PluginBootstrap("media-transcription", (), None, gpu_layers=layers),
+    )
+
+
+def test_the_vision_load_uses_the_budget_the_host_chose(monkeypatch):
+    """The same budget the vulkan runtime honours reaches here (OMNI-0601).
 
     n_gpu_layers was hard-coded to -1, so a vision model larger than VRAM
-    could not ask this provider for a partial offload at all — the
-    refusal-by-omission the knob exists to end. A typo refuses rather than
-    quietly maximising.
+    could not ask this provider for a partial offload at all. Since OMNI-0675
+    the budget is policy the host hands the worker; a variable left in the
+    environment changes nothing.
     """
+    from omnitensor.sdk import bootstrap as bootstrap_module  # noqa: PLC0415
 
-    monkeypatch.delenv(models.GPU_LAYERS_VARIABLE, raising=False)
-    assert models._gpu_layer_budget() == -1
-    monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, " 24 ")
-    assert models._gpu_layer_budget() == 24
-    monkeypatch.setenv(models.GPU_LAYERS_VARIABLE, "many")
-    with pytest.raises(errors.MediaGpuError) as refusal:
-        models._gpu_layer_budget()
-    assert "must be an integer, not 'many'" in str(refusal.value)
+    monkeypatch.setenv("OMNITENSOR_GPU_LAYERS", "7")
+    monkeypatch.setattr(bootstrap_module, "_CURRENT", None)
+    assert models.gpu_layer_budget() == -1
+    _chosen_gpu_layers(monkeypatch, 24)
+    assert models.gpu_layer_budget() == 24

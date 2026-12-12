@@ -215,6 +215,116 @@ def test_manifest_is_closed_and_coordinates_manual_private_workload():
                 "mmproj.gguf": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
             },
         },
+        # Scanned pages and selected images are read through VulkanOCR
+        # (OMNI-0680): fixed-role, the pair Ask selected files reads with.
+        {
+            "id": "ppocrv6-medium-det",
+            "selectable": False,
+            "version": "1.0.0",
+            "format": "ncnn",
+            "sha256": "cb793ea8234616c9c1469ac4ea4232d0da484eb88bc6c964f9a48a87d5478a74",
+            "sourceUri": (
+                "https://github.com/Avafly/PaddleOCR-ncnn-CPP/raw/v0.3.0/models/"
+                "PP_OCRv6_medium_det.param"
+            ),
+            "licenseSpdx": "MIT",
+            "companions": {
+                "model.bin": "cd94affa5d099a21fe709c7ab258b2bcf98463d4a6b502bf4678a0d25d1324f9"
+            },
+        },
+        {
+            "id": "ppocrv6-medium-rec",
+            "selectable": False,
+            "version": "1.0.0",
+            "format": "ncnn",
+            "sha256": "bf7c1cf8492af152754716dbc61bd58682a9e161c06479ca7d4e0522e3a6b2d5",
+            "sourceUri": (
+                "https://github.com/Avafly/PaddleOCR-ncnn-CPP/raw/v0.3.0/models/"
+                "PP_OCRv6_medium_rec.param"
+            ),
+            "licenseSpdx": "MIT",
+            "companions": {
+                "model.bin": "8245e47e944c0dff7d4583b2c8c11d362d99d7f144777439e2435e2e6b116b96",
+                "labels.txt": "e07ed91571983f5ee096df61ad7cb585eb79411715553ff14f5882b6052b24e0",
+            },
+        },
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("suffix", [".pdf", ".png"])
+async def test_a_page_with_no_text_layer_is_refused_and_never_read_on_the_cpu(
+    tmp_path, monkeypatch, suffix
+):
+    """OMNI-0680: PyMuPDF reads text layers only. A scan or an image used to
+    go through its Tesseract binding — CPU OCR, absent from the worker — and
+    is now refused here unless the workload has the VulkanOCR reader."""
+    import pymupdf
+
+    from omnitensor.plugins.event_workload import PyMuPdfAdapter
+
+    class Page:
+        def get_text(self, *args):
+            return " \n"
+
+        def get_textpage_ocr(self, **kwargs):
+            raise AssertionError("Tesseract must not be asked")
+
+    class Document:
+        page_count = 2
+        closed = False
+
+        def __getitem__(self, index):
+            return Page()
+
+        def close(self):
+            Document.closed = True
+
+    monkeypatch.setattr(pymupdf, "open", lambda path: Document())
+    source = tmp_path / f"scan{suffix}"
+    source.write_bytes(b"pixels")
+
+    with pytest.raises(EventWorkloadError) as refused:
+        [page async for page in PyMuPdfAdapter().pages(item(source))]
+
+    assert refused.value.code == "ocr-unavailable"
+    assert str(refused.value) == (
+        "ocr-unavailable: page 1 has no text layer, and this workload has no OCR reader installed"
+    )
+    assert Document.closed is True
+
+
+@pytest.mark.asyncio
+async def test_a_text_layer_is_read_as_text(tmp_path, monkeypatch):
+    import pymupdf
+
+    from omnitensor.plugins.event_workload import PyMuPdfAdapter
+
+    class Page:
+        def __init__(self, index):
+            self.index = index
+
+        def get_text(self, *args):
+            return f"page {self.index} words"
+
+    class Document:
+        page_count = 2
+
+        def __getitem__(self, index):
+            return Page(index)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pymupdf, "open", lambda path: Document())
+    source = tmp_path / "doc.pdf"
+    source.write_bytes(b"pdf")
+
+    pages = [page async for page in PyMuPdfAdapter().pages(item(source))]
+
+    assert [(page.page_number, page.text, page.read_as) for page in pages] == [
+        (1, "page 0 words", "text"),
+        (2, "page 1 words", "text"),
     ]
 
 

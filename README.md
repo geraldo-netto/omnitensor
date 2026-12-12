@@ -62,8 +62,8 @@ mandatory versus optional producer dependencies.
 
 Tuning how many plugin jobs run at once, or wondering what a profile's weight
 does for a plugin workload? [Plugin admission](docs/plugin-admission.md)
-documents the weighted pool in front of plugin workers and
-`OMNITENSOR_PLUGIN_SLOTS`.
+documents the weighted pool in front of plugin workers and the
+`set-plugin-slots` policy that sets its width.
 
 Publishing a qualified local artifact? The
 [publisher identity section](docs/local-training.md#machine-local-artifact-publisher-identity)

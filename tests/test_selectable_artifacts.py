@@ -40,7 +40,8 @@ FIXED_ROLE = {
         "ppocrv6-medium-det",
         "ppocrv6-medium-rec",
     },
-    "event-extraction": set(),
+    # The OCR extraction pair (OMNI-0680) reads scanned pages and images.
+    "event-extraction": {"ppocrv6-medium-det", "ppocrv6-medium-rec"},
     "file-organizer": set(),
 }
 

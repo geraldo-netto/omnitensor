@@ -10,9 +10,23 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from omnitensor import gpu_choice
+from omnitensor.discovery import Device
+from omnitensor.plugins import ocr_extraction
 from omnitensor.plugins.event_workload import EventWorkloadError
 from omnitensor.plugins.extraction import AdapterKind
 from omnitensor.plugins.ocr_extraction import VulkanOcrExtractionAdapter
+
+WORKLOAD_CARD = "the workload's card"
+# Taken before the autouse stub below replaces it in every other test.
+real_workload_device = ocr_extraction.workload_device
+
+
+@pytest.fixture(autouse=True)
+def _workload_card(request, monkeypatch):
+    """A fake engine needs no card; only the live reads ask the host which."""
+    if "live" not in request.node.name:
+        monkeypatch.setattr(ocr_extraction, "workload_device", lambda: WORKLOAD_CARD)
 
 
 def _adapter(tmp_path) -> VulkanOcrExtractionAdapter:
@@ -115,8 +129,9 @@ def test_one_engine_serves_every_page_and_close_gives_it_back(tmp_path, monkeypa
     built = []
 
     class Engine:
-        def __init__(self, _models, **_kwargs):
+        def __init__(self, _models, **kwargs):
             self.closed = False
+            self.device = kwargs.get("device")
             built.append(self)
 
         def read(self, _rgb):
@@ -130,6 +145,7 @@ def test_one_engine_serves_every_page_and_close_gives_it_back(tmp_path, monkeypa
     assert adapter._read_array("page-one") == "line"
     assert adapter._read_array("page-two") == "line"
     assert len(built) == 1
+    assert built[0].device == WORKLOAD_CARD, "the engine was left to pick a card by rank"
     adapter.close()
     assert built[0].closed is True
     # Reopened on the next request's first page.
@@ -343,3 +359,98 @@ async def test_omni_0630_native_decoder_error_is_a_named_source_refusal(tmp_path
     with pytest.raises(EventWorkloadError) as failure:
         await _adapter(tmp_path).image_page(b"selected")
     assert failure.value.code == "source-invalid"
+
+
+INTEGRATED = (0x1002, 0x164E)
+DISCRETE = (0x1002, 0x73FF)
+
+
+def _ncnn(cards):
+    return SimpleNamespace(
+        get_gpu_count=lambda: len(cards),
+        get_gpu_info=lambda index: SimpleNamespace(
+            device_name=lambda: cards[index][0],
+            type=lambda: cards[index][1],
+            vendor_id=lambda: cards[index][2][0],
+            device_id=lambda: cards[index][2][1],
+        ),
+    )
+
+
+def test_two_visible_cards_pin_the_engine_to_the_workloads_card(monkeypatch):
+    """OMNI-0685: left without a device, vulkanocr took the most capable card it
+    could see. With both cards visible the pin is the chosen card, by identity."""
+    import sys
+
+    monkeypatch.setitem(
+        sys.modules,
+        "ncnn",
+        _ncnn((("AMD Radeon 610M", 1, INTEGRATED), ("AMD Radeon RX 6600 XT", 0, DISCRETE))),
+    )
+    quiet = Device(
+        id="gpu-renderD128",
+        backend="gpu",
+        name="AMD GPU",
+        kind="dri",
+        vendor="0x1002",
+        hardware_id="0x73ff",
+        drives_display=False,
+    )
+    monkeypatch.setattr(gpu_choice, "chosen_gpu", lambda: quiet)
+
+    pin = real_workload_device()
+
+    assert (pin.index, pin.name, pin.device_id) == (1, "AMD Radeon RX 6600 XT", DISCRETE[1])
+
+
+def test_no_card_for_the_workload_is_a_named_refusal(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "ncnn", _ncnn(()))
+
+    with pytest.raises(EventWorkloadError) as error:
+        real_workload_device()
+
+    assert error.value.code == "ocr-no-device"
+
+
+class _Bootstrap:
+    """Finds the OCR artifacts it holds, and nothing else."""
+
+    def __init__(self, tmp_path, *held):
+        self._held = {
+            identifier: SimpleNamespace(path=tmp_path / identifier / "model.param")
+            for identifier in held
+        }
+
+    def find_artifact(self, identifier):
+        return self._held.get(identifier)
+
+
+def test_the_pinned_pair_is_one_reader_for_every_ocr_suffix(tmp_path):
+    """OMNI-0680: the one assembly every workload that reads scans uses."""
+    bootstrap = _Bootstrap(
+        tmp_path, ocr_extraction.OCR_DET_ARTIFACT_ID, ocr_extraction.OCR_REC_ARTIFACT_ID
+    )
+
+    adapters = ocr_extraction.pinned_ocr_adapters(bootstrap)
+
+    assert tuple(adapters) == (".pdf", ".png", ".jpg", ".jpeg", ".webp")
+    (reader,) = set(adapters.values())
+    assert isinstance(reader, VulkanOcrExtractionAdapter)
+    rec = tmp_path / ocr_extraction.OCR_REC_ARTIFACT_ID
+    assert reader._det_param == tmp_path / ocr_extraction.OCR_DET_ARTIFACT_ID / "model.param"
+    assert reader._rec_param == rec / "model.param"
+    assert reader._dictionary == rec / "labels.txt"
+    # Built, not loaded: the engine comes up on the first page it reads.
+    assert reader._engine is None
+
+
+@pytest.mark.parametrize(
+    "held",
+    [(), (ocr_extraction.OCR_DET_ARTIFACT_ID,), (ocr_extraction.OCR_REC_ARTIFACT_ID,)],
+)
+def test_without_the_whole_pair_there_is_no_reader(tmp_path, held):
+    """Found rather than required: half a pair is no reader, and the worker
+    still starts on its text-layer adapters."""
+    assert ocr_extraction.pinned_ocr_adapters(_Bootstrap(tmp_path, *held)) is None

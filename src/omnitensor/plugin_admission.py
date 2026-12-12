@@ -88,6 +88,15 @@ class PluginAdmissionQueue:
     def max_concurrent(self) -> int:
         return self._max_concurrent
 
+    def set_max_concurrent(self, value: int) -> None:
+        """Widen or narrow the pool now: the width is a person's policy (OMNI-0676).
+
+        A wider pool serves what waits at once. A narrower one lets running
+        jobs finish and serves the next only when the pool is below its width.
+        """
+        self._max_concurrent = _bounded(value, "max_concurrent", MAX_CONCURRENT_LIMIT)
+        self._pump()
+
     def waiting(self) -> int:
         return self._queue.depth()
 

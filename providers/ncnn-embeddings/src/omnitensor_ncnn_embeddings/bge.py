@@ -16,12 +16,7 @@ from pathlib import Path
 # service without the trainers.
 from omnitensor.document_model_runners import BgeTokenizer, VulkanBgeRunner
 from omnitensor.document_model_types import QUERY_PREFIX
-from omnitensor.executors.vulkan import (
-    VulkanSelectionError,
-    hardware_vulkan_devices,
-    select_vulkan_device,
-)
-from omnitensor.gpu_choice import GpuChoiceError, chosen_gpu, vulkan_request
+from omnitensor.gpu_choice import GpuChoiceError, worker_vulkan_device
 from omnitensor.plugins.document_spans import EmbeddingProvider
 from omnitensor.plugins.protocol import CancellationToken
 
@@ -124,39 +119,17 @@ class BgeVulkanEmbedder:
 
 
 def vulkan_device_index() -> int:
-    """The GPU to embed on: the only one this worker can see, else the shared rule.
+    """The GPU to embed on, by the rule every model in a worker follows.
 
-    The service mounts exactly one render node into a plugin worker — the card
-    the workload's pin or the default names — so inside the sandbox a sole
-    hardware device *is* the choice, and the host's sysfs that would name it
-    again is not mounted there. Run outside the sandbox, with every card
-    visible, the embedder asks `omnitensor.gpu_choice` like every other entry
-    point: the stored default GPU, else one that drives no display. It used to
-    pick one hardcoded product name, which is choosing a card by name.
-
-    Which devices exist is asked of `hardware_vulkan_devices`, not of a second
-    enumeration here: that one drops software (CPU) Vulkan devices, and the
-    count it also reports separates "only llvmpipe is present" — the no-CPU
-    rule refusing — from no Vulkan device at all.
+    `omnitensor.gpu_choice.worker_vulkan_device`: the only card the sandbox
+    mounted, else the stored default or a card that drives no display. It
+    used to pick one hardcoded product name, which is choosing a card by name.
     """
     try:
         import ncnn  # noqa: PLC0415 - deferred: an optional or heavy dependency
     except ImportError as error:  # pragma: no cover - dependency boundary
         raise ValueError("ncnn is unavailable") from error
     try:
-        count, candidates = hardware_vulkan_devices(ncnn)
-    except VulkanSelectionError as error:
-        raise ValueError(error.reason) from error
-    devices = [device for _preference, _index, device in candidates]
-    if not devices:
-        if count > 0:
-            raise ValueError(
-                "only a software (CPU) Vulkan device is present; CPU execution is not used"
-            )
-        raise ValueError("no Vulkan device is available")
-    if len(devices) == 1:
-        return devices[0].index
-    try:
-        return select_vulkan_device(ncnn, vulkan_request(chosen_gpu())).index
-    except (GpuChoiceError, VulkanSelectionError) as error:
+        return worker_vulkan_device(ncnn).index
+    except GpuChoiceError as error:
         raise ValueError(f"cannot choose the GPU to embed on: {error}") from error

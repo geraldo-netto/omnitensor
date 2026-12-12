@@ -215,13 +215,15 @@ def test_the_default_gpu_routes_every_profile_that_pins_none(fake_nodes, tmp_pat
     acknowledgement = json.loads(
         asyncio.run(
             service.control.apply_command_text(
-                _device_command("set-default-device", None, "gpu-renderD129", 0)
+                _device_command(
+                    "set-default-device", None, {"kind": "gpu", "deviceId": "gpu-renderD129"}, 0
+                )
             )
         )
     )
 
     assert acknowledgement["status"] == "applied"
-    assert acknowledgement["portfolio"]["defaultDeviceId"] == "gpu-renderD129"
+    assert acknowledgement["portfolio"]["defaultDevices"] == {"gpu": "gpu-renderD129"}
     assert (
         service._executor_view("sample-workload")["gpu"]
         is service._executors.device_executors["gpu-renderD129"]
@@ -242,7 +244,9 @@ def test_a_profiles_own_gpu_outranks_the_default(fake_nodes, tmp_path):
 
     async def scenario():
         await service.control.apply_command_text(
-            _device_command("set-default-device", None, "gpu-renderD129", 0)
+            _device_command(
+                "set-default-device", None, {"kind": "gpu", "deviceId": "gpu-renderD129"}, 0
+            )
         )
         await service.control.apply_command_text(
             _device_command("set-profile-device", "sample-workload", "gpu-renderD128", 1)
@@ -273,7 +277,7 @@ def test_a_changed_default_replaces_the_workers_that_followed_it(fake_nodes, tmp
     service.control.state.device_choices["pinned"] = "gpu-renderD128"
     service._last_devices = service._effective_devices()
 
-    service.control.state.default_device = "gpu-renderD129"
+    service.control.state.default_devices["gpu"] = "gpu-renderD129"
 
     assert service._changed_choices() == {"follows"}
     # Asked again with nothing new, nothing is replaced twice.
@@ -285,7 +289,7 @@ def test_pinning_a_profile_to_the_card_it_already_followed_replaces_nothing(fake
     add_gpu(fake_nodes, node=129)
     service = build_service(fake_nodes, tmp_path)
     service._plugin_ids = lambda: frozenset({"follows"})
-    service.control.state.default_device = "gpu-renderD129"
+    service.control.state.default_devices["gpu"] = "gpu-renderD129"
     service._last_devices = service._effective_devices()
 
     service.control.state.device_choices["follows"] = "gpu-renderD129"
@@ -295,6 +299,61 @@ def test_pinning_a_profile_to_the_card_it_already_followed_replaces_nothing(fake
     service.control.state.device_choices["follows"] = "gpu-renderD128"
 
     assert service._changed_choices() == {"follows"}
+
+
+def test_a_changed_global_gpu_layer_budget_replaces_the_workers_that_followed_it(
+    fake_nodes, tmp_path
+):
+    """OMNI-0675: llama.cpp places layers at load, so a new budget is a new worker.
+
+    The plugin with its own budget loads the same way before and after, so it
+    keeps its worker.
+    """
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"follows", "own"})
+    service.control.state.gpu_layer_choices["own"] = 12
+    service._last_gpu_layers = service._gpu_layer_policy()
+
+    service.control.state.gpu_layers = 20
+
+    assert service._changed_gpu_layers() == {"follows"}
+    # Asked again with nothing new, nothing is replaced twice.
+    assert service._changed_gpu_layers() == set()
+
+
+def test_a_profile_gpu_layer_budget_replaces_only_that_worker(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"follows", "own"})
+    service.control.state.gpu_layers = 20
+    service._last_gpu_layers = service._gpu_layer_policy()
+
+    # Choosing the value it already followed loads the same way.
+    service.control.state.gpu_layer_choices["own"] = 20
+
+    assert service._changed_gpu_layers() == set()
+
+    service.control.state.gpu_layer_choices["own"] = -1
+
+    assert service._changed_gpu_layers() == {"own"}
+
+    del service.control.state.gpu_layer_choices["own"]
+
+    assert service._changed_gpu_layers() == {"own"}
+
+
+def test_an_applied_gpu_layer_budget_schedules_the_reload(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"external-example"})
+    reloaded = []
+    service._schedule_plugin_reload = lambda profiles=None: reloaded.append(set(profiles))
+
+    service.control.state.gpu_layers = 16
+    service._policy_changed()
+
+    assert reloaded == [{"external-example"}]
 
 
 def test_external_plugin_choice_blocks_new_jobs_until_exact_lease_is_reloaded(fake_nodes, tmp_path):
@@ -1102,6 +1161,29 @@ def test_a_plugin_weight_reaches_the_pool_that_orders_plugin_jobs(fake_nodes, tm
 
     assert service._weight_of("file-organizer") == 4
     assert service._plugin_queue.max_concurrent == DEFAULT_MAX_CONCURRENT
+
+
+def test_a_changed_plugin_slots_policy_resizes_the_pool_now(fake_nodes, tmp_path):
+    """OMNI-0676: the width was read once from the unit environment at start."""
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
+
+    service.control.state.plugin_slots = 2
+    service._policy_changed()
+    assert service._plugin_queue.max_concurrent == 2
+
+    service.control.state.plugin_slots = None
+    service._policy_changed()
+    assert service._plugin_queue.max_concurrent == DEFAULT_MAX_CONCURRENT
+
+
+def test_a_stored_plugin_slots_policy_is_the_width_at_start(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    (tmp_path / "state").mkdir(exist_ok=True)
+    (tmp_path / "state/policy.json").write_text('{"pluginSlots": 3}')
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
+
+    assert service._plugin_queue.max_concurrent == 3
 
 
 def test_unpersistable_plugin_adoption_is_retried_on_the_next_publish(fake_nodes, tmp_path):

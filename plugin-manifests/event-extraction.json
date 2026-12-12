@@ -16,11 +16,13 @@
         "additionalProperties": false,
         "properties": {
           "answerGuidance": {
+            "title": "Answer guidance",
             "description": "Extra guidance for the answer, in the person's own words. Carried as a private instruction appended to their request, never as a system rule: it cannot move what the answer is grounded in or which sources are cited.",
             "type": "string",
             "default": ""
           },
           "answerLength": {
+            "title": "Answer length",
             "description": "How long an answer is wanted. A preference stated to the model, not a ceiling on what it may return.",
             "enum": ["brief", "standard", "thorough"],
             "default": "standard"
@@ -73,6 +75,31 @@
         "licenseSpdx": "Apache-2.0",
         "companions": {
           "mmproj.gguf": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+        }
+      },
+      {
+        "id": "ppocrv6-medium-det",
+        "selectable": false,
+        "version": "1.0.0",
+        "format": "ncnn",
+        "sha256": "cb793ea8234616c9c1469ac4ea4232d0da484eb88bc6c964f9a48a87d5478a74",
+        "sourceUri": "https://github.com/Avafly/PaddleOCR-ncnn-CPP/raw/v0.3.0/models/PP_OCRv6_medium_det.param",
+        "licenseSpdx": "MIT",
+        "companions": {
+          "model.bin": "cd94affa5d099a21fe709c7ab258b2bcf98463d4a6b502bf4678a0d25d1324f9"
+        }
+      },
+      {
+        "id": "ppocrv6-medium-rec",
+        "selectable": false,
+        "version": "1.0.0",
+        "format": "ncnn",
+        "sha256": "bf7c1cf8492af152754716dbc61bd58682a9e161c06479ca7d4e0522e3a6b2d5",
+        "sourceUri": "https://github.com/Avafly/PaddleOCR-ncnn-CPP/raw/v0.3.0/models/PP_OCRv6_medium_rec.param",
+        "licenseSpdx": "MIT",
+        "companions": {
+          "model.bin": "8245e47e944c0dff7d4583b2c8c11d362d99d7f144777439e2435e2e6b116b96",
+          "labels.txt": "e07ed91571983f5ee096df61ad7cb585eb79411715553ff14f5882b6052b24e0"
         }
       }
     ],

@@ -37,8 +37,11 @@
         "set-profile-weight",
         "set-profile-device",
         "set-profile-model",
+        "set-profile-gpu-layers",
         "set-profile-configuration",
         "set-default-device",
+        "set-plugin-slots",
+        "set-gpu-layers",
         "set-paused",
         "apply-profiles"
       ]
@@ -187,6 +190,39 @@
       "if": {
         "properties": {
           "operation": {
+            "const": "set-profile-gpu-layers"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "string"
+          },
+          "value": {
+            "description": "How many model layers this profile's llama.cpp loads place on the GPU: -1 for every layer, or a whole number from 1. Null makes the profile follow the global value.",
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
             "const": "set-profile-configuration"
           }
         }
@@ -250,6 +286,69 @@
       "if": {
         "properties": {
           "operation": {
+            "const": "set-plugin-slots"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "null"
+          },
+          "value": {
+            "description": "How many plugin jobs may run at once across every plugin; null hands the width back to the runtime.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "set-gpu-layers"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "null"
+          },
+          "value": {
+            "description": "How many model layers every llama.cpp load places on the GPU unless its profile chose otherwise: -1 for every layer, or a whole number from 1. Null hands the budget back to the runtime, which places every layer.",
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
             "const": "set-default-device"
           }
         }
@@ -260,14 +359,104 @@
             "type": "null"
           },
           "value": {
-            "description": "The card every model runs on unless its profile pins another; null hands the choice back to the runtime.",
-            "anyOf": [
+            "description": "The device one accelerator kind's work runs on unless a profile pins another; a null deviceId hands that kind back to the runtime.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "deviceId"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "gpu",
+                  "npu",
+                  "tpu"
+                ]
+              },
+              "deviceId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "allOf": [
               {
-                "type": "string",
-                "pattern": "^gpu-renderD[0-9]{1,6}$"
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "gpu"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "deviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^gpu-renderD[0-9]{1,6}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
               },
               {
-                "type": "null"
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "npu"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "deviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^npu-accel[0-9]{1,6}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "tpu"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "deviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^tpu-(?:pcie-[0-9]{1,6}|usb)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
               }
             ]
           },

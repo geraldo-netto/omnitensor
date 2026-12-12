@@ -48,7 +48,10 @@
         "profiles",
         "deviceChoices",
         "modelChoices",
-        "defaultDeviceId"
+        "defaultDevices",
+        "pluginSlots",
+        "gpuLayers",
+        "gpuLayerChoices"
       ],
       "properties": {
         "paused": {
@@ -101,17 +104,74 @@
             "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
           }
         },
-        "defaultDeviceId": {
-          "description": "The card every model runs on unless its profile pins another. Null means the runtime chooses.",
-          "anyOf": [
-            {
+        "defaultDevices": {
+          "description": "The device each accelerator kind's work runs on unless a profile pins another, keyed by kind. An absent kind means the runtime chooses.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gpu": {
               "type": "string",
               "pattern": "^gpu-renderD[0-9]{1,6}$"
+            },
+            "npu": {
+              "type": "string",
+              "pattern": "^npu-accel[0-9]{1,6}$"
+            },
+            "tpu": {
+              "type": "string",
+              "pattern": "^tpu-(?:pcie-[0-9]{1,6}|usb)$"
+            }
+          }
+        },
+        "pluginSlots": {
+          "description": "How many plugin jobs may run at once, when a person chose. Null means the runtime's own width.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
             },
             {
               "type": "null"
             }
           ]
+        },
+        "gpuLayers": {
+          "description": "How many model layers every llama.cpp load places on the GPU unless its profile chose otherwise. Null means the runtime's own: every layer.",
+          "anyOf": [
+            {
+              "const": -1
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gpuLayerChoices": {
+          "description": "Each profile's own GPU layer budget, which outranks gpuLayers.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            ]
+          }
         }
       }
     }

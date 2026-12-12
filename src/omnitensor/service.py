@@ -90,6 +90,7 @@ from .plugins.summaries import ResultSummaryRegistry
 from .plugins.telemetry import PluginTelemetryRegistry
 from .ports import (
     AcceleratorReloadableRuntime,
+    AcceleratorUsers,
     DeviceChangeSource,
     InputAccess,
     PluginIdentitySource,
@@ -181,7 +182,6 @@ class OmniTensorService:
         storage_changes: StorageChanges | None = None,
         publish_interval_s: float = PUBLISH_INTERVAL_S,
         discovery_interval_s: float = DISCOVERY_INTERVAL_S,
-        plugin_slots: int = DEFAULT_MAX_CONCURRENT,
     ):
         self._storage_changes = storage_changes
         self._callers = CallerIdentityResolver()
@@ -206,7 +206,9 @@ class OmniTensorService:
         self._devices = devices
         if not self._devices:
             self._devices.replace(self._discovery.detect())
-        self._executors = build_executors(self._devices.devices)
+        self._executors = build_executors(
+            self._devices.devices, defaults=self.control.state.default_devices
+        )
         self._lanes = DeviceLanes(lambda: self._executors, self._gpu_device_choice)
         self._scheduler = Scheduler(
             self._executors.scheduler_executors(),
@@ -214,7 +216,9 @@ class OmniTensorService:
             admits=self._admits,
         )
         self._last_devices = self._effective_devices()
+        self._last_accelerator_defaults = self._accelerator_defaults()
         self._last_model_choices = dict(self.control.state.model_choices)
+        self._last_gpu_layers = self._gpu_layer_policy()
         # One owner for the rule that a worker's device mount is immutable:
         # the lock, the reloads in flight, and the profiles a failed reload
         # left unusable were three fields read from six methods spread across
@@ -236,7 +240,7 @@ class OmniTensorService:
         self._plugin_queue = PluginAdmissionQueue(
             weight_of=self._weight_of,
             admits=self._admits,
-            max_concurrent=plugin_slots,
+            max_concurrent=self._plugin_slots(),
             pressure=read_pressure,
         )
         self._job_dispatcher = routing.PluginAwareDispatcher(
@@ -334,11 +338,22 @@ class OmniTensorService:
         # Same reason the scheduler is kicked: a plugin job held because its
         # profile was disabled must be re-evaluated now, not when whatever is
         # running happens to finish.
+        self._plugin_queue.set_max_concurrent(self._plugin_slots())
         self._plugin_queue.kick()
-        changed_profiles = self._changed_choices() | self._changed_models()
+        changed_profiles = (
+            self._changed_choices()
+            | self._changed_models()
+            | self._changed_gpu_layers()
+            | self._changed_accelerator_defaults()
+        )
         plugin_profiles = changed_profiles & self._plugin_ids()
         if plugin_profiles:
             self._schedule_plugin_reload(plugin_profiles)
+
+    def _plugin_slots(self) -> int:
+        """The pool's width: the person's choice, else the runtime's own."""
+        chosen = self.control.state.plugin_slots
+        return DEFAULT_MAX_CONCURRENT if chosen is None else chosen
 
     def _configuration_changed(self, profile_id: str) -> None:
         """Replace the worker that is holding the configuration just replaced.
@@ -354,13 +369,53 @@ class OmniTensorService:
     def _automatic_followers(self) -> set[str]:
         """The plugin workers on the runtime's own choice of GPU: no pin, no default."""
         state = self.control.state
-        if state.default_device is not None:
+        if state.device_for(None) is not None:
             return set()
         return self._plugin_ids() - set(state.device_choices)
 
     def _effective_devices(self) -> tuple[str | None, dict[str, str]]:
         state = self.control.state
-        return state.default_device, dict(state.device_choices)
+        return state.device_for(None), dict(state.device_choices)
+
+    def _accelerator_defaults(self) -> dict[str, str]:
+        """The NPU and TPU defaults: which device each backend's one executor is."""
+        defaults = self.control.state.default_devices
+        return {kind: defaults[kind] for kind in ("npu", "tpu") if kind in defaults}
+
+    def _changed_accelerator_defaults(self) -> set[str]:
+        """Rebind the NPU and TPU executors to a changed default, and say whose
+        worker mounts a device that moved.
+
+        An NPU or TPU backend has one executor, standing for one device; a
+        changed default is a different device, so the executors are rebuilt
+        the way a hotplug rebuilds them. A plugin worker's device mount is
+        immutable, so each plugin that declares the kind is replaced.
+        """
+        current = self._accelerator_defaults()
+        previous = self._last_accelerator_defaults
+        if current == previous:
+            return set()
+        self._last_accelerator_defaults = current
+        self._executors = build_executors(
+            self._devices.devices,
+            defaults=self.control.state.default_devices,
+            previous_devices=list(self._devices.devices),
+            previous_executors=self._executors,
+        )
+        self._scheduler.update_executors(self._executors.scheduler_executors())
+        moved = {
+            kind for kind in set(current) | set(previous) if current.get(kind) != previous.get(kind)
+        }
+        runtime = self._plugin_runtime
+        plugins = self._plugin_ids()
+        if not isinstance(runtime, AcceleratorUsers):
+            return set(plugins)
+        return {
+            plugin_id
+            for kind in moved
+            for plugin_id in runtime.plugins_using_accelerator(kind)
+            if plugin_id in plugins
+        }
 
     def _changed_choices(self) -> set[str]:
         """Which profiles now run on a different card than they were told to.
@@ -406,6 +461,40 @@ class OmniTensorService:
         }
         self._last_model_choices = chosen
         return changed
+
+    def _gpu_layer_policy(self) -> tuple[int | None, dict[str, int]]:
+        state = self.control.state
+        return state.gpu_layers, dict(state.gpu_layer_choices)
+
+    def _changed_gpu_layers(self) -> set[str]:
+        """Which workloads now load with a different GPU layer budget.
+
+        A worker passes its budget to llama.cpp when it loads the model and
+        keeps that placement for as long as it lives, so a changed budget
+        replaces the worker — the profiles whose own value changed and, when
+        the global value changed, every plugin following it.
+        """
+        current = self._gpu_layer_policy()
+        previous = self._last_gpu_layers
+        if current == previous:
+            return set()
+        self._last_gpu_layers = current
+        default, choices = current
+        last_default, last_choices = previous
+        candidates = set(choices) | set(last_choices)
+        if default != last_default:
+            candidates |= self._plugin_ids()
+
+        def effective(own: dict[str, int], fallback: int | None, profile_id: str) -> int | None:
+            chosen = own.get(profile_id)
+            return chosen if chosen is not None else fallback
+
+        return {
+            profile_id
+            for profile_id in candidates
+            if effective(choices, default, profile_id)
+            != effective(last_choices, last_default, profile_id)
+        }
 
     def _plugin_ids(self) -> frozenset[str]:
         return (
@@ -770,6 +859,7 @@ class OmniTensorService:
         automatic_moved = gpu_for(previous, None) != gpu_for(devices, None)
         self._executors = build_executors(
             devices,
+            defaults=self.control.state.default_devices,
             previous_devices=previous,
             previous_executors=self._executors,
         )

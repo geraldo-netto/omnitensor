@@ -160,6 +160,13 @@ def test_worker_parser_exposes_the_exact_trusted_bootstrap_contract():
             "action": "_StoreAction",
             "help": None,
         },
+        "gpu_layers": {
+            "options": ("--gpu-layers",),
+            "required": False,
+            "default": "",
+            "action": "_StoreAction",
+            "help": None,
+        },
         "no_seccomp": {
             "options": ("--no-seccomp",),
             "required": False,
@@ -3074,6 +3081,7 @@ def test_worker_bootstrap_accepts_only_exact_absolute_resources(tmp_path):
         state_path=str(state),
         accelerator_lease_path=str(lease),
         model_choice="",
+        gpu_layers="",
     )
 
     bootstrap = worker_module._bootstrap(arguments)
@@ -3088,6 +3096,23 @@ def test_worker_bootstrap_accepts_only_exact_absolute_resources(tmp_path):
     # cited whichever model shipped first, whatever the person actually chose.
     assert bootstrap.artifacts[0].source_uri == "https://example.invalid/qwen-model.gguf"
     assert bootstrap.artifacts[0].license_spdx == "Apache-2.0"
+    # No budget chosen: the worker loads every layer, the runtime's own choice.
+    assert bootstrap.gpu_layers is None
+
+
+@pytest.mark.parametrize(("raw", "layers"), [("-1", -1), ("1", 1), ("24", 24)])
+def test_worker_bootstrap_carries_the_gpu_layer_budget_the_host_chose(raw, layers):
+    """OMNI-0675: the budget arrives as an argument, not from the environment."""
+    values = {
+        "plugin_id": "sample-plugin",
+        "artifact": [],
+        "state_path": None,
+        "accelerator_lease_path": None,
+        "model_choice": "",
+        "gpu_layers": raw,
+    }
+
+    assert worker_module._bootstrap(SimpleNamespace(**values)).gpu_layers == layers
 
 
 @pytest.mark.parametrize(
@@ -3102,6 +3127,11 @@ def test_worker_bootstrap_accepts_only_exact_absolute_resources(tmp_path):
         ({"accelerator_lease_path": "relative"}, "lease bootstrap path is invalid"),
         ({"model_choice": "../etc/passwd"}, "model choice bootstrap is invalid"),
         ({"model_choice": "Qwen3-8B"}, "model choice bootstrap is invalid"),
+        ({"gpu_layers": "0"}, "GPU layer bootstrap is invalid"),
+        ({"gpu_layers": "-2"}, "GPU layer bootstrap is invalid"),
+        ({"gpu_layers": "twenty"}, "GPU layer bootstrap is invalid"),
+        ({"gpu_layers": " 20"}, "GPU layer bootstrap is invalid"),
+        ({"gpu_layers": "2147483648"}, "GPU layer bootstrap is invalid"),
     ],
 )
 def test_worker_bootstrap_rejects_malformed_or_untrusted_resources(tmp_path, change, detail):
@@ -3111,6 +3141,7 @@ def test_worker_bootstrap_rejects_malformed_or_untrusted_resources(tmp_path, cha
         "state_path": None,
         "accelerator_lease_path": None,
         "model_choice": "",
+        "gpu_layers": "",
     }
     values.update(change)
     with pytest.raises(SystemExit, match=detail):
@@ -3273,6 +3304,78 @@ class TestCarryingAModelChoiceToTheWorker:
         )
 
         assert bootstrap.chosen_or("qwen3-8b-q4-k-m").id == "qwen3-8b-q4-k-m"
+
+
+class TestCarryingAGpuLayerBudgetToTheWorker:
+    """OMNI-0675: the budget travels the model choice's road, not the environment.
+
+    It was OMNITENSOR_GPU_LAYERS, forwarded across --clearenv from the unit:
+    one value for every workload, settable by no client.
+    """
+
+    def specs(self, tmp_path, gpu_layers):
+        provider = tmp_path / "provider"
+        provider.mkdir(exist_ok=True)
+        return external_worker_specs(
+            (_resolved(tmp_path=tmp_path),),
+            python_executable="/opt/omnitensor/bin/python",
+            worker_import_paths=(provider,),
+            gpu_layers=gpu_layers,
+        )
+
+    @pytest.mark.parametrize("layers", [-1, 20])
+    def test_a_chosen_budget_is_named_on_the_worker_command_line(self, tmp_path, layers):
+        [spec] = self.specs(tmp_path, {"external-example": layers})
+
+        assert spec.argv[spec.argv.index("--gpu-layers") + 1] == str(layers)
+
+    @pytest.mark.parametrize("chosen", [None, {}, {"external-example": None}])
+    def test_choosing_nothing_says_nothing(self, tmp_path, chosen):
+        """Absent means every layer, the runtime's own choice."""
+        [spec] = self.specs(tmp_path, chosen)
+
+        assert "--gpu-layers" not in spec.argv
+
+    def test_the_runtime_asks_policy_for_each_plugin_at_start(self, tmp_path):
+        asked = []
+
+        def budget(plugin_id):
+            asked.append(plugin_id)
+            return 12
+
+        runtime = InstalledPluginRuntime(tmp_path, profile_gpu_layers=budget)
+        catalog = PluginCatalog((_resolved(tmp_path=tmp_path),), ())
+
+        options = runtime._per_plugin_options(catalog)
+
+        assert options["gpu_layers"] == {"external-example": 12}
+        assert asked == ["external-example"]
+
+    def test_a_runtime_told_nothing_passes_no_budget(self, tmp_path):
+        runtime = InstalledPluginRuntime(tmp_path)
+        catalog = PluginCatalog((_resolved(tmp_path=tmp_path),), ())
+
+        assert "gpu_layers" not in runtime._per_plugin_options(catalog)
+
+    def test_the_worker_reads_it_back_into_its_bootstrap(self):
+        from omnitensor.plugins import worker as worker_module  # noqa: PLC0415
+
+        parsed = worker_module._parser().parse_args(
+            [
+                "--plugin-id",
+                "external-example",
+                "--entry-point",
+                "external-example",
+                "--target",
+                "module:factory",
+                "--distribution",
+                "external-dist",
+                "--gpu-layers",
+                "-1",
+            ]
+        )
+
+        assert worker_module._bootstrap(parsed).gpu_layers == -1
 
 
 def test_off_loop_wait_costs_no_event_loop_wakeups():

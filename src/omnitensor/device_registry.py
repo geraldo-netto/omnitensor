@@ -39,7 +39,11 @@ class DeviceRegistry:
         return changed
 
     def gpu_ids(self) -> tuple[str, ...]:
-        return tuple(device.id for device in self._devices if device.backend == "gpu")
+        return self.ids_of("gpu")
+
+    def ids_of(self, kind: str) -> tuple[str, ...]:
+        """The detected ids of one accelerator kind, in discovery order."""
+        return tuple(device.id for device in self._devices if device.backend == kind)
 
     def __bool__(self) -> bool:
         return bool(self._devices)

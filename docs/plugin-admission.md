@@ -51,14 +51,10 @@ previous revision refreshes, exactly as after any other policy change.
 
 | Knob | Default | Ceiling | What it controls |
 | --- | --- | --- | --- |
-| `OMNITENSOR_PLUGIN_SLOTS` | 4 | 32 | Plugin jobs running at once, across every plugin |
-| `plugin_slots=` (service argument) | 4 | 32 | The same, for an embedded service |
+| `pluginSlots` (policy, `set-plugin-slots`) | 4 | 32 | Plugin jobs running at once, across every plugin |
 | `max_waiting=` (queue argument) | 64 | 1024 | Jobs allowed to wait before submissions are refused |
 | `OMNITENSOR_MEMORY_PRESSURE_PERCENT` | 80 | 99 | Memory-plus-swap use at which the pool narrows to one |
 | `OMNITENSOR_CPU_PRESSURE_PERCENT` | 80 | 99 | Load per core reported as saturated; does not hold work by itself |
-
-An unreadable `OMNITENSOR_PLUGIN_SLOTS` is the default rather than a startup
-failure: a typo in a tuning knob should not take the runtime down.
 
 Choosing a value:
 
@@ -72,11 +68,15 @@ Choosing a value:
   the point where jobs stop waiting, weight stops meaning anything, because
   nothing contends.
 
-Set it where the service reads its environment:
-
-```sh
-OMNITENSOR_PLUGIN_SLOTS=1 omnitensor
-```
+It is policy, set by a client like the pause and the default GPU: send
+`apply-command` `set-plugin-slots` with a `null` profile ID and a whole number
+from 1 to 32, or `null` to hand the width back to the runtime. The runtime
+stores it in the policy file, applies it at once — a wider pool serves what
+waits straight away, a narrower one lets running jobs finish — and publishes it
+at `policy.pluginSlots` in the snapshot (absent while the runtime's own width
+applies) and `portfolio.pluginSlots` in the acknowledgement. It used to be the
+unit environment variable `OMNITENSOR_PLUGIN_SLOTS`, which no client could
+change; that variable is no longer read (OMNI-0676).
 
 ## Host pressure
 

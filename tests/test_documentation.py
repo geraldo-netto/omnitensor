@@ -175,7 +175,7 @@ def test_event_workload_guide_covers_dependencies_privacy_and_legacy_transition(
     for boundary in (
         "never watches or scans",
         "pip install 'omnitensor[events]'",
-        "needs Tesseract language data",
+        "there is no CPU OCR",
         "CPU-only inference remains refused",
         "1–32 absolute paths",
         "packaging template, not a bundled live profile",
@@ -415,7 +415,7 @@ def test_plugin_admission_guide_documents_the_pool_and_how_to_tune_it():
     from omnitensor.plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
 
     guide = (ROOT / "docs/plugin-admission.md").read_text(encoding="utf-8")
-    assert "OMNITENSOR_PLUGIN_SLOTS" in guide
+    assert "set-plugin-slots" in guide and "policy.pluginSlots" in guide
     assert f"| {DEFAULT_MAX_CONCURRENT} | {MAX_CONCURRENT_LIMIT} |" in guide
     assert "1 / weight" in guide
     assert "[Plugin admission](docs/plugin-admission.md)" in (ROOT / "README.md").read_text(

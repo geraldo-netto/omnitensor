@@ -17,7 +17,6 @@ from .control import ControlService
 from .device_registry import DeviceRegistry
 from .host import build_host_ports
 from .kernel_telemetry import UnixSocketAggregateSource
-from .plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
 from .plugins.artifact_installation import ArtifactInstaller
 from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
@@ -29,7 +28,7 @@ from .plugins.telemetry import PluginTelemetryRegistry
 from .ports import InputAccess, PluginIdentitySource
 from .registry import bundled_workloads_path, load_workload_catalog
 from .snapshot import MAX_PUBLISHED_INPUT_ROOTS
-from .state import PolicyStore
+from .state import ACCELERATOR_KINDS, PolicyStore
 
 DEFAULT_STATE_PATH = paths.SNAPSHOT_PATH
 DEFAULT_POLICY_PATH = paths.POLICY_PATH
@@ -88,34 +87,6 @@ def _env_published_roots(
     return roots
 
 
-def _env_accelerator_device_ids(
-    environ: Mapping[str, str] | None = None,
-) -> dict[str, str]:
-    source = os.environ if environ is None else environ
-    names = {
-        "gpu": "OMNITENSOR_GPU_DEVICE",
-        "npu": "OMNITENSOR_NPU_DEVICE",
-        "tpu": "OMNITENSOR_TPU_DEVICE",
-    }
-    return {
-        backend: value for backend, name in names.items() if (value := source.get(name, "").strip())
-    }
-
-
-def _env_plugin_slots(environ: Mapping[str, str] | None = None) -> int:
-    """How many plugin jobs may run at once, from the environment.
-
-    An unset or unreadable value is the default rather than a startup failure:
-    the pool is a tuning knob, and refusing to start over a typo in it would
-    take the whole runtime down for a number that has a sane answer.
-    """
-    source = os.environ if environ is None else environ
-    raw = source.get("OMNITENSOR_PLUGIN_SLOTS", "").strip()
-    if not raw.isdigit():
-        return DEFAULT_MAX_CONCURRENT
-    return max(1, min(MAX_CONCURRENT_LIMIT, int(raw)))
-
-
 @dataclass(frozen=True)
 class ServiceEnvironment:
     """Validated path/device values at the process environment boundary."""
@@ -128,8 +99,6 @@ class ServiceEnvironment:
     grants_path: Path
     input_roots: tuple[Path, ...]
     selected_file_roots: tuple[Path, ...]
-    accelerator_device_ids: dict[str, str]
-    plugin_slots: int
 
     @classmethod
     def read(cls, environ: Mapping[str, str] | None = None) -> ServiceEnvironment:
@@ -144,8 +113,6 @@ class ServiceEnvironment:
             grants_path=_env_path("OMNITENSOR_GRANTS_PATH", DEFAULT_GRANTS_PATH, environ),
             input_roots=_env_input_roots(environ),
             selected_file_roots=_env_selected_file_roots(environ),
-            accelerator_device_ids=_env_accelerator_device_ids(environ),
-            plugin_slots=_env_plugin_slots(environ),
         )
 
     def service_options(self) -> dict[str, Any]:
@@ -158,8 +125,6 @@ class ServiceEnvironment:
             "grants_path": self.grants_path,
             "input_roots": self.input_roots,
             "selected_file_roots": self.selected_file_roots,
-            "accelerator_device_ids": self.accelerator_device_ids,
-            "plugin_slots": self.plugin_slots,
         }
 
 
@@ -182,7 +147,11 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
     )
 
     def accelerator_devices(profile_id=None):
-        return plugin_accelerator_devices(devices.devices, control.state.device_for(profile_id))
+        state = control.state
+        return plugin_accelerator_devices(
+            devices.devices,
+            {kind: state.device_for(profile_id, kind) for kind in ACCELERATOR_KINDS},
+        )
 
     runtime = _provided(
         options,
@@ -196,6 +165,7 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
             accelerator_devices=accelerator_devices,
             profile_accelerator_devices=accelerator_devices,
             profile_model_choice=lambda profile_id: control.state.model_choices.get(profile_id),
+            profile_gpu_layers=lambda profile_id: control.state.gpu_layers_for(profile_id),
             settings_store=settings,
             progress_sink=progress,
         ),
@@ -221,7 +191,7 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
         return ControlService(
             store,
             profile_exists=profile_exists,
-            gpu_device_ids=devices.gpu_ids,
+            device_ids=devices.ids_of,
             profile_models=getattr(runtime, "declared_artifacts", None),
             profile_configuration=getattr(runtime, "configuration_spec", None),
             settings_store=settings,
@@ -271,7 +241,6 @@ def build_service(
     host = build_host_ports(
         snapshot_path=snapshot,
         discovery_paths=options.pop("discovery_paths", None),
-        accelerator_device_ids=options.pop("accelerator_device_ids", None),
         discovery=options.pop("discovery", None),
         publisher=options.pop("publisher", None),
         transport=options.pop("transport", None),

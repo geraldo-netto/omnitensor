@@ -74,7 +74,8 @@ class EnrichedVisualTranscriber:
         await self._vision.preflight()
 
     async def release(self) -> None:
-        await asyncio.to_thread(self._ocr.close)
+        # The OCR engine is given back after every frame, so only the
+        # vision model is held here (OMNI-0685).
         await self._vision.release()
 
 

@@ -131,47 +131,38 @@ external plugin worker with only that node leased into its sandbox. A saved
 choice that disappears stays visible in the portfolio but makes that profile
 unavailable; it never falls through to another GPU.
 
-A client can also choose one GPU for every model. Send `set-default-device`
-with a `null` profile ID and a currently published `gpu-renderD*` value; send
-`null` to hand the choice back to the runtime. The acknowledgement carries it at
-`portfolio.defaultDeviceId` and the snapshot at `policy.defaultDeviceId`. A
-profile's own `set-profile-device` choice outranks the default; a profile with
-none follows it, and an external plugin worker that followed the old default is
-rebuilt on the new one. Choose a card that does not drive the monitors: a hung
-compute submission resets the whole card, and the display server on it dies
-with the reset.
+A client can also choose one device per accelerator kind for every model.
+Send `set-default-device` with a `null` profile ID and a value of
+`{"kind": "gpu", "deviceId": "gpu-renderD128"}` — the kind is `gpu`, `npu` or
+`tpu`, and the device a currently published ID of that kind; a `null`
+`deviceId` hands that kind back to the runtime. The acknowledgement carries
+the defaults at `portfolio.defaultDevices` and the snapshot at
+`policy.defaultDevices`, keyed by kind. A profile's own `set-profile-device`
+choice outranks the GPU default; a profile with none follows it, and an
+external plugin worker that followed the old default is rebuilt on the new
+one. The NPU and TPU defaults choose which detected device that backend's
+executor stands for and which NPU node a plugin worker mounts; a default that
+is not detected leaves that backend unavailable rather than moving work to
+another device. Choose a GPU that does not drive the monitors: a hung compute
+submission resets the whole card, and the display server on it dies with the
+reset.
 
 With no default stored and no pin, the runtime chooses for itself: the first
 GPU that drives no display — its `boot_vga` reads 0 and none of its connectors
-is connected — and only when every GPU drives one, the first render node. The
-published device list keeps its discovery order; the choice is not made by
-reordering it. A monitor plugged into or pulled from a card can move that
-choice, and the plugin workers following it are rebuilt on the new card. Tools
-that load a model outside the service (the benchmark, the prompt trial, the
-document-model and numeric producers) read the stored default from the policy
-file and fall back to the same rule.
+is connected — and only when every GPU drives one, the first render node; for
+an NPU or a TPU, the first detected. The published device list keeps its
+discovery order; the choice is not made by reordering it. A monitor plugged
+into or pulled from a card can move that choice, and the plugin workers
+following it are rebuilt on the new card. Tools that load a model outside the
+service (the benchmark, the prompt trial, the document-model and numeric
+producers) read the stored GPU default from the policy file and fall back to
+the same rule.
 
-For a host-wide default, set its published runtime ID rather than a
-Vulkan/OpenVINO enumeration index:
-
-```sh
-systemctl --user edit omnitensor.service
-# [Service]
-# Environment=OMNITENSOR_GPU_DEVICE=gpu-renderD129
-# Environment=OMNITENSOR_NPU_DEVICE=npu-accel3
-# Environment=OMNITENSOR_TPU_DEVICE=tpu-pcie-2
-systemctl --user daemon-reload
-systemctl --user restart omnitensor.service
-```
-
-Each setting is optional and independent. The GPU setting orders the matching
-GPU first while still publishing every detected GPU for per-profile selection,
-but the runtime's own choice still skips a GPU that drives a display while
-another does not; prefer `set-default-device`, which a client can change;
-a stale, mistyped, or wrong-host ID matches no preferred device. Remove the
-override to restore automatic ordering. Core executors follow rediscovery and
-installed external workers are automatically rebuilt when the selected device
-map or detected device set changes.
+The unit environment variables `OMNITENSOR_GPU_DEVICE`,
+`OMNITENSOR_NPU_DEVICE` and `OMNITENSOR_TPU_DEVICE` are gone; a value left in
+a drop-in is ignored. Core executors follow rediscovery and installed
+external workers are automatically rebuilt when the detected device set
+changes.
 
 Selecting a node does not transfer historical measurements to another device
 family or runtime stack. The Qwen receipt records native runtime hashes and
@@ -183,28 +174,29 @@ layer split is recorded. Historical native hashes are not an admission gate.
 
 ### GPU layer placement
 
-The shipped systemd unit leaves `OMNITENSOR_GPU_LAYERS` unset, so text and
-Qwen vision default to llama.cpp's `n_gpu_layers=-1` (all layers). An explicit
-override reaches both loaders and survives the sandbox's `--clearenv`.
-Remaining layers under a partial override run on the CPU with weights in RAM;
-this is declared partial placement, not a CPU-only backend.
+How many model layers a llama.cpp load places on the GPU is policy, set from a
+client like the default GPU. With none chosen, text and Qwen vision load with
+llama.cpp's `n_gpu_layers=-1` (every layer). Remaining layers under a smaller
+budget run on the CPU with weights in RAM; this is declared partial
+placement, not a CPU-only backend, and the real split is in the receipt.
+
+Send `set-gpu-layers` with a `null` profile ID to set the budget for every
+workload, or `set-profile-gpu-layers` with a profile ID to set one workload's
+own. The value is `-1` for every layer or a whole number of layers from 1;
+`null` hands the global budget back to the runtime, or makes a workload follow
+the global one. A workload's own budget outranks the global one. The
+acknowledgement carries `portfolio.gpuLayers` and `portfolio.gpuLayerChoices`;
+the snapshot publishes `policy.gpuLayers` and each profile's `gpuLayers` while
+one is chosen. The host hands each worker its resolved budget on its command
+line, and a changed budget replaces exactly the workers that load differently
+under it. The unit environment variable `OMNITENSOR_GPU_LAYERS` that used to
+carry one budget for every workload is gone and is ignored if set. A model
+loaded outside a worker, by a measurement tool, loads every layer.
 
 The [local 20/all-layer comparison](../benchmarks/results/gpu-layer-audit/README.md)
 found equal measured text/transcription quality and slower requests at 20
 layers, with less VRAM use. The 20-layer experiment was therefore reverted;
 it is not the service default.
-
-For an explicitly chosen partial placement, a user drop-in can set:
-
-```ini
-[Service]
-Environment=OMNITENSOR_GPU_LAYERS=20
-```
-
-Run `systemctl --user daemon-reload` and `systemctl --user restart
-omnitensor.service` afterwards. `-1` requests all layers. A process started
-outside systemd still defaults to `-1` when the variable is unset; exporting
-it in a terminal does not configure an already running user service.
 
 VulkanOCR and BGE use ncnn/Vulkan rather than llama.cpp and have no equivalent
 20-layer setting. Whisper's Vulkan backend is independent of this setting too.
@@ -467,7 +459,7 @@ having a `.tflite` source alone does not mean it is compiled for the device.
 
 ### Installing a model
 
-A profile with no model reports `Ready on gpu; no model bundled` and runs
+A profile with no model reports `Ready, but no model is installed` and runs
 nothing. Giving it one is two steps: install the artifact, then declare it in
 the profile's manifest.
 

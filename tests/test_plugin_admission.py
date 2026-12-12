@@ -359,3 +359,63 @@ class TestHostPressure:
 
         assert queue.width() == 4
         assert await queue.run("a", returning(1)) == 1
+
+
+class TestTheWidthIsPolicy:
+    """OMNI-0676: the width was OMNITENSOR_PLUGIN_SLOTS, read once at start."""
+
+    async def test_widening_serves_what_waits_at_once(self):
+        queue = pool(max_concurrent=1)
+        released = asyncio.Event()
+        started: list[str] = []
+
+        def holding(name):
+            async def body():
+                started.append(name)
+                await released.wait()
+
+            return body
+
+        jobs = [asyncio.ensure_future(queue.run("p", holding(name))) for name in "abc"]
+        await asyncio.sleep(0)
+        assert (queue.running(), queue.waiting()) == (1, 2)
+
+        queue.set_max_concurrent(3)
+        await asyncio.sleep(0)
+
+        assert (queue.running(), queue.waiting()) == (3, 0)
+        assert queue.max_concurrent == 3
+        released.set()
+        await asyncio.gather(*jobs)
+        assert sorted(started) == ["a", "b", "c"]
+
+    async def test_narrowing_lets_running_jobs_finish_and_serves_the_rest_one_at_a_time(self):
+        queue = pool(max_concurrent=2)
+        gates = {name: asyncio.Event() for name in "abc"}
+
+        def gated(name):
+            async def body():
+                await gates[name].wait()
+
+            return body
+
+        jobs = {name: asyncio.ensure_future(queue.run("p", gated(name))) for name in "abc"}
+        await asyncio.sleep(0)
+        queue.set_max_concurrent(1)
+        assert (queue.running(), queue.waiting()) == (2, 1), "nothing running is stopped"
+
+        gates["a"].set()
+        await jobs["a"]
+        await asyncio.sleep(0)
+        assert (queue.running(), queue.waiting()) == (1, 1), "the narrower width holds the next"
+
+        gates["b"].set()
+        gates["c"].set()
+        await asyncio.gather(*jobs.values())
+
+    def test_a_width_outside_the_pool_is_refused(self):
+        queue = pool()
+        for wrong in (0, 33, True, 2.0):
+            with pytest.raises(ValueError, match="max_concurrent"):
+                queue.set_max_concurrent(wrong)
+        assert queue.max_concurrent == 4

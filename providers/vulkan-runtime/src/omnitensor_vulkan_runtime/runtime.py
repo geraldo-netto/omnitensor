@@ -12,7 +12,6 @@ import asyncio
 import fcntl
 import json
 import logging
-import os
 import re
 import threading
 import time
@@ -33,6 +32,7 @@ from omnitensor.plugins.generation import (
 from omnitensor.plugins.prompting import NO_PROMPTING, TaskPrompting
 from omnitensor.plugins.protocol import CancellationToken, ProgressReporter
 from omnitensor.plugins.tuning import WorkloadTuning
+from omnitensor.sdk import gpu_layer_budget
 
 from .grammar import grammar_schema
 from .grounding import bind_grounding_metadata, fragment_span
@@ -41,30 +41,6 @@ from .hints import citable_hint
 LOGGER = logging.getLogger(__name__)
 
 MAX_RUNTIME_CONTEXT_TOKENS = 32_768
-# How many model layers to place on the GPU. -1 is llama.cpp's "all of them",
-# which is right for every model that fits — and was hard-coded, so a model
-# larger than VRAM could not even ask for fewer. The environment variable is
-# the person's knob (OMNI-0586): set it and the load carries however many
-# layers fit, with the real offloaded/total split published in the receipt.
-GPU_LAYERS_VARIABLE = "OMNITENSOR_GPU_LAYERS"
-
-
-def _gpu_layer_budget() -> int:
-    configured = os.environ.get(GPU_LAYERS_VARIABLE, "").strip()
-    if not configured:
-        return -1
-    try:
-        return int(configured)
-    except ValueError:
-        # "-1, meaning all layers" is the exact opposite of what somebody who
-        # set a budget asked for; a typo must refuse, not maximise.
-        raise ProviderGenerationError(
-            "model-load-failed",
-            f"{GPU_LAYERS_VARIABLE} must be an integer, not {configured!r}",
-            generation_started=False,
-        ) from None
-
-
 _OFFLOAD = re.compile(r"offloaded\s+(\d+)/(\d+)\s+layers\s+to\s+GPU", re.IGNORECASE)
 _DEVICE = re.compile(r"using device Vulkan\d+ \((.+)\) \([0-9a-fA-F:.]+\)", re.IGNORECASE)
 
@@ -364,7 +340,11 @@ class LlamaVulkanRuntime:
         return Llama(
             model_path=str(self._model_path),
             n_ctx=MAX_RUNTIME_CONTEXT_TOKENS,
-            n_gpu_layers=_gpu_layer_budget(),
+            # -1 is llama.cpp's "all of them", which is right for every model
+            # that fits. A smaller budget is the person's policy for this
+            # workload (OMNI-0675): the load carries however many layers fit,
+            # with the real offloaded/total split published in the receipt.
+            n_gpu_layers=gpu_layer_budget(),
             main_gpu=0,
             offload_kqv=True,
             op_offload=True,

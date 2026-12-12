@@ -123,12 +123,17 @@ class ICalendarTextAdapter:
 
 
 class PyMuPdfAdapter:
-    """Optional PDF/image adapter; PyMuPDF and OCR remain in the worker."""
+    """PDF and image text layers through PyMuPDF, in the worker.
+
+    It reads text and no pixels. A page with no text layer — a scan, or an
+    image — is refused here: it is read by the VulkanOCR adapter
+    (`ocr_extraction.pinned_ocr_adapters`) when the workload has the pinned
+    OCR pair. This adapter used to send such a page through PyMuPDF's
+    Tesseract binding, which is CPU OCR and which the isolated worker does not
+    carry, so it never answered there either (OMNI-0680).
+    """
 
     kind = AdapterKind.OCR
-
-    def __init__(self, *, ocr_images: bool = True) -> None:
-        self._ocr_images = bool(ocr_images)
 
     async def pages(self, item: IngestedFile) -> AsyncIterator[PageContent]:
         try:
@@ -142,17 +147,13 @@ class PyMuPdfAdapter:
             for index in range(document.page_count):
                 page = document[index]
                 text = await asyncio.to_thread(page.get_text, "text")
-                read_as = "text"
-                if not text.strip() and self._ocr_images:
-                    try:
-                        text_page = await asyncio.to_thread(page.get_textpage_ocr, full=True)
-                        text = await asyncio.to_thread(page.get_text, "text", textpage=text_page)
-                        read_as = "ocr"
-                    except Exception as error:
-                        raise EventWorkloadError(
-                            "ocr-unavailable", "OCR is unavailable in the isolated worker"
-                        ) from error
-                yield PageContent(index + 1, text, read_as=read_as)
+                if not text.strip():
+                    raise EventWorkloadError(
+                        "ocr-unavailable",
+                        f"page {index + 1} has no text layer, and this workload "
+                        "has no OCR reader installed",
+                    )
+                yield PageContent(index + 1, text)
         finally:
             await asyncio.to_thread(document.close)
 

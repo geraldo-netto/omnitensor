@@ -48,6 +48,12 @@ from omnitensor.plugins.generation import (
     GenerationTask,
     ProviderGenerationError,
 )
+from omnitensor.plugins.ocr_extraction import (
+    OCR_DET_ARTIFACT_ID,
+    OCR_REC_ARTIFACT_ID,
+    OCR_SUFFIXES,
+    VulkanOcrExtractionAdapter,
+)
 from omnitensor.plugins.prompting import NO_PROMPTING
 from omnitensor.plugins.protocol import PluginContext, PluginProgress
 from omnitensor.plugins.selected_text import SelectedTextPrompting, selected_text_task
@@ -1130,7 +1136,7 @@ def test_runtime_native_load_accepts_a_declared_partial_offload(
     than VRAM with its experts in RAM is real work. The report carries the
     honest split, so nothing about the placement is silent. OMNI-0649 also
     verifies the service's 20-layer request reaches the native constructor."""
-    monkeypatch.setenv(runtime.GPU_LAYERS_VARIABLE, str(offloaded))
+    _chosen_gpu_layers(monkeypatch, offloaded)
     adapter = _runtime(tmp_path)
     adapter._model_path = tmp_path / "model.gguf"
     callbacks = {}
@@ -2505,6 +2511,13 @@ def test_every_factory_builds_the_expected_isolated_workload(tmp_path, monkeypat
         def require_artifact(self, artifact_id):
             return {qwen.id: qwen, hebrew_model.id: hebrew_model}[artifact_id]
 
+        def find_artifact(self, artifact_id):
+            return ocr_pair.get(artifact_id)
+
+    ocr_pair = {
+        OCR_DET_ARTIFACT_ID: SimpleNamespace(path=tmp_path / "det" / "model.param"),
+        OCR_REC_ARTIFACT_ID: SimpleNamespace(path=tmp_path / "rec" / "model.param"),
+    }
     monkeypatch.setattr(factories, "current_plugin_bootstrap", lambda _plugin_id: Bootstrap())
     monkeypatch.setattr(factories, "load_qualification", lambda *_args: _qualification())
     monkeypatch.setattr(factories, "load_model_qualification", lambda *_args: _qualification())
@@ -2529,6 +2542,12 @@ def test_every_factory_builds_the_expected_isolated_workload(tmp_path, monkeypat
     }
     assert {item.plugin_id.replace("-", "_") for item in created} == published
     assert created[0]._plugin._journal._path == state / "event-recovery.json"
+    # Scanned pages and images through VulkanOCR, never PyMuPDF (OMNI-0680).
+    readers = {created[0]._plugin._adapters[suffix] for suffix in OCR_SUFFIXES}
+    assert len(readers) == 1
+    (reader,) = readers
+    assert isinstance(reader, VulkanOcrExtractionAdapter)
+    assert reader._dictionary == tmp_path / "rec" / "labels.txt"
     hebrew_router = created[1]._plugin._translation_routes["hebrew"]
     hebrew_worker = hebrew_router._workers["gpu"]
     assert hebrew_worker.descriptor.provider_id == "dictalm2-hebrew-gpu"
@@ -3639,20 +3658,41 @@ def test_an_answer_the_workload_rejects_is_asked_once_more(tmp_path):
     assert json.loads(generated)["result"] == "Mitochondria make the cell's energy."
 
 
-def test_a_mistyped_gpu_layer_budget_refuses_instead_of_maximising(monkeypatch):
-    """OMNI-0597: an unparseable budget silently became -1 — every layer —
-    which is the opposite of what the person asked for."""
-    from omnitensor_vulkan_runtime.runtime import GPU_LAYERS_VARIABLE, _gpu_layer_budget
+def _chosen_gpu_layers(monkeypatch, layers):
+    """This worker's bootstrap, as the host writes it when policy holds a budget."""
+    from omnitensor.sdk import PluginBootstrap  # noqa: PLC0415
+    from omnitensor.sdk import bootstrap as bootstrap_module  # noqa: PLC0415
 
-    monkeypatch.setenv(GPU_LAYERS_VARIABLE, "twenty")
-    with pytest.raises(ProviderGenerationError) as refusal:
-        _gpu_layer_budget()
-    assert "must be an integer" in refusal.value.detail
+    monkeypatch.setattr(
+        bootstrap_module, "_CURRENT", PluginBootstrap("text-tools", (), None, gpu_layers=layers)
+    )
 
-    monkeypatch.setenv(GPU_LAYERS_VARIABLE, "24")
-    assert _gpu_layer_budget() == 24
-    monkeypatch.delenv(GPU_LAYERS_VARIABLE)
-    assert _gpu_layer_budget() == -1
+
+def test_the_load_asks_the_bootstrap_for_its_gpu_layer_budget(monkeypatch, tmp_path):
+    """OMNI-0675: the budget is policy the host hands the worker, not a variable.
+
+    OMNITENSOR_GPU_LAYERS left in an environment changes nothing; with no
+    budget chosen the load asks for every layer (-1).
+    """
+    from omnitensor.sdk import bootstrap as bootstrap_module  # noqa: PLC0415
+
+    adapter = _runtime(tmp_path)
+    adapter._model_path = tmp_path / "model.gguf"
+    built = {}
+
+    def llama(**kwargs):
+        built.update(kwargs)
+
+    native = SimpleNamespace(GGML_TYPE_Q8_0=8)
+    monkeypatch.setenv("OMNITENSOR_GPU_LAYERS", "7")
+    monkeypatch.setattr(bootstrap_module, "_CURRENT", None)
+
+    adapter._load_llama(llama, native)
+    assert built["n_gpu_layers"] == -1
+
+    _chosen_gpu_layers(monkeypatch, 24)
+    adapter._load_llama(llama, native)
+    assert built["n_gpu_layers"] == 24
 
 
 def test_a_streaming_decode_beats_the_silence_clocks(tmp_path, monkeypatch):

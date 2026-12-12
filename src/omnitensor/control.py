@@ -18,18 +18,23 @@ import re
 import time
 from pathlib import Path
 
+from .plugin_admission import MAX_CONCURRENT_LIMIT
 from .plugins.offloop import run_off_loop
 from .plugins.settings import PluginSettingsError
 from .ports import PolicyStorage
 from .registry import validate_document
 from .state import (
     MAX_DEVICE_CHOICES,
+    MAX_GPU_LAYERS,
     MAX_MODEL_CHOICES,
     MAX_WEIGHT,
     MIN_WEIGHT,
     PolicyState,
     PolicyStore,
     ProfilePolicy,
+    default_device_valid,
+    gpu_layers_value,
+    plugin_slots_value,
 )
 
 LOGGER = logging.getLogger("omnitensor.control")
@@ -40,6 +45,9 @@ CONFIGURATION_UNAVAILABLE_MESSAGE = "Workload configuration is not available on 
 REVISION_MISMATCH_MESSAGE = "Runtime policy revision changed; refresh and retry"
 PERSIST_FAILURE_MESSAGE = "Could not persist the policy; nothing was applied"
 INTERNAL_ERROR_MESSAGE = "Internal error while applying the command"
+GPU_LAYERS_MESSAGE = (
+    f"GPU layers must be -1 for every layer or a whole number from 1 to {MAX_GPU_LAYERS}"
+)
 COMMAND_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 
 
@@ -80,7 +88,7 @@ class ControlService:
         on_applied=None,
         *,
         profile_exists=None,
-        gpu_device_ids=None,
+        device_ids=None,
         profile_models=None,
         profile_configuration=None,
         settings_store=None,
@@ -89,7 +97,9 @@ class ControlService:
         self._store = store
         self._on_applied = on_applied
         self._profile_exists = profile_exists
-        self._gpu_device_ids = gpu_device_ids or (lambda: ())
+        # The detected device ids of one accelerator kind ("gpu", "npu",
+        # "tpu"): what a pin or a default may name.
+        self._device_ids = device_ids or (lambda _kind: ())
         # Which models a profile may be given, from the artifacts its manifest
         # pins. A model no manifest declares has no verified digest here, so
         # choosing it could only ever end at a worker that refuses to start.
@@ -327,6 +337,10 @@ class ControlService:
             return None
         if operation == "set-default-device":
             return self._set_default_device(state, command["value"])
+        if operation == "set-plugin-slots":
+            return _set_plugin_slots(state, command["value"])
+        if operation == "set-gpu-layers":
+            return _set_gpu_layers(state, command["value"])
         if operation == SET_PROFILE_CONFIGURATION:
             # Already stored, against the workload's schema rather than this
             # one's. The policy change is the revision and nothing else.
@@ -337,7 +351,7 @@ class ControlService:
         self, state: PolicyState, operation: str, profile_id: str, value
     ) -> str | None:
         """Apply a command that names one profile, after the ones that name none."""
-        if operation in ("set-profile-device", "set-profile-model"):
+        if operation in ("set-profile-device", "set-profile-model", "set-profile-gpu-layers"):
             return self._choose(state, operation, profile_id, value)
         policy = state.profiles.get(profile_id)
         if policy is None:
@@ -354,13 +368,16 @@ class ControlService:
     def _choose(self, state: PolicyState, operation: str, profile_id: str, value) -> str | None:
         """Apply a choice *about* a profile rather than a setting inside it.
 
-        Device and model are answerable for a profile that has no stored policy
-        yet, so they share one gate, before the policy lookup the rest need.
+        Device, model and GPU layers are answerable for a profile that has no
+        stored policy yet, so they share one gate, before the policy lookup
+        the rest need.
         """
         if not self._known_profile(state, profile_id):
             return f"Unknown workload profile: {profile_id}"
         if operation == "set-profile-device":
             return self._set_profile_device(state, profile_id, value)
+        if operation == "set-profile-gpu-layers":
+            return _set_profile_gpu_layers(state, profile_id, value)
         return self._set_profile_model(state, profile_id, value)
 
     def _apply_batch(self, state: PolicyState, changes: list) -> str | None:
@@ -427,13 +444,14 @@ class ControlService:
             profile_id in state.profiles
             or profile_id in state.device_choices
             or profile_id in state.model_choices
+            or profile_id in state.gpu_layer_choices
             or (self._profile_exists is not None and self._profile_exists(profile_id) is True)
         )
 
     def _device_choice_error(self, device_id: str | None) -> str | None:
         if device_id is None:
             return None
-        if device_id not in set(self._gpu_device_ids()):
+        if device_id not in set(self._device_ids("gpu")):
             return f"GPU device is unavailable: {device_id}"
         return None
 
@@ -466,17 +484,24 @@ class ControlService:
             state.model_choices[profile_id] = model_id
         return None
 
-    def _set_default_device(self, state: PolicyState, device_id: str | None) -> str | None:
-        """Choose the card every model runs on unless its profile pins another.
+    def _set_default_device(self, state: PolicyState, value: dict) -> str | None:
+        """Choose the device one accelerator kind's work runs on unless a
+        profile pins another; a null device hands that kind back to the runtime.
 
-        Refused for a card that is not here, the same way a profile's pin is:
-        a default naming an absent card would make every unpinned workload
-        unavailable at once, and the person who set it would be told nothing.
+        Refused for a device of that kind that is not here, the same way a
+        profile's pin is: a default naming an absent device would make every
+        unpinned workload of that kind unavailable at once, and the person who
+        set it would be told nothing.
         """
-        error = self._device_choice_error(device_id)
-        if error is not None:
-            return error
-        state.default_device = device_id
+        kind, device_id = value["kind"], value["deviceId"]
+        if device_id is None:
+            state.default_devices.pop(kind, None)
+            return None
+        if not default_device_valid(kind, device_id) or device_id not in set(
+            self._device_ids(kind)
+        ):
+            return f"{kind.upper()} device is unavailable: {device_id}"
+        state.default_devices[kind] = device_id
         return None
 
     def _set_profile_device(
@@ -516,7 +541,7 @@ def build_control_service(
     defaults: dict[str, ProfilePolicy],
     *,
     profile_exists=None,
-    gpu_device_ids=None,
+    device_ids=None,
     profile_models=None,
     profile_configuration=None,
     settings_store=None,
@@ -534,10 +559,46 @@ def build_control_service(
     return ControlService(
         PolicyStore(state_path, defaults),
         profile_exists=profile_exists,
-        gpu_device_ids=gpu_device_ids,
+        device_ids=device_ids,
         profile_configuration=profile_configuration,
         settings_store=settings_store,
         on_configuration_applied=on_configuration_applied,
         **({} if profile_models is None else {"profile_models": profile_models}),
         **({} if on_applied is None else {"on_applied": on_applied}),
     )
+
+
+def _set_plugin_slots(state: PolicyState, value) -> str | None:
+    """Choose how many plugin jobs run at once; None hands it back to the runtime."""
+    if value is None:
+        state.plugin_slots = None
+        return None
+    slots = plugin_slots_value(value)
+    if slots is None:
+        return f"Plugin slots must be a whole number from 1 to {MAX_CONCURRENT_LIMIT}"
+    state.plugin_slots = slots
+    return None
+
+
+def _set_gpu_layers(state: PolicyState, value) -> str | None:
+    """Choose every workload's GPU layer budget; None hands it back to the runtime."""
+    if value is None:
+        state.gpu_layers = None
+        return None
+    layers = gpu_layers_value(value)
+    if layers is None:
+        return GPU_LAYERS_MESSAGE
+    state.gpu_layers = layers
+    return None
+
+
+def _set_profile_gpu_layers(state: PolicyState, profile_id: str, value) -> str | None:
+    """Choose one workload's GPU layer budget; None makes it follow the global one."""
+    if value is None:
+        state.gpu_layer_choices.pop(profile_id, None)
+        return None
+    layers = gpu_layers_value(value)
+    if layers is None:
+        return GPU_LAYERS_MESSAGE
+    state.gpu_layer_choices[profile_id] = layers
+    return None

@@ -46,6 +46,7 @@ def external_worker_specs(
     accelerator_devices: Mapping[str, Path] | None = None,
     accelerator_devices_by_plugin: Mapping[str, Mapping[str, Path]] | None = None,
     model_choices: Mapping[str, str] | None = None,
+    gpu_layers: Mapping[str, int | None] | None = None,
     configurations: Mapping[str, Mapping[str, object]] | None = None,
 ) -> tuple[WorkerSpec, ...]:
     """Build deterministic argv without importing plugin code in the service."""
@@ -55,6 +56,7 @@ def external_worker_specs(
     device_map = dict(accelerator_devices or {})
     per_plugin = accelerator_devices_by_plugin or {}
     chosen_models = model_choices or {}
+    chosen_layers = gpu_layers or {}
     chosen_configurations = configurations or {}
     specs = []
     for plugin in plugins:
@@ -71,6 +73,7 @@ def external_worker_specs(
                 resolve_artifact=resolve_artifact,
                 accelerator_devices=dict(per_plugin.get(plugin.plugin_id, device_map)),
                 model_choice=str(chosen_models.get(plugin.plugin_id, "")),
+                gpu_layers=chosen_layers.get(plugin.plugin_id),
                 configuration=chosen_configurations.get(plugin.plugin_id),
             )
         except ValueError as error:
@@ -96,6 +99,7 @@ def external_worker_spec(
     resolve_artifact: ArtifactProvider | None,
     accelerator_devices: Mapping[str, Path],
     model_choice: str = "",
+    gpu_layers: int | None = None,
     configuration: Mapping[str, object] | None = None,
 ) -> WorkerSpec:
     protocol = plugin.manifest["plugin"]["protocol"]
@@ -116,6 +120,10 @@ def external_worker_spec(
         argv.extend(("--accelerator-lease-path", str(lease_path)))
     if model_choice:
         argv.extend(("--model-choice", model_choice))
+    if gpu_layers is not None:
+        # The budget the host resolved from policy; absent, the worker loads
+        # every layer, which is the runtime's own choice.
+        argv.extend(("--gpu-layers", str(gpu_layers)))
     runtime_paths = [
         *trusted_runtime_paths(import_paths),
         *((TIMEZONE_METADATA_ROOT,) if TIMEZONE_METADATA_ROOT.is_dir() else ()),

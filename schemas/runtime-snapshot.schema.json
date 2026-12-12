@@ -62,6 +62,7 @@
             "type": "boolean"
           },
           "name": {
+            "description": "What a person calls the device. For a GPU, the product name its driver reports (\"AMD Radeon RX 6600 XT (RADV NAVI23)\") once the runtime has enumerated it, else the vendor (\"AMD GPU\"); two cards of one vendor are told apart by this, not by enumerating Vulkan in the client.",
             "type": "string",
             "maxLength": 120
           },
@@ -520,10 +521,43 @@
           "description": "Whether every profile is held. Runtime state: a pause that ended when a window closed would not be a pause.",
           "type": "boolean"
         },
-        "defaultDeviceId": {
-          "description": "The card every model runs on unless its profile pins another, when a person chose one. Absent means the runtime chooses. A profile's own deviceId outranks it.",
-          "type": "string",
-          "pattern": "^gpu-renderD[0-9]{1,6}$"
+        "defaultDevices": {
+          "description": "The device each accelerator kind's work runs on unless a profile pins another, keyed by kind, when a person chose one. An absent kind, or no defaultDevices, means the runtime chooses. A profile's own deviceId outranks the gpu default.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gpu": {
+              "type": "string",
+              "pattern": "^gpu-renderD[0-9]{1,6}$"
+            },
+            "npu": {
+              "type": "string",
+              "pattern": "^npu-accel[0-9]{1,6}$"
+            },
+            "tpu": {
+              "type": "string",
+              "pattern": "^tpu-(?:pcie-[0-9]{1,6}|usb)$"
+            }
+          }
+        },
+        "pluginSlots": {
+          "description": "How many plugin jobs may run at once across every plugin, when a person chose. Absent means the runtime's own width.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "gpuLayers": {
+          "description": "How many model layers every llama.cpp load places on the GPU unless its profile chose otherwise, when a person chose: -1 for every layer, or a whole number from 1. Absent means the runtime's own: every layer. A profile's own gpuLayers outranks it.",
+          "anyOf": [
+            {
+              "const": -1
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          ]
         },
         "profiles": {
           "type": "object",
@@ -553,6 +587,19 @@
                 "description": "The model a person chose for this profile. Absent means the workload runs the model its qualification receipt defaults to.",
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "gpuLayers": {
+                "description": "This profile's own GPU layer budget, when a person chose one. Absent means the profile follows policy.gpuLayers.",
+                "anyOf": [
+                  {
+                    "const": -1
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                ]
               }
             }
           }

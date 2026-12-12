@@ -208,7 +208,7 @@ def test_control_service_holds_no_dead_defaults_state():
         "store",
         "on_applied",
         "profile_exists",
-        "gpu_device_ids",
+        "device_ids",
         "profile_models",
         "profile_configuration",
         "settings_store",
@@ -443,8 +443,21 @@ def selectable_control(store=None):
     return ControlService(
         store or MemoryStore(),
         profile_exists=lambda profile_id: profile_id == "external-plugin",
-        gpu_device_ids=lambda: ("gpu-renderD128", "gpu-renderD129"),
+        device_ids=DETECTED.get,
     )
+
+
+# Two of each kind, so a default can be one that is not the first: the NPUs
+# and TPUs are fakes, because this host has neither (OMNI-0684).
+DETECTED = {
+    "gpu": ("gpu-renderD128", "gpu-renderD129"),
+    "npu": ("npu-accel0", "npu-accel3"),
+    "tpu": ("tpu-pcie-0", "tpu-usb"),
+}
+
+
+def default(kind, device_id):
+    return {"kind": kind, "deviceId": device_id}
 
 
 def test_device_choice_is_validated_persisted_acknowledged_and_cleared():
@@ -471,57 +484,117 @@ def test_the_default_device_is_validated_persisted_acknowledged_and_cleared():
     store = MemoryStore()
     control = selectable_control(store)
 
-    chosen = apply(control, command("set-default-device", None, "gpu-renderD128"))
+    chosen = apply(control, command("set-default-device", None, default("gpu", "gpu-renderD128")))
 
     assert chosen["status"] == "applied"
-    assert chosen["portfolio"]["defaultDeviceId"] == "gpu-renderD128"
+    assert chosen["portfolio"]["defaultDevices"] == {"gpu": "gpu-renderD128"}
     assert chosen["portfolio"]["deviceChoices"] == {}
-    assert store.saved[-1].default_device == "gpu-renderD128"
+    assert store.saved[-1].default_devices == {"gpu": "gpu-renderD128"}
 
-    cleared = apply(control, command("set-default-device", None, None, revision=1))
+    cleared = apply(control, command("set-default-device", None, default("gpu", None), revision=1))
 
     assert cleared["status"] == "applied"
-    assert cleared["portfolio"]["defaultDeviceId"] is None
-    assert store.saved[-1].default_device is None
+    assert cleared["portfolio"]["defaultDevices"] == {}
+    assert store.saved[-1].default_devices == {}
+
+
+@pytest.mark.parametrize(("kind", "device_id"), [("npu", "npu-accel3"), ("tpu", "tpu-usb")])
+def test_each_kind_holds_its_own_default(kind, device_id):
+    """OMNI-0684: a default per accelerator kind, set and cleared alone."""
+    store = MemoryStore()
+    control = selectable_control(store)
+    apply(control, command("set-default-device", None, default("gpu", "gpu-renderD129")))
+
+    chosen = apply(
+        control, command("set-default-device", None, default(kind, device_id), revision=1)
+    )
+
+    assert chosen["status"] == "applied"
+    assert chosen["portfolio"]["defaultDevices"] == {"gpu": "gpu-renderD129", kind: device_id}
+    assert control.state.device_for("visual-library", kind) == device_id
+    assert control.state.device_for("visual-library") == "gpu-renderD129"
+
+    cleared = apply(control, command("set-default-device", None, default(kind, None), revision=2))
+
+    assert cleared["portfolio"]["defaultDevices"] == {"gpu": "gpu-renderD129"}
+    assert control.state.device_for("visual-library", kind) is None
+
+
+@pytest.mark.parametrize(
+    ("kind", "device_id", "message"),
+    [
+        ("gpu", "gpu-renderD999", "GPU device is unavailable: gpu-renderD999"),
+        ("npu", "npu-accel9", "NPU device is unavailable: npu-accel9"),
+        ("tpu", "tpu-pcie-4", "TPU device is unavailable: tpu-pcie-4"),
+    ],
+)
+def test_a_default_naming_an_absent_device_of_its_kind_is_refused(kind, device_id, message):
+    control = selectable_control()
+
+    refused = apply(control, command("set-default-device", None, default(kind, device_id)))
+
+    assert refused["status"] == "rejected"
+    assert refused["message"] == message
+    assert control.state.default_devices == {}
 
 
 def test_a_default_naming_an_absent_gpu_is_refused_and_changes_nothing():
     """Accepting it would make every unpinned workload unavailable at once."""
     control = selectable_control()
 
-    refused = apply(control, command("set-default-device", None, "gpu-renderD999"))
+    refused = apply(control, command("set-default-device", None, default("gpu", "gpu-renderD999")))
 
     assert refused["status"] == "rejected"
     assert refused["message"] == "GPU device is unavailable: gpu-renderD999"
-    assert control.state.default_device is None
+    assert control.state.default_devices == {}
     assert control.state.revision == 0
 
 
 @pytest.mark.parametrize(
     ("profile_id", "value"),
     [
-        ("visual-library", "gpu-renderD128"),
-        (None, "gpu-card0"),
+        ("visual-library", {"kind": "gpu", "deviceId": "gpu-renderD128"}),
+        (None, "gpu-renderD128"),
+        (None, None),
+        (None, {"kind": "gpu", "deviceId": "gpu-card0"}),
+        (None, {"kind": "gpu", "deviceId": "npu-accel0"}),
+        (None, {"kind": "npu", "deviceId": "gpu-renderD128"}),
+        (None, {"kind": "tpu", "deviceId": "tpu-usb-1"}),
+        (None, {"kind": "cpu", "deviceId": None}),
+        (None, {"kind": "gpu"}),
+        (None, {"kind": "gpu", "deviceId": None, "extra": 1}),
         (None, True),
         (None, 128),
     ],
 )
 def test_the_default_device_command_is_closed_on_the_wire(profile_id, value):
-    """It names no profile and carries a render node or nothing."""
+    """It names no profile and carries a kind and a device of that kind, or nothing."""
     control = selectable_control()
 
     refused = apply(control, command("set-default-device", profile_id, value))
 
     assert refused["status"] == "rejected"
-    assert control.state.default_device is None
+    assert control.state.default_devices == {}
     assert control.state.revision == 0
+
+
+def test_a_kind_and_device_the_schema_would_pass_are_still_checked_by_the_runtime():
+    control = selectable_control()
+    state = PolicyState()
+
+    error = control._set_default_device(state, {"kind": "npu", "deviceId": "npu-accel7"})
+
+    assert error == "NPU device is unavailable: npu-accel7"
+    assert state.default_devices == {}
 
 
 def test_a_profiles_pin_survives_a_change_of_default():
     control = selectable_control()
     apply(control, command("set-profile-device", "visual-library", "gpu-renderD129"))
 
-    apply(control, command("set-default-device", None, "gpu-renderD128", revision=1))
+    apply(
+        control, command("set-default-device", None, default("gpu", "gpu-renderD128"), revision=1)
+    )
 
     assert control.state.device_for("visual-library") == "gpu-renderD129"
     assert control.state.device_for("hardware-health") == "gpu-renderD128"
@@ -569,7 +642,7 @@ def test_device_choice_count_bound_rejects_new_profile_but_allows_replace_and_cl
     control = ControlService(
         store,
         profile_exists=lambda _profile_id: True,
-        gpu_device_ids=lambda: ("gpu-renderD128", "gpu-renderD129"),
+        device_ids=DETECTED.get,
     )
     control.state.device_choices.update(
         {f"external-{index:03d}": "gpu-renderD128" for index in range(MAX_DEVICE_CHOICES)}
@@ -1037,3 +1110,144 @@ def test_an_adoption_reaches_the_listener_named_after_the_fact(tmp_path):
 
     assert adopted == ("external-example",)
     assert applied == [True]
+
+
+def test_plugin_slots_are_validated_persisted_acknowledged_and_cleared():
+    """OMNI-0676: the pool's width is policy a client sets, not a unit variable."""
+    store = MemoryStore()
+    control = selectable_control(store)
+
+    chosen = apply(control, command("set-plugin-slots", None, 2))
+
+    assert chosen["status"] == "applied"
+    assert chosen["portfolio"]["pluginSlots"] == 2
+    assert store.saved[-1].plugin_slots == 2
+
+    cleared = apply(control, command("set-plugin-slots", None, None, revision=1))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["pluginSlots"] is None
+    assert store.saved[-1].plugin_slots is None
+
+
+@pytest.mark.parametrize(
+    ("profile_id", "value"),
+    [("visual-library", 2), (None, 0), (None, 33), (None, True), (None, "4"), (None, 2.5)],
+)
+def test_the_plugin_slots_command_is_closed_on_the_wire(profile_id, value):
+    """It names no profile and carries a width from 1 to 32 or nothing."""
+    control = selectable_control()
+
+    refused = apply(control, command("set-plugin-slots", profile_id, value))
+
+    assert refused["status"] == "rejected"
+    assert control.state.plugin_slots is None
+    assert control.state.revision == 0
+
+
+def test_a_width_the_schema_would_pass_is_still_checked_by_the_runtime():
+    from omnitensor.control import _set_plugin_slots  # noqa: PLC0415
+
+    state = PolicyState()
+
+    assert _set_plugin_slots(state, 40) == "Plugin slots must be a whole number from 1 to 32"
+    assert state.plugin_slots is None
+    assert _set_plugin_slots(state, 32) is None
+    assert state.plugin_slots == 32
+
+
+def test_the_global_gpu_layer_budget_is_validated_persisted_acknowledged_and_cleared():
+    """OMNI-0675: the budget is policy a client sets, not a unit variable."""
+    store = MemoryStore()
+    control = selectable_control(store)
+
+    chosen = apply(control, command("set-gpu-layers", None, 20))
+
+    assert chosen["status"] == "applied"
+    assert chosen["portfolio"]["gpuLayers"] == 20
+    assert chosen["portfolio"]["gpuLayerChoices"] == {}
+    assert store.saved[-1].gpu_layers == 20
+
+    every = apply(control, command("set-gpu-layers", None, -1, revision=1))
+
+    assert every["status"] == "applied"
+    assert store.saved[-1].gpu_layers == -1
+
+    cleared = apply(control, command("set-gpu-layers", None, None, revision=2))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["gpuLayers"] is None
+    assert store.saved[-1].gpu_layers is None
+
+
+def test_a_profile_gpu_layer_budget_outranks_the_global_one_and_clears_back_to_it():
+    store = MemoryStore()
+    control = selectable_control(store)
+    apply(control, command("set-gpu-layers", None, 20))
+
+    own = apply(control, command("set-profile-gpu-layers", "external-plugin", -1, revision=1))
+
+    assert own["status"] == "applied"
+    assert own["portfolio"]["gpuLayerChoices"] == {"external-plugin": -1}
+    assert control.state.gpu_layers_for("external-plugin") == -1
+    assert control.state.gpu_layers_for("visual-library") == 20
+
+    cleared = apply(control, command("set-profile-gpu-layers", "external-plugin", None, revision=2))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["gpuLayerChoices"] == {}
+    assert control.state.gpu_layers_for("external-plugin") == 20
+
+
+def test_a_gpu_layer_budget_for_an_unknown_profile_is_refused():
+    control = selectable_control()
+
+    refused = apply(control, command("set-profile-gpu-layers", "nobody", 12))
+
+    assert refused["status"] == "rejected"
+    assert refused["message"] == "Unknown workload profile: nobody"
+    assert control.state.gpu_layer_choices == {}
+
+
+@pytest.mark.parametrize(
+    ("operation", "profile_id", "value"),
+    [
+        ("set-gpu-layers", "visual-library", 20),
+        ("set-gpu-layers", None, 0),
+        ("set-gpu-layers", None, -2),
+        ("set-gpu-layers", None, 2**31),
+        ("set-gpu-layers", None, True),
+        ("set-gpu-layers", None, "20"),
+        ("set-gpu-layers", None, 2.5),
+        ("set-profile-gpu-layers", None, 20),
+        ("set-profile-gpu-layers", "visual-library", 0),
+        ("set-profile-gpu-layers", "visual-library", "all"),
+    ],
+)
+def test_the_gpu_layer_commands_are_closed_on_the_wire(operation, profile_id, value):
+    """-1 for every layer or a whole number from 1; zero is a CPU-only load."""
+    control = selectable_control()
+
+    refused = apply(control, command(operation, profile_id, value))
+
+    assert refused["status"] == "rejected"
+    assert control.state.gpu_layers is None
+    assert control.state.gpu_layer_choices == {}
+    assert control.state.revision == 0
+
+
+def test_a_budget_the_schema_would_pass_is_still_checked_by_the_runtime():
+    from omnitensor.control import (  # noqa: PLC0415
+        GPU_LAYERS_MESSAGE,
+        _set_gpu_layers,
+        _set_profile_gpu_layers,
+    )
+
+    state = PolicyState()
+
+    assert _set_gpu_layers(state, 0) == GPU_LAYERS_MESSAGE
+    assert _set_profile_gpu_layers(state, "visual-library", False) == GPU_LAYERS_MESSAGE
+    assert state.gpu_layers is None
+    assert state.gpu_layer_choices == {}
+    assert _set_gpu_layers(state, 2**31 - 1) is None
+    assert state.gpu_layers == 2**31 - 1

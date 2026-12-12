@@ -136,6 +136,15 @@ class CompositeGpuExecutor:
     def availability(self) -> Availability:
         return self._availability_of(self._executors)
 
+    @property
+    def device_name(self) -> str | None:
+        """The product name the first runtime that can name this card reports."""
+        for executor in self._executors:
+            name = getattr(executor, "device_name", None)
+            if isinstance(name, str) and name:
+                return name
+        return None
+
     @staticmethod
     def _availability_of(executors: list) -> Availability:
         reasons = []

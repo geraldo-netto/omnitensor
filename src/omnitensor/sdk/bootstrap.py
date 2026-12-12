@@ -42,6 +42,10 @@ class PluginBootstrap:
     # because a worker is sandboxed and has no policy to read: the host decides
     # what it may use, as it already does for artifacts and devices.
     model_choice: str = ""
+    # How many model layers a llama.cpp load places on the GPU, as the host
+    # resolved it from policy: the workload's own budget, else the global
+    # one. None means nobody chose, and the runtime's own is every layer.
+    gpu_layers: int | None = None
 
     def chosen_or(self, default_artifact_id: str) -> BootstrapArtifact:
         """The artifact a person chose, or this workload's default.
@@ -75,6 +79,19 @@ class PluginBootstrap:
                 "artifact-unavailable", f"exactly one mounted artifact must be named {artifact_id}"
             )
         return matches[0] if matches else None
+
+
+def gpu_layer_budget() -> int:
+    """How many layers this worker's llama.cpp loads place on the GPU.
+
+    -1 (every layer) when the host chose no budget, and outside a worker,
+    where there is no host to choose one. A loader asks this rather than
+    being handed the value, because the runtimes that load a model sit below
+    the factory that knows which plugin it is.
+    """
+    if _CURRENT is None or _CURRENT.gpu_layers is None:
+        return -1
+    return _CURRENT.gpu_layers
 
 
 def current_plugin_bootstrap(plugin_id: str) -> PluginBootstrap:

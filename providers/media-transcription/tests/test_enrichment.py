@@ -32,7 +32,6 @@ class FullCoverageOcr:
 
     def __init__(self):
         self.reads = 0
-        self.closed = False
 
     def read(self, _path):
         self.reads += 1
@@ -51,9 +50,6 @@ class FullCoverageOcr:
                 ),
             )
         )
-
-    def close(self):
-        self.closed = True
 
 
 def test_the_vision_model_runs_even_when_ocr_found_everything():
@@ -86,9 +82,6 @@ def test_an_ocr_refusal_degrades_to_model_only_and_is_remembered():
         def read(self, _path):
             return OcrRefusal("ocr-artifacts-unmounted", "not installed")
 
-        def close(self):
-            return None
-
     subject = EnrichedVisualTranscriber(RefusingOcr(), vision)
     transcript = asyncio.run(
         subject.transcribe(VisualFrame(Path("/frame.png"), None), _cancellation())
@@ -101,13 +94,12 @@ def test_an_ocr_refusal_degrades_to_model_only_and_is_remembered():
     assert subject.last_refusal.code == "ocr-artifacts-unmounted"
 
 
-def test_release_closes_the_ocr_engine_and_the_vision_model():
+def test_release_gives_back_the_vision_model():
+    """The OCR engine holds nothing between frames, so it has nothing to give back."""
     vision = RecordingVision()
-    ocr = FullCoverageOcr()
-    subject = EnrichedVisualTranscriber(ocr, vision)
+    subject = EnrichedVisualTranscriber(FullCoverageOcr(), vision)
     asyncio.run(subject.release())
     asyncio.run(subject.preflight())
-    assert ocr.closed is True
     assert vision.released is True
     assert vision.preflown is True
 

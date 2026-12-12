@@ -152,6 +152,7 @@ class InstalledPluginRuntime:
         accelerator_devices: Callable[[], Mapping[str, Path]] | None = None,
         profile_accelerator_devices: Callable[[str], Mapping[str, Path]] | None = None,
         profile_model_choice: Callable[[str], str | None] | None = None,
+        profile_gpu_layers: Callable[[str], int | None] | None = None,
         settings_store: PluginSettingsStore | None = None,
         worker_idle_timeout_s: float | None = WORKER_IDLE_TIMEOUT_S,
         sleep: Callable[[float], object] | None = None,
@@ -173,6 +174,8 @@ class InstalledPluginRuntime:
         # Which model each workload was told to run, asked of the host rather
         # than stored, so a worker started after a change gets the change.
         self._profile_model_choice = profile_model_choice
+        # And how many layers each one places on the GPU, asked the same way.
+        self._profile_gpu_layers = profile_gpu_layers
         # Where a workload's tuning is held. Read here rather than handed in
         # by the host: the spec it is read against comes from this runtime's
         # own manifests, so a host callback for the values could only ask this
@@ -201,6 +204,16 @@ class InstalledPluginRuntime:
     @property
     def snapshot(self) -> InstalledPluginSnapshot:
         return InstalledPluginSnapshot(self._snapshot.catalog, self._supervisor.statuses())
+
+    def plugins_using_accelerator(self, kind: str) -> frozenset[str]:
+        """The external plugins whose manifest declares this kind of accelerator."""
+        permission = f"accelerator:{kind}"
+        return frozenset(
+            plugin.plugin_id
+            for plugin in self._snapshot.catalog.plugins
+            if plugin.source is PluginSource.EXTERNAL
+            and permission in plugin.manifest["plugin"]["permissions"]
+        )
 
     def plugin_ids(self) -> frozenset[str]:
         """Accepted executable identities, without importing their code."""
@@ -700,6 +713,35 @@ class InstalledPluginRuntime:
             None,
         )
 
+    def _per_plugin_options(self, catalog: PluginCatalog) -> dict[str, dict[str, object]]:
+        """What the host decided for each external plugin, asked now.
+
+        Asked at every start rather than stored, so a worker started after a
+        change of card, model, GPU layer budget or configuration gets it.
+        """
+        asked = {
+            "accelerator_devices_by_plugin": self._profile_accelerator_devices,
+            "model_choices": (
+                None
+                if self._profile_model_choice is None
+                else lambda plugin_id: self._profile_model_choice(plugin_id) or ""
+            ),
+            "gpu_layers": self._profile_gpu_layers,
+            "configurations": (
+                None
+                if self._settings_store is None
+                else lambda plugin_id: self.stored_configuration(plugin_id) or {}
+            ),
+        }
+        external = [
+            plugin.plugin_id for plugin in catalog.plugins if plugin.source is PluginSource.EXTERNAL
+        ]
+        return {
+            option: {plugin_id: ask(plugin_id) for plugin_id in external}
+            for option, ask in asked.items()
+            if ask is not None
+        }
+
     async def start(self) -> InstalledPluginSnapshot:
         await self._refresh_permission_grants()
         candidates = discover_plugin_metadata(
@@ -732,24 +774,7 @@ class InstalledPluginRuntime:
         devices = self._accelerator_devices()
         if devices:
             spec_options["accelerator_devices"] = devices
-        if self._profile_accelerator_devices is not None:
-            spec_options["accelerator_devices_by_plugin"] = {
-                plugin.plugin_id: self._profile_accelerator_devices(plugin.plugin_id)
-                for plugin in catalog.plugins
-                if plugin.source is PluginSource.EXTERNAL
-            }
-        if self._profile_model_choice is not None:
-            spec_options["model_choices"] = {
-                plugin.plugin_id: self._profile_model_choice(plugin.plugin_id) or ""
-                for plugin in catalog.plugins
-                if plugin.source is PluginSource.EXTERNAL
-            }
-        if self._settings_store is not None:
-            spec_options["configurations"] = {
-                plugin.plugin_id: self.stored_configuration(plugin.plugin_id) or {}
-                for plugin in catalog.plugins
-                if plugin.source is PluginSource.EXTERNAL
-            }
+        spec_options.update(self._per_plugin_options(catalog))
         # Off the loop: building a spec resolves every artifact the plugin
         # declares, and resolving one reads and hashes the whole file. On this
         # desk that is twenty-three gigabytes of models, and doing it here

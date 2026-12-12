@@ -20,6 +20,7 @@ from ..sdk.bootstrap import (
     PluginBootstrap,
     configure_plugin_bootstrap,
 )
+from ..state import gpu_layers_value
 from .discovery import PLUGIN_ENTRY_POINT_GROUP
 from .ipc import (
     DEFAULT_MAX_FRAME_BYTES,
@@ -339,6 +340,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--state-path", default=None)
     parser.add_argument("--accelerator-lease-path", default=None)
     parser.add_argument("--model-choice", default="")
+    parser.add_argument("--gpu-layers", default="")
     parser.add_argument(
         "--no-seccomp",
         action="store_true",
@@ -406,6 +408,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 # An artifact id as the manifests write them; the host has already refused
 # anything a manifest does not pin, and this refuses anything shaped wrong.
 _MODEL_CHOICE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_GPU_LAYERS = re.compile(r"^-?[0-9]{1,10}$")
 
 
 def _bootstrap(arguments) -> PluginBootstrap:
@@ -454,8 +457,22 @@ def _bootstrap(arguments) -> PluginBootstrap:
     if model_choice and _MODEL_CHOICE.fullmatch(model_choice) is None:
         raise SystemExit("plugin model choice bootstrap is invalid")
     return PluginBootstrap(
-        arguments.plugin_id, tuple(artifacts), state_path, lease_path, model_choice
+        arguments.plugin_id,
+        tuple(artifacts),
+        state_path,
+        lease_path,
+        model_choice,
+        _gpu_layers(str(arguments.gpu_layers or "")),
     )
+
+
+def _gpu_layers(raw: str) -> int | None:
+    """The host's GPU layer budget for this worker, or None for every layer."""
+    if not raw:
+        return None
+    if _GPU_LAYERS.fullmatch(raw) is None or gpu_layers_value(int(raw)) is None:
+        raise SystemExit("plugin GPU layer bootstrap is invalid")
+    return int(raw)
 
 
 if __name__ == "__main__":  # pragma: no cover - module process entry point

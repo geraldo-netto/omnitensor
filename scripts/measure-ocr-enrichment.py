@@ -1,11 +1,11 @@
 """Measure the OCR-enriched visual pipeline end to end (OMNI-0612).
 
-Drives the real EnrichedVisualTranscriber — the Qwen vision model on the
-primary GPU, the VulkanOCR lane wherever its placement policy puts it — over
+Drives the real EnrichedVisualTranscriber — the Qwen vision model, and the
+VulkanOCR lane on the card `omnitensor.gpu_choice` names — over
 a set of images, and reports what the enrichment costs and what it adds:
 
 - wall clock per frame: vision model alone vs enriched (the difference is
-  the lane's true cost under the placement policy);
+  the lane's true cost on that card);
 - the always-runs rule observed live: the model's answer is byte-identical
   with and without the lane;
 - what the lane adds: line count with coordinates, and its text against the
@@ -73,7 +73,7 @@ async def _measure(arguments: argparse.Namespace, lease_file: Path) -> None:
         await _report(arguments.images, qwen, enriched)
     finally:
         # Every exit -- an answer, a refusal, Ctrl-C -- gives back the GPU
-        # model, the OCR lane and their lease.
+        # model and its lease; the OCR engine is given back after every frame.
         await enriched.release()
 
 

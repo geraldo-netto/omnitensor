@@ -45,6 +45,7 @@ from omnitensor.scheduler import QueueFullError, Scheduler, _BackendQueue, _Job
 from omnitensor.service import build_executors
 from omnitensor.snapshot import build_snapshot
 from omnitensor.state import (
+    DEVICE_ID_PATTERNS,
     GPU_DEVICE_ID_PATTERN,
     MAX_DEVICE_CHOICES,
     MAX_WEIGHT,
@@ -314,7 +315,11 @@ def test_policy_load_never_raises_on_arbitrary_json_documents(document):
         and GPU_DEVICE_ID_PATTERN.fullmatch(device_id)
         for profile_id, device_id in state.device_choices.items()
     )
-    assert state.default_device is None or GPU_DEVICE_ID_PATTERN.fullmatch(state.default_device)
+    assert set(state.default_devices) <= {"gpu", "npu", "tpu"}
+    assert all(
+        DEVICE_ID_PATTERNS[kind].fullmatch(device_id)
+        for kind, device_id in state.default_devices.items()
+    )
 
 
 @given(raw=st.binary(max_size=200))
@@ -641,19 +646,97 @@ def test_discovery_never_raises_on_arbitrary_file_contents(
 
 
 @given(
-    default=st.none() | st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
+    defaults=st.fixed_dictionaries(
+        {},
+        optional={
+            "gpu": st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
+            "npu": st.sampled_from(["npu-accel0", "npu-accel3"]),
+            "tpu": st.sampled_from(["tpu-pcie-0", "tpu-usb"]),
+        },
+    ),
     pins=st.dictionaries(
         st.sampled_from(["a", "b", "c"]),
         st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
     ),
     asked=st.none() | st.sampled_from(["a", "b", "c", "d"]),
+    kind=st.sampled_from(["gpu", "npu", "tpu"]),
 )
-def test_a_profile_runs_on_its_pin_then_the_default_then_the_runtimes_choice(default, pins, asked):
-    state = PolicyState(device_choices=dict(pins), default_device=default)
+def test_a_profile_runs_on_its_pin_then_its_kinds_default_then_the_runtimes_choice(
+    defaults, pins, asked, kind
+):
+    """OMNI-0684: a pin names a GPU; every kind has its own default."""
+    state = PolicyState(device_choices=dict(pins), default_devices=dict(defaults))
 
-    resolved = state.device_for(asked)
+    resolved = state.device_for(asked, kind)
 
-    if asked in pins:
+    if kind == "gpu" and asked in pins:
         assert resolved == pins[asked]
     else:
-        assert resolved == default
+        assert resolved == defaults.get(kind)
+
+
+@given(value=st.integers(-5, 40) | st.booleans() | st.none() | st.floats() | st.text(max_size=3))
+def test_a_stored_plugin_slots_value_is_a_width_or_nothing(tmp_path_factory, value):
+    """OMNI-0676: whatever the policy file holds, the pool gets 1..32 or the runtime's own."""
+    from omnitensor.state import PolicyStore  # noqa: PLC0415
+
+    path = tmp_path_factory.mktemp("policy") / "policy.json"
+    path.write_text(json.dumps({"pluginSlots": value}))
+
+    slots = PolicyStore(path, {}).load().plugin_slots
+
+    if type(value) is int and 1 <= value <= 32:
+        assert slots == value
+    else:
+        assert slots is None
+
+
+@given(
+    value=st.integers(-5, 40)
+    | st.sampled_from([2**31 - 1, 2**31])
+    | st.booleans()
+    | st.none()
+    | st.floats()
+    | st.text(max_size=3)
+)
+def test_a_stored_gpu_layer_budget_is_a_budget_or_nothing(tmp_path_factory, value):
+    """OMNI-0675: whatever the policy file holds, a load gets -1, 1.. or the runtime's own."""
+    from omnitensor.state import PolicyStore  # noqa: PLC0415
+
+    path = tmp_path_factory.mktemp("policy") / "policy.json"
+    path.write_text(json.dumps({"gpuLayers": value, "gpuLayerChoices": {"a": value}}))
+
+    state = PolicyStore(path, {}).load()
+
+    valid = type(value) is int and (value == -1 or 1 <= value <= 2**31 - 1)
+    assert state.gpu_layers == (value if valid else None)
+    assert state.gpu_layer_choices == ({"a": value} if valid else {})
+
+
+@given(
+    default=st.none() | st.sampled_from([-1, 1, 20]),
+    own=st.dictionaries(st.sampled_from(["a", "b", "c"]), st.sampled_from([-1, 8, 33])),
+    asked=st.none() | st.sampled_from(["a", "b", "c", "d"]),
+)
+def test_a_profile_loads_with_its_own_budget_then_the_global_one(default, own, asked):
+    state = PolicyState(gpu_layer_choices=dict(own), gpu_layers=default)
+
+    resolved = state.gpu_layers_for(asked)
+
+    assert resolved == own.get(asked, default)
+
+
+@given(
+    default=st.none() | st.sampled_from([-1, 20]),
+    own=st.dictionaries(st.sampled_from(["a", "b"]), st.sampled_from([-1, 8])),
+)
+def test_a_stored_gpu_layer_budget_survives_a_save_and_load(tmp_path_factory, default, own):
+    from omnitensor.state import PolicyStore  # noqa: PLC0415
+
+    store = PolicyStore(tmp_path_factory.mktemp("policy") / "policy.json", {})
+    store.save(PolicyState(gpu_layers=default, gpu_layer_choices=dict(own)))
+
+    loaded = store.load()
+
+    assert loaded.gpu_layers == default
+    assert loaded.gpu_layer_choices == own
