@@ -621,6 +621,23 @@ Run the following command as the desktop user with the training environment acti
 python -m omnitensor.training.scheduler_observation --directory "$HOME/.local/state/omnitensor/scheduler-observation"
 ```
 
+For unattended collection across boots, install the user unit from the checkout.
+Its executable points to the training environment shown above. Adjust that path if
+your installation differs. Use the same state directory to resume a campaign.
+
+```sh
+install -Dm0644 systemd/omnitensor-scheduler-observation.service "$HOME/.config/systemd/user/omnitensor-scheduler-observation.service"
+systemctl --user daemon-reload
+systemctl --user enable --now omnitensor-scheduler-observation.service
+loginctl enable-linger "$USER"
+loginctl show-user "$USER" -p Linger
+```
+
+With `Linger=yes`, systemd starts this account's enabled user services at boot and
+keeps them running after logout. Powered-off intervals remain gaps. The privileged
+eBPF socket must also be enabled at system startup to collect kernel latency.
+[Install the helper](installation.md#optional-privileged-ebpf-telemetry-helper).
+
 At the original deadline the observer writes `report.json` in the same directory. To print the report during collection, use the same command with `--report`. The report counts observed minutes and valid kernel intervals separately. Latency percentiles are ranges in microseconds. Any suggested placement change needs a controlled replay.
 
 The samples table contains queue depth, running profile count, cumulative successes and failures across workers, policy revision, helper status and interval deltas for the 27 run-queue and block-I/O latency buckets. Counter resets, reboots, stale snapshots and missing helpers leave gaps. Workload names, command lines, paths, prompts and job IDs are excluded. Compare busy and idle intervals, check coverage and resets, and replay alternative policies before changing weights. Per-workload wait time and starvation require separate labeled evaluation.

@@ -1,0 +1,12 @@
+[Unit]
+Description=30-day OmniTensor scheduler observation
+
+[Service]
+Type=exec
+UMask=0077
+ExecStart=%h/.local/share/omnitensor-training/venv/bin/python -m omnitensor.training.scheduler_observation --directory %h/.local/state/omnitensor/scheduler-observation
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target
