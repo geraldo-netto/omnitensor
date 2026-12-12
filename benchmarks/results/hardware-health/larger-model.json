@@ -1,0 +1,33 @@
+{
+  "issues": [
+    "OMNI-0085"
+  ],
+  "fixture": {
+    "baseline": "marconi100.json",
+    "baselineSha256": "e7608aee0c0f5ba0a246dfa764a7c43229d4e4377057174762e136e6463ed3b3"
+  },
+  "model": "ExtraTreesClassifier",
+  "configuration": {
+    "seed": 20261212,
+    "estimators": 256,
+    "engine": "scikit-learn 1.6.1",
+    "numpy": "2.2.6",
+    "backend": "CPU reference trial",
+    "productionBinding": false
+  },
+  "method": "Same 96 window features, 16 training nodes, 17 unseen holdout nodes and temporal boundary. min_samples_leaf=2, balanced class weights, threshold 0.5.",
+  "results": {
+    "training": 3334,
+    "holdout": 53699,
+    "treeNodes": 118126,
+    "auc": 0.5423962726743319,
+    "critical": 673,
+    "detected": 119,
+    "healthy": 53026,
+    "falseAlerts": 7063,
+    "sklearn": "1.6.1",
+    "seed": 20261212,
+    "treesPerOutput": 256
+  },
+  "decision": "Recall increased, but 7,063 healthy windows triggered and AUC fell. Withhold this candidate."
+}
