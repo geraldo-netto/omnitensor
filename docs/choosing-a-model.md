@@ -6,6 +6,25 @@ The default is what you get if you never say; it is not a limit.
 
 The shipped text-generation provider uses Vulkan on GPU. The router can accept a separately qualified NPU provider. New NPU work is paused. TPU generation is disabled by the 2026-12-12 backend decision.
 
+## Measured choices per workload
+
+These recommendations use one pass on the RX 6600 XT with 32,768 context
+tokens and q8_0 KV cache. The three Qwen3.5 candidates loaded all 33 layers.
+Each profile accepts its own override in xpuwlm. Reported times are mean
+generation times across the listed cases and exclude loading.
+
+| Workload | Recommended model | Correct / cases | Mean seconds per case | Basis |
+| --- | --- | --- | --- | --- |
+| File questions | Qwen3.5-4B Q4_K_M | 10/10 | 15.91 | The 9B IQ4_XS also scored 10/10, averaging 18.56 s. |
+| Selected text | Qwen3.5-4B Q4_K_M | 10/10 | 15.80 | The 9B IQ4_XS also scored 10/10, averaging 18.87 s. |
+| Event extraction | Qwen3.5-9B Q4_K_M | 10/16 | 27.51 | It returned 15 valid documents. The incumbent scored 8/16 and the 4B scored 2/16. |
+| File organizer | Qwen3.5-9B Q4_K_M | 10/10 | 45.04 | The incumbent also scored 10/10, averaging 47.60 s. The 4B scored 9/10. |
+
+Organizer trials used the production file identifiers, evidence spans and
+compiled grammar. Earlier trials that omitted these inputs are flagged in
+the [local-library comparison](../benchmarks/results/model-library/workload-comparison.json).
+The larger-model comparison is still running.
+
 ## The default, and why
 
 **`qwen3-5-9b-iq4-xs`** since 2026-08-17. The choice was made from this
@@ -41,9 +60,8 @@ Only `current` runs may support a quality claim. The following earlier results u
 | ask-selected-files | 10/10 with the OMNI-0657 rescoring, 9/10 as first scored | same |
 | event-extraction (version 2) | 8/16 | `event-v2-dated`, `event-v2-confirm` |
 
-`file-organizer` has no `current` run for any model, and neither the 8B nor
-the 4B has one for any workload. These small labelled sets do not establish
-general quality.
+The earlier archive contains no current organizer run. The December comparison above
+contains contract-valid organizer results for three Qwen3.5 variants.
 
 Seconds are indicative rather than exact: the machine was busy during much of
 the measuring, and the same model on the same card has varied by a factor of six
@@ -149,10 +167,6 @@ what was installed into the verified artifact store and declared in its
 manifest. A library file is a source for that installation — pass its path to
 the installer (see `docs/qwen-workload-installation.md`) instead of
 downloading it again. The installer streams the complete file and checks its SHA-256.
-
-On 2026-12-12, Qwen3.5-4B Q4_K_M and the 9B IQ4_XS incumbent each returned ten correct, schema-valid answers on ten file-question cases and ten on ten selected-text cases. On the RX 6600 XT the 4B averaged 15.91 and 15.80 seconds per case respectively. The 9B averaged 18.56 and 18.87 seconds. For these two workloads the 4B is a selectable smaller option. Event extraction scored 2/16 for the 4B and 8/16 for the incumbent. The 9B Q4_K_M scored 10/16 on events, averaging 27.51 s per case. It returned 15 schema-valid documents across those 16 cases. With the production file IDs, evidence spans and compiled tag grammar, the same model returned ten correct, schema-valid organizer answers across ten cases, averaging 45.04 s. The 4B scored 9/10 on that organizer trial. The incumbent 9B IQ4_XS also scored 10/10 with ten schema-valid organizer documents. Event extraction and file organizer each offer the 9B Q4_K_M as an independent option.
-
-See the individual workload measurements in [the local-library comparison](../benchmarks/results/model-library/workload-comparison.json).
 
 | catalogue id | file | weights | fits the 8 GiB RX 6600 XT whole? |
 | --- | --- | --- | --- |
