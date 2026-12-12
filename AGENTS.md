@@ -74,7 +74,7 @@ venv (`.venv/bin/python`, `.venv/bin/pip`) for every command.
 
 ## Which GPU a model runs on
 
-- Every model runs on the default GPU a person chose (`policy.defaultDeviceId`, set from
+- Every model runs on the default GPU a person chose (`policy.defaultDevices.gpu`, set from
   the desktop client with `set-default-device`) unless its workload pins another. Small
   models are not an exception.
 - Never run a model on the GPU that drives the monitors, and never select a card by name
