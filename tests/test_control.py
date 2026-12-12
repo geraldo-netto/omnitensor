@@ -1132,10 +1132,10 @@ def test_plugin_slots_are_validated_persisted_acknowledged_and_cleared():
 
 @pytest.mark.parametrize(
     ("profile_id", "value"),
-    [("visual-library", 2), (None, 0), (None, 33), (None, True), (None, "4"), (None, 2.5)],
+    [("visual-library", 2), (None, 0), (None, True), (None, "4"), (None, 2.5)],
 )
 def test_the_plugin_slots_command_is_closed_on_the_wire(profile_id, value):
-    """It names no profile and carries a width from 1 to 32 or nothing."""
+    """It names no profile and carries a whole width from 1 or nothing."""
     control = selectable_control()
 
     refused = apply(control, command("set-plugin-slots", profile_id, value))
@@ -1145,15 +1145,27 @@ def test_the_plugin_slots_command_is_closed_on_the_wire(profile_id, value):
     assert control.state.revision == 0
 
 
-def test_a_width_the_schema_would_pass_is_still_checked_by_the_runtime():
+def test_a_width_is_still_checked_by_the_runtime_behind_the_schema():
     from omnitensor.control import _set_plugin_slots  # noqa: PLC0415
 
     state = PolicyState()
 
-    assert _set_plugin_slots(state, 40) == "Plugin slots must be a whole number from 1 to 32"
+    assert _set_plugin_slots(state, 0) == "Plugin slots must be a whole number from 1"
     assert state.plugin_slots is None
-    assert _set_plugin_slots(state, 32) is None
-    assert state.plugin_slots == 32
+    assert _set_plugin_slots(state, 40) is None
+    assert state.plugin_slots == 40
+
+
+def test_omni_0697_a_width_past_the_old_ceiling_is_applied_and_published():
+    """33 was refused by the command, the schemas and the admission pool, a
+    ceiling nobody asked for. It is applied, stored and acknowledged now."""
+    control = selectable_control()
+
+    applied = apply(control, command("set-plugin-slots", None, 33))
+
+    assert applied["status"] == "applied"
+    assert applied["portfolio"]["pluginSlots"] == 33
+    assert control.state.plugin_slots == 33
 
 
 def test_the_global_gpu_layer_budget_is_validated_persisted_acknowledged_and_cleared():

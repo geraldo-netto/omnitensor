@@ -4,6 +4,7 @@ And its placement: one card, the workload's, never a second by rank (OMNI-0685).
 """
 
 import sys
+import types
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,6 +33,25 @@ def _ncnn(cards):
             device_id=lambda: cards[index][2][1],
         ),
     )
+
+
+def _no_real_ncnn(name):
+    if name.startswith("__"):
+        # Introspection (hypothesis, pytest) asks modules for dunders.
+        raise AttributeError(name)
+    raise AssertionError(f"ncnn.{name}: no test here may reach the real ncnn, which opens Vulkan")
+
+
+@pytest.fixture(autouse=True)
+def _no_gpu(monkeypatch):
+    """No test in this file can reach a GPU (OMNI-0691).
+
+    The live read is `omnitensor.benchmark.ocr_check` now, under the card's
+    lease; a test that needs a Vulkan listing installs its own fake ncnn.
+    """
+    poisoned = types.ModuleType("ncnn")
+    poisoned.__getattr__ = _no_real_ncnn
+    monkeypatch.setitem(sys.modules, "ncnn", poisoned)
 
 
 def _card(device_id, identity, *, drives_display):
@@ -219,25 +239,15 @@ def test_the_provider_holds_no_second_lane():
         assert gone not in source
 
 
-@pytest.mark.skipif(
-    not Path("/backups/disk2/projects/cinnamon/vulkanocr/PaddleOCR-ncnn-CPP/models").is_dir(),
-    reason="model ports are not fetched here",
-)
-def test_live_read_answers_lines_with_coordinates(tmp_path):
-    import cv2
-    import numpy as np
-
-    models = Path("/backups/disk2/projects/cinnamon/vulkanocr/PaddleOCR-ncnn-CPP/models")
+def test_a_given_pin_is_used_and_the_workload_is_not_asked(tmp_path, monkeypatch):
+    """The OCR check passes the card it holds the lease for."""
+    monkeypatch.setattr(ocr_module, "workload_device", pytest.fail)
+    built = _engines(monkeypatch)
+    for name in ("det.param", "rec.param", "keys.txt"):
+        (tmp_path / name).write_text("x")
     reader = VulkanOcr(
-        models / "PP_OCRv6_medium_det.param",
-        models / "PP_OCRv6_medium_rec.param",
-        models / "ppocr_keys_v6.txt",
+        tmp_path / "det.param", tmp_path / "rec.param", tmp_path / "keys.txt", device="the pin"
     )
-    frame = tmp_path / "frame.png"
-    image = np.full((80, 640, 3), 255, dtype=np.uint8)
-    cv2.putText(image, "Vulkan 1234", (20, 52), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 2)
-    cv2.imwrite(str(frame), image)
-    result = reader.read(frame)
-    assert isinstance(result, OcrReading), result
-    assert [line.text for line in result.lines] == ["Vulkan 1234"]
-    assert result.lines[0].center_y < 80
+
+    assert isinstance(reader.read(tmp_path / "a.png"), OcrReading)
+    assert [engine.device for engine in built] == ["the pin"]

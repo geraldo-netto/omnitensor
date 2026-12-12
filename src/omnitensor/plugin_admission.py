@@ -44,9 +44,6 @@ from .stride import StrideQueue
 # four model workers still fit while the host-pressure gate decides whether a
 # fifth would.  Weight still orders whatever waits.
 DEFAULT_MAX_CONCURRENT = 4
-# The ceiling the pool may be tuned to, so a bad configuration cannot ask for
-# more concurrent model processes than the host can hold.
-MAX_CONCURRENT_LIMIT = 32
 # Waiting jobs, across every profile.  A job that cannot even queue is refused
 # at admission, before an id is minted, rather than waiting forever.
 DEFAULT_MAX_WAITING = 64
@@ -56,6 +53,20 @@ MAX_WAITING_LIMIT = 1024
 def _bounded(value: object, name: str, limit: int) -> int:
     if type(value) is not int or not 1 <= value <= limit:
         raise ValueError(f"{name} must be an integer between 1 and {limit}")
+    return value
+
+
+def _width(value: object) -> int:
+    """A pool width: any whole number from one, and nothing more said.
+
+    There was a ceiling of 32 here, "so a bad configuration cannot ask for more
+    concurrent model processes than the host can hold" (OMNI-0697). A number
+    cannot know what the host holds; the pressure gate reads it at the moment
+    a slot would be handed out, and a person who asks for more than the
+    machine can run is told so by the machine, not by a constant.
+    """
+    if type(value) is not int or value < 1:
+        raise ValueError("max_concurrent must be a whole number from 1")
     return value
 
 
@@ -77,7 +88,7 @@ class PluginAdmissionQueue:
         # reading from two seconds ago is a reading from before the model that
         # just loaded.
         self._pressure = pressure
-        self._max_concurrent = _bounded(max_concurrent, "max_concurrent", MAX_CONCURRENT_LIMIT)
+        self._max_concurrent = _width(max_concurrent)
         self._max_waiting = _bounded(max_waiting, "max_waiting", MAX_WAITING_LIMIT)
         # The stride rule itself lives in one place; this pool only decides
         # how many may run and what waits.
@@ -94,7 +105,7 @@ class PluginAdmissionQueue:
         A wider pool serves what waits at once. A narrower one lets running
         jobs finish and serves the next only when the pool is below its width.
         """
-        self._max_concurrent = _bounded(value, "max_concurrent", MAX_CONCURRENT_LIMIT)
+        self._max_concurrent = _width(value)
         self._pump()
 
     def waiting(self) -> int:

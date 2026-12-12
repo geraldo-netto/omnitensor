@@ -19,9 +19,10 @@ from __future__ import annotations
 import asyncio
 import math
 import threading
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
+from ..executors.vulkan import VulkanDevice
 from ..gpu_choice import GpuChoiceError, worker_vulkan_device
 from .event_workload import EventWorkloadError
 from .extraction import AdapterKind, BlockKind, LayoutBlock, PageContent
@@ -60,7 +61,19 @@ class VulkanOcrExtractionAdapter:
 
     kind = AdapterKind.OCR
 
-    def __init__(self, det_param: Path, rec_param: Path, dictionary: Path) -> None:
+    def __init__(
+        self,
+        det_param: Path,
+        rec_param: Path,
+        dictionary: Path,
+        *,
+        device: Callable[[], object] | None = None,
+    ) -> None:
+        """``device`` gives the engine's pin; None asks :func:`workload_device`.
+
+        A worker leaves it out. The OCR check passes the card it took the
+        lease for, so the lease and the load are about the same card.
+        """
         self._det_param = Path(det_param)
         self._rec_param = Path(rec_param)
         self._dictionary = Path(dictionary)
@@ -70,6 +83,7 @@ class VulkanOcrExtractionAdapter:
         # after its extraction phase, so the ~700 MiB never lingers into
         # embedding or generation.
         self._engine = None
+        self._device = device
         # Held by whichever thread is inside the engine, and by close() before
         # it frees one: ncnn allocations released under a reading thread are a
         # native crash rather than an exception (OMNI-0646).
@@ -211,8 +225,17 @@ class VulkanOcrExtractionAdapter:
             ) from error
         # The port is named, not restated (OMNI-0622/VOCR-0061).
         models = models_for_port("avafly-v6", self._det_param, self._rec_param, self._dictionary)
-        self._engine = OcrEngine(models, device=workload_device())
+        self._engine = OcrEngine(models, device=(self._device or workload_device)())
         return self._engine
+
+    def device_name(self) -> str:
+        """The card the engine is loaded on, loading it first if need be.
+
+        Read before any page, so a check can refuse a card nobody chose
+        before it has done any work on it.
+        """
+        with self._engine_lock:
+            return self._ensure_engine().device_name
 
     def close(self) -> None:
         """Give the engine back; the workload calls this after extraction.
@@ -237,7 +260,6 @@ def workload_device():
     """
     try:
         import ncnn  # noqa: PLC0415 - arrives with the engine
-        from vulkanocr.device import VulkanDevice  # noqa: PLC0415
     except ImportError as error:
         raise EventWorkloadError(
             "adapter-unavailable", "the vulkanocr engine is not installed"
@@ -246,7 +268,22 @@ def workload_device():
         chosen = worker_vulkan_device(ncnn)
     except GpuChoiceError as error:
         raise EventWorkloadError("ocr-no-device", str(error)) from error
-    return VulkanDevice(chosen.index, chosen.name, chosen.kind, chosen.vendor_id, chosen.device_id)
+    return engine_pin(chosen)
+
+
+def engine_pin(chosen: VulkanDevice):
+    """The vulkanocr pin for a chosen card: its index and its identity.
+
+    The identity is what makes the engine refuse, before it loads a net, a
+    card that is not this one under the same index.
+    """
+    try:
+        from vulkanocr.device import VulkanDevice as Pin  # noqa: PLC0415 - optional lane
+    except ImportError as error:
+        raise EventWorkloadError(
+            "adapter-unavailable", "the vulkanocr engine is not installed"
+        ) from error
+    return Pin(chosen.index, chosen.name, chosen.kind, chosen.vendor_id, chosen.device_id)
 
 
 def pinned_ocr_adapters(bootstrap) -> dict[str, VulkanOcrExtractionAdapter] | None:
@@ -269,5 +306,6 @@ __all__ = [
     "OCR_REC_ARTIFACT_ID",
     "OCR_SUFFIXES",
     "VulkanOcrExtractionAdapter",
+    "engine_pin",
     "pinned_ocr_adapters",
 ]

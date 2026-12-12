@@ -165,6 +165,13 @@ render node. A Vulkan index or a product name is refused, because neither says
 which physical card it is, and the card that drives the monitors is not a place
 for a measurement: a hung compute ring resets it and the desktop with it.
 
+The live OCR read is a harness command too, not a test:
+`python -m omnitensor.benchmark.ocr_check --models DIR` reads one printed line
+through the extraction and media OCR lanes on the same policy card, holding the
+bench's per-card lease and confirming the card the engine loaded on before it
+reads. It refuses a card that drives a display. `pytest` never loads the OCR
+models.
+
 `--library DIR` overrides the setting on each of these. The listing also names
 library files no catalogue pins, so nobody mistakes them for usable models.
 The bench and the prompt trial run a model from the store when it is

@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from itertools import chain
 from pathlib import Path
 
+from omnitensor.gpu_choice import GpuChoiceError, confirm_ggml_device, ggml_workload_device
 from omnitensor.plugins.media_transcription import (
     MediaTranscriptionError,
     SpeechSegment,
@@ -29,8 +30,26 @@ from .formats import AUDIO_SAMPLE_RATE, AvMediaAdapter, _visual_payload
 
 _OFFLOAD = re.compile(r"offloaded\s+(\d+)/(\d+)\s+layers\s+to\s+GPU", re.I)
 _LLAMA_DEVICE = re.compile(r"using device Vulkan\d+ \((.+)\) \([0-9a-fA-F:.]+\)", re.I)
-_WHISPER_DEVICE = re.compile(r"ggml_vulkan:\s*\d+\s*=\s*(.+?)\s*\(", re.I)
+# `ggml_vulkan: 0 = AMD Radeon RX 6600 XT (RADV NAVI23) (radv) | uma: 0 | ...`:
+# the card's own name may carry a bracket; the driver's is the one before `|`.
+_WHISPER_DEVICE = re.compile(
+    r"ggml_vulkan:\s*(\d+)\s*=\s*(.+?)\s*\([^()]*\)\s*(?:\||$)", re.I | re.M
+)
 _WHISPER_BACKEND = re.compile(r"using Vulkan(\d+) backend", re.I)
+
+
+def _workload_card():
+    """The card this workload's model loads on, made the only one ggml sees.
+
+    Never a fixed index: inside the sandbox the sole mounted card is the
+    workload's (its pin, else the default a person chose, else the runtime's
+    own pick), and with every card visible it is the policy's choice, which
+    can change from the client. See `omnitensor.gpu_choice.ggml_vulkan_device`.
+    """
+    try:
+        return ggml_workload_device()
+    except GpuChoiceError as error:
+        raise MediaGpuError(str(error)) from error
 
 
 def _window_segments(spoken, offset_ms: int, window_ms: int):
@@ -99,7 +118,9 @@ class WhisperVulkanTranscriber(SpeechTranscriber):
         # what it still does unless somebody says otherwise.
         self._language: str | None = None
         self._lease = lease
-        self._device_proven = False
+        # ggml names its devices once per process, when its Vulkan backend
+        # initialises, so the listing one load saw is kept for the next.
+        self._ggml_devices: dict[str, str] = {}
 
     async def preflight(self) -> None:
         await asyncio.to_thread(self._load_and_release)
@@ -185,13 +206,15 @@ class WhisperVulkanTranscriber(SpeechTranscriber):
             raise MediaGpuError(
                 "install pywhispercpp 1.5.0 from source with GGML_VULKAN=1"
             ) from error
+        card = _workload_card()
         logs = []
         native.whisper_log_set(lambda _level, message: logs.append(str(message)))
         try:
+            # No `gpu_device`: ggml sees the workload's card and no other.
             model = Model(
                 str(self._model_path),
                 redirect_whispercpp_logs_to=False,
-                context_params={"use_gpu": True, "flash_attn": True, "gpu_device": 0},
+                context_params={"use_gpu": True, "flash_attn": True},
                 n_threads=4,
                 print_progress=False,
                 print_realtime=False,
@@ -199,17 +222,20 @@ class WhisperVulkanTranscriber(SpeechTranscriber):
         finally:
             native.whisper_log_set(None)
         joined = "".join(logs)
-        match = _WHISPER_DEVICE.search(joined)
+        self._ggml_devices.update(
+            (match.group(1), match.group(2).strip()) for match in _WHISPER_DEVICE.finditer(joined)
+        )
         backend = _WHISPER_BACKEND.search(joined)
-        if match is not None:
-            # A named device, whichever card it is. Pinning the name meant a
-            # new card, or a driver that words the line differently, turned
-            # transcription off — while what has to be true is only that this
-            # did not quietly run on the CPU.
-            self._device_proven = bool(match.group(1).strip())
-        if backend is None or backend.group(1) != "0" or not self._device_proven:
+        name = self._ggml_devices.get(backend.group(1)) if backend is not None else None
+        if not name:
             _close_whisper(model)
             raise MediaGpuError("Whisper did not prove it loaded onto a Vulkan device")
+        try:
+            # The name is compared, never chosen by: the card was chosen above.
+            confirm_ggml_device(card, (name,))
+        except GpuChoiceError as error:
+            _close_whisper(model)
+            raise MediaGpuError(f"Whisper did not load on the workload's card: {error}") from error
         return model, tuple(logs)
 
 
@@ -338,6 +364,7 @@ class QwenVulkanVisualTranscriber(VisualTranscriber):
         if self._llama is not None:
             return self._llama
         llama_type, llama_cpp, handler_type = self._runtime()
+        card = _workload_card()
         self._lease_stream = self._lease.acquire()
         logs = []
 
@@ -359,7 +386,8 @@ class QwenVulkanVisualTranscriber(VisualTranscriber):
                 # here meant a vision model larger than VRAM could not ask
                 # for a partial offload at all.
                 n_gpu_layers=gpu_layer_budget(),
-                main_gpu=0,
+                # No `main_gpu`: ggml sees the workload's card and no other,
+                # for the projector as well as the model.
                 offload_kqv=True,
                 op_offload=True,
                 flash_attn=True,
@@ -368,9 +396,10 @@ class QwenVulkanVisualTranscriber(VisualTranscriber):
         except Exception:
             self._release_sync()
             raise
-        offload = _OFFLOAD.search("".join(logs))
-        device = _LLAMA_DEVICE.search("".join(logs))
-        if offload is None or device is None or int(offload.group(1)) < 1:
+        text = "".join(logs)
+        offload = _OFFLOAD.search(text)
+        devices = [match.group(1) for match in _LLAMA_DEVICE.finditer(text)]
+        if offload is None or not devices or int(offload.group(1)) < 1:
             # A load that names no Vulkan device, or put no layer on one, is
             # not a GPU load. A *partial* offload is (OMNI-0586): declared,
             # visible in the log, and real work — refusing it capped what
@@ -378,6 +407,12 @@ class QwenVulkanVisualTranscriber(VisualTranscriber):
             # rule said the other way round.
             self._release_sync()
             raise MediaGpuError("Qwen VL did not prove a Vulkan load")
+        try:
+            # Every device llama.cpp says it used must be the chosen card.
+            confirm_ggml_device(card, devices)
+        except GpuChoiceError as error:
+            self._release_sync()
+            raise MediaGpuError(f"Qwen VL did not load on the workload's card: {error}") from error
 
         # The capture sink has done its job; leaving it installed appended
         # every later llama.cpp line to a list nothing reads for the life of

@@ -26,6 +26,7 @@ from omnitensor_vulkan_runtime import (
     runtime,
 )
 
+from omnitensor.executors.vulkan import VulkanDevice
 from omnitensor.plugins import event_workload
 from omnitensor.plugins.acceptance_kit import NativeLoadReport
 from omnitensor.plugins.document_qa import (
@@ -117,10 +118,17 @@ def _task(*, output_tokens=128):
     )
 
 
-def _runtime(tmp_path, prompting=NO_PROMPTING):
+def _card(name=QUALIFIED_DEVICE):
+    """The card a caller hands the runtime: here, the one the fake loads name."""
+    return lambda: VulkanDevice(1, name, 0)
+
+
+def _runtime(tmp_path, prompting=NO_PROMPTING, card=None):
     lease = tmp_path / "generation.lock"
     lease.touch()
-    return runtime.LlamaVulkanRuntime(MemoryFragmentStore(), lease, prompting=prompting)
+    return runtime.LlamaVulkanRuntime(
+        MemoryFragmentStore(), lease, card=card or _card(), prompting=prompting
+    )
 
 
 def _hint(task, request, store, prompting=NO_PROMPTING):
@@ -131,7 +139,7 @@ def _hint(task, request, store, prompting=NO_PROMPTING):
 def _hebrew_runtime(tmp_path):
     lease = tmp_path / "generation.lock"
     lease.touch()
-    return hebrew.HebrewTranslationRuntime(MemoryFragmentStore(), lease)
+    return hebrew.HebrewTranslationRuntime(MemoryFragmentStore(), lease, card=_card())
 
 
 def _qualification(*, device=QUALIFIED_DEVICE, covers=""):
@@ -820,7 +828,7 @@ def test_an_interrupted_lease_acquisition_closes_the_file(tmp_path, monkeypatch)
     store = MemoryFragmentStore()
     lease_path = tmp_path / "generation.lock"
     lease_path.touch()
-    adapter = runtime.LlamaVulkanRuntime(store, lease_path)
+    adapter = runtime.LlamaVulkanRuntime(store, lease_path, card=_card())
     opened = []
     real_open = type(lease_path).open
 
@@ -856,11 +864,14 @@ def test_runtime_constructor_and_load_fail_closed_at_gpu_model_boundary(tmp_path
     lease = tmp_path / "generation.lock"
     lease.touch()
     with pytest.raises(TypeError) as invalid_store:
-        runtime.LlamaVulkanRuntime(object(), lease)
+        runtime.LlamaVulkanRuntime(object(), lease, card=_card())
     assert str(invalid_store.value) == "store must satisfy PrivateFragmentStore"
     with pytest.raises(ValueError) as invalid_lease:
-        runtime.LlamaVulkanRuntime(MemoryFragmentStore(), tmp_path / "missing")
+        runtime.LlamaVulkanRuntime(MemoryFragmentStore(), tmp_path / "missing", card=_card())
     assert str(invalid_lease.value) == "accelerator lease is unavailable"
+    with pytest.raises(TypeError) as no_card:
+        runtime.LlamaVulkanRuntime(MemoryFragmentStore(), lease, card=0)
+    assert str(no_card.value) == "card must say which Vulkan card a load goes to"
 
     adapter = _runtime(tmp_path)
     assert adapter._model_path is None
@@ -1112,7 +1123,6 @@ def test_runtime_native_load_requires_import_and_proven_full_offload(tmp_path, m
         "model_path": str(adapter._model_path),
         "n_ctx": runtime.MAX_RUNTIME_CONTEXT_TOKENS,
         "n_gpu_layers": -1,
-        "main_gpu": 0,
         "offload_kqv": True,
         "op_offload": True,
         "flash_attn": True,
@@ -3222,7 +3232,7 @@ def test_the_model_is_not_freed_under_a_running_decode(tmp_path, monkeypatch):
 
     lease = tmp_path / "generation.lock"
     lease.touch()
-    native = runtime.LlamaVulkanRuntime(MemoryFragmentStore(), lease)
+    native = runtime.LlamaVulkanRuntime(MemoryFragmentStore(), lease, card=_card())
     native._llama = Llama()
     task = SimpleNamespace(limits=SimpleNamespace(output_tokens=64), output_schema={})
     cancellation = CancellationController()

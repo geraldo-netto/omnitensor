@@ -675,9 +675,17 @@ def test_a_profile_runs_on_its_pin_then_its_kinds_default_then_the_runtimes_choi
         assert resolved == defaults.get(kind)
 
 
-@given(value=st.integers(-5, 40) | st.booleans() | st.none() | st.floats() | st.text(max_size=3))
+@given(
+    value=st.integers(-5, 40)
+    | st.integers(min_value=33)
+    | st.booleans()
+    | st.none()
+    | st.floats()
+    | st.text(max_size=3)
+)
 def test_a_stored_plugin_slots_value_is_a_width_or_nothing(tmp_path_factory, value):
-    """OMNI-0676: whatever the policy file holds, the pool gets 1..32 or the runtime's own."""
+    """OMNI-0676: whatever the policy file holds, the pool gets a whole width
+    from 1, with no ceiling (OMNI-0697), or the runtime's own."""
     from omnitensor.state import PolicyStore  # noqa: PLC0415
 
     path = tmp_path_factory.mktemp("policy") / "policy.json"
@@ -685,7 +693,7 @@ def test_a_stored_plugin_slots_value_is_a_width_or_nothing(tmp_path_factory, val
 
     slots = PolicyStore(path, {}).load().plugin_slots
 
-    if type(value) is int and 1 <= value <= 32:
+    if type(value) is int and value >= 1:
         assert slots == value
     else:
         assert slots is None

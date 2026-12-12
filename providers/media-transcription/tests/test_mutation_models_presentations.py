@@ -34,6 +34,30 @@ from omnitensor.sdk import BootstrapArtifact, CancellationController, PluginBoot
 KIND = "presentation"
 
 
+def _sole_card(name: str):
+    """A fake ncnn listing one hardware card: the sandbox, where the service
+    mounts only the workload's render node."""
+    return SimpleNamespace(
+        get_gpu_count=lambda: 1,
+        get_gpu_info=lambda _index: SimpleNamespace(
+            device_name=lambda: name,
+            type=lambda: 0,
+            vendor_id=lambda: 0x1002,
+            device_id=lambda: 0x73FF,
+        ),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _sandboxed_card(monkeypatch):
+    """No test here may reach the real ncnn, which opens Vulkan on the host.
+
+    The models set ``GGML_VK_VISIBLE_DEVICES``; it is put back afterwards.
+    """
+    monkeypatch.setitem(sys.modules, "ncnn", _sole_card("Qualified GPU"))
+    monkeypatch.setenv("GGML_VK_VISIBLE_DEVICES", "set-by-the-test")
+
+
 def _assert_media_error(error: pytest.ExceptionInfo, code: str, detail: str) -> None:
     assert error.value.code == code
     assert error.value.detail == detail
@@ -75,7 +99,7 @@ def test_model_constructors_preserve_every_qualified_dependency(tmp_path):
     assert whisper._model_path == speech_path
     assert whisper._decoder is decoder
     assert whisper._lease is lease
-    assert whisper._device_proven is False
+    assert whisper._ggml_devices == {}
 
     vision_path = tmp_path / "vision.gguf"
     projector_path = tmp_path / "mmproj.gguf"
@@ -124,7 +148,7 @@ def test_whisper_load_uses_exact_vulkan_configuration(monkeypatch, tmp_path):
         "args": (str(model_path),),
         "kwargs": {
             "redirect_whispercpp_logs_to": False,
-            "context_params": {"use_gpu": True, "flash_attn": True, "gpu_device": 0},
+            "context_params": {"use_gpu": True, "flash_attn": True},
             "n_threads": 4,
             "print_progress": False,
             "print_realtime": False,
@@ -135,7 +159,7 @@ def test_whisper_load_uses_exact_vulkan_configuration(monkeypatch, tmp_path):
         "(driver)\nwhisper_backend_init_gpu: using Vulkan0 backend\n",
     )
     assert native.callback is None
-    assert transcriber._device_proven is True
+    assert transcriber._ggml_devices == {"0": "Qualified GPU"}
 
     context = model._ctx
     models._close_whisper(model)
@@ -482,7 +506,6 @@ def test_qwen_load_and_release_preserve_every_vulkan_resource(tmp_path, monkeypa
         "n_ctx": 8192,
         "n_batch": 1024,
         "n_gpu_layers": gpu_layers,
-        "main_gpu": 0,
         "offload_kqv": True,
         "op_offload": True,
         "flash_attn": True,

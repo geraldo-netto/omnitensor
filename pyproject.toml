@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "omnitensor"
-version = "0.1.11"
+version = "0.1.13"
 description = "Unified local inference service for GPU, NPU, and TPU accelerators, publishing the runtime contract consumed by the cinnamon-xpuwlm applet."
 readme = "README.md"
 requires-python = ">=3.11"

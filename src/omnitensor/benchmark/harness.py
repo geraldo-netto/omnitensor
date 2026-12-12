@@ -26,6 +26,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..gpu_choice import GGML_VISIBLE_DEVICES
 from ..plugins.event_workload import MemoryFragmentStore
 from ..plugins.fragments import SourceFragment
 from ..plugins.generation import GenerationRequest
@@ -290,12 +291,17 @@ def loaded_model(
         LlamaVulkanRuntime,
     )
 
-    # Vulkan device selection, done the way llama.cpp offers it: the provider
-    # always takes device 0, so the choice is which device *is* 0.
-    os.environ["GGML_VK_VISIBLE_DEVICES"] = str(device.index)
+    # Vulkan device selection, done the way llama.cpp offers it: the chosen
+    # card's physical index is the only one ggml may see. The runtime is
+    # handed this card rather than asking the policy itself, so `--gpu-device`
+    # is obeyed, and it refuses a load that reports any other card.
+    os.environ[GGML_VISIBLE_DEVICES] = str(device.index)
     store = MemoryFragmentStore()
     runtime = LlamaVulkanRuntime(
-        store, lease_file(lease_root, device.device_id), prompting=workload_prompting(workload)
+        store,
+        lease_file(lease_root, device.device_id),
+        card=lambda: device,
+        prompting=workload_prompting(workload),
     )
     try:
         say(f"loading {model_path.name} on {device.name}")

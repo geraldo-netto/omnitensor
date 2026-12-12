@@ -29,6 +29,7 @@ from conftest import (
 
 from omnitensor import composition
 from omnitensor.discovery import Device
+from omnitensor.plugin_admission import DEFAULT_MAX_CONCURRENT
 from omnitensor.registry import validate_document
 from omnitensor.snapshot import build_snapshot
 from omnitensor.state import PolicyState, ProfilePolicy
@@ -97,6 +98,7 @@ class TestTheDocument:
         assert state.snapshot_document() == {
             "revision": 7,
             "paused": True,
+            "runtimePluginSlots": DEFAULT_MAX_CONCURRENT,
             "profiles": {
                 "hardware-health": {"enabled": True, "weight": 1},
                 PROFILE: {
@@ -132,6 +134,7 @@ class TestTheDocument:
         assert state.snapshot_document() == {
             "revision": 2,
             "paused": False,
+            "runtimePluginSlots": DEFAULT_MAX_CONCURRENT,
             "profiles": {},
             "defaultDevices": {"gpu": "gpu-renderD128", "npu": "npu-accel3"},
         }
@@ -146,6 +149,7 @@ class TestTheDocument:
         assert state.snapshot_document() == {
             "revision": 3,
             "paused": False,
+            "runtimePluginSlots": DEFAULT_MAX_CONCURRENT,
             "profiles": {},
             "pluginSlots": 2,
         }
@@ -153,12 +157,33 @@ class TestTheDocument:
         assert "pluginSlots" not in PolicyState().snapshot_document()
         assert PolicyState().portfolio()["pluginSlots"] is None
 
+    def test_the_runtimes_own_width_is_published_whether_or_not_one_was_chosen(self):
+        """A client says what handing the choice back comes to (xpuwlm H17)
+        without guessing the runtime's width."""
+        assert PolicyState().snapshot_document()["runtimePluginSlots"] == DEFAULT_MAX_CONCURRENT
+        chosen = PolicyState(plugin_slots=9).snapshot_document()
+        assert (chosen["pluginSlots"], chosen["runtimePluginSlots"]) == (9, DEFAULT_MAX_CONCURRENT)
+
     def test_chosen_plugin_slots_are_published_contract_valid(self, fake_nodes, tmp_path):
         add_gpu(fake_nodes, node=128)
         snapshot, state = published(fake_nodes, tmp_path, command("set-plugin-slots", value=1))
 
         assert snapshot["policy"]["pluginSlots"] == 1
         assert state.plugin_slots == 1
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+    def test_omni_0697_a_width_past_the_old_ceiling_is_published_contract_valid(
+        self, fake_nodes, tmp_path
+    ):
+        """The snapshot schema carried `maximum: 32` on both widths; a width
+        a person chose above it made the published snapshot invalid."""
+        add_gpu(fake_nodes, node=128)
+        snapshot, state = published(fake_nodes, tmp_path, command("set-plugin-slots", value=4096))
+
+        assert snapshot["policy"]["pluginSlots"] == 4096
+        assert state.plugin_slots == 4096
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+        snapshot["policy"]["runtimePluginSlots"] = 4096
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
     def test_a_chosen_gpu_layer_budget_is_published_globally_and_per_profile(self):
@@ -216,7 +241,9 @@ class TestTheContract:
             devices=[device()],
             metrics={"queueDepth": 0, "runningProfiles": 0},
             profiles={},
-            **snapshot_blocks(policy={"revision": 3, "paused": False, "profiles": {}}),
+            **snapshot_blocks(
+                policy={"revision": 3, "paused": False, "runtimePluginSlots": 4, "profiles": {}}
+            ),
         )
 
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []
@@ -438,6 +465,7 @@ class TestChoosingAModel:
                 policy={
                     "revision": 4,
                     "paused": False,
+                    "runtimePluginSlots": 4,
                     "profiles": {
                         PROFILE: {
                             "enabled": True,

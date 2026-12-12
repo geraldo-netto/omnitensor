@@ -157,7 +157,7 @@ tested; do not turn off seccomp merely to make a model load.
 | Dependency | Enables |
 | --- | --- |
 | `pymupdf>=1.24` (`omnitensor[events]`) | PDF and image extraction for event extraction, Ask selected files, and file organizer |
-| `vulkanocr` and the PP-OCRv6 pair (`ppocrv6-medium-det`, `ppocrv6-medium-rec`) | Scanned pages and images in event extraction and Ask selected files, read on the GPU; PyMuPDF reads text layers only |
+| `vulkanocr` | Scanned pages and images in event extraction and Ask selected files, read on the GPU with the PP-OCRv6 pair the installer below puts in the store; PyMuPDF reads text layers only |
 | Cinnamon XPU WLM | Desktop discovery and actions; control-socket clients can use the workloads without the applet |
 | A separately qualified NPU provider | An explicit NPU route; the Vulkan wheels in this guide do not provide one |
 
@@ -342,9 +342,22 @@ BGE_TOKENIZER=/absolute/path/to/qualified-bge/tokenizer.json
 sha256sum "$BGE_PARAM" "$BGE_BIN" "$BGE_TOKENIZER"
 ```
 
+Event extraction and Ask selected files read scanned pages and selected images
+through the PP-OCRv6 pair (`ppocrv6-medium-det`, `ppocrv6-medium-rec`), so this
+installer installs it too; without it every scan is refused with
+`ocr-unavailable`. Take the five files from `Avafly/PaddleOCR-ncnn-CPP` release
+v0.3.0 (MIT), the same files the [media installer](media-transcription.md#installing-the-pinned-artifacts)
+takes. Both installers pin them in one place, so installing both puts one copy
+in the store:
+
+```sh
+OCR_MODELS=/absolute/path/to/PaddleOCR-ncnn-CPP/models
+```
+
 The one-shot installer uses one `Apache-2.0` acknowledgement for both Qwen
-artifacts and requires both license identifiers literally. It verifies all five
-source files, including both Qwen byte counts and every declared digest, before
+artifacts and one `MIT` acknowledgement for BGE and the OCR pair, and requires
+both license identifiers literally. It verifies all ten source files, including
+both Qwen byte counts, every OCR byte count and every declared digest, before
 importing immutable versions into the artifact store:
 
 ```sh
@@ -357,6 +370,11 @@ OMNI_ARTIFACTS=~/.local/share/omnitensor/artifacts
   --bge-param "$BGE_PARAM" \
   --bge-bin "$BGE_BIN" \
   --bge-tokenizer "$BGE_TOKENIZER" \
+  --ocr-det-param "$OCR_MODELS/PP_OCRv6_medium_det.param" \
+  --ocr-det-bin "$OCR_MODELS/PP_OCRv6_medium_det.bin" \
+  --ocr-rec-param "$OCR_MODELS/PP_OCRv6_medium_rec.param" \
+  --ocr-rec-bin "$OCR_MODELS/PP_OCRv6_medium_rec.bin" \
+  --ocr-dictionary "$OCR_MODELS/ppocr_keys_v6.txt" \
   --accept-model-license Apache-2.0 \
   --accept-bge-license MIT
 

@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 
 import omnitensor.media_installation as installation
+import omnitensor.ocr_installation as ocr_installation
 from omnitensor.media_installation import (
     MediaArtifactSources,
     install_media_artifacts,
 )
+from omnitensor.ocr_installation import OcrArtifactSources
 from omnitensor.plugins.artifact_installation import (
     PinnedArtifactInstallationError,
     PinnedSourceErrors,
@@ -92,24 +94,26 @@ def _small_contract(tmp_path: Path, monkeypatch):
             ("model.bin", hashlib.sha256(content["ocr-rec-bin"]).hexdigest()),
         ),
     )
-    monkeypatch.setattr(installation, "OCR_DET_REFERENCE", ocr_det)
-    monkeypatch.setattr(installation, "OCR_REC_REFERENCE", ocr_rec)
-    monkeypatch.setattr(installation, "OCR_DET_SIZE_BYTES", len(content["ocr-det"]))
-    monkeypatch.setattr(installation, "OCR_DET_BIN_SIZE_BYTES", len(content["ocr-det-bin"]))
-    monkeypatch.setattr(installation, "OCR_REC_SIZE_BYTES", len(content["ocr-rec"]))
-    monkeypatch.setattr(installation, "OCR_REC_BIN_SIZE_BYTES", len(content["ocr-rec-bin"]))
-    monkeypatch.setattr(installation, "OCR_DICTIONARY_SIZE_BYTES", len(content["ocr-keys"]))
+    monkeypatch.setattr(ocr_installation, "OCR_DET_REFERENCE", ocr_det)
+    monkeypatch.setattr(ocr_installation, "OCR_REC_REFERENCE", ocr_rec)
+    monkeypatch.setattr(ocr_installation, "OCR_DET_SIZE_BYTES", len(content["ocr-det"]))
+    monkeypatch.setattr(ocr_installation, "OCR_DET_BIN_SIZE_BYTES", len(content["ocr-det-bin"]))
+    monkeypatch.setattr(ocr_installation, "OCR_REC_SIZE_BYTES", len(content["ocr-rec"]))
+    monkeypatch.setattr(ocr_installation, "OCR_REC_BIN_SIZE_BYTES", len(content["ocr-rec-bin"]))
+    monkeypatch.setattr(ocr_installation, "OCR_DICTIONARY_SIZE_BYTES", len(content["ocr-keys"]))
     sources = MediaArtifactSources(
         paths["vision"],
         paths["projector"],
         paths["speech"],
         paths["default-vision"],
         paths["default-projector"],
-        paths["ocr-det"],
-        paths["ocr-det-bin"],
-        paths["ocr-rec"],
-        paths["ocr-rec-bin"],
-        paths["ocr-keys"],
+        OcrArtifactSources(
+            paths["ocr-det"],
+            paths["ocr-det-bin"],
+            paths["ocr-rec"],
+            paths["ocr-rec-bin"],
+            paths["ocr-keys"],
+        ),
     )
     return content, paths, sources, vision, speech
 
@@ -142,7 +146,8 @@ def test_installer_verifies_and_installs_pinned_vision_and_speech(tmp_path, monk
 )
 def test_installer_requires_exact_license_acceptance(tmp_path, qwen, whisper):
     sources = MediaArtifactSources(
-        *(tmp_path / name for name in ("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"))
+        *(tmp_path / name for name in ("a", "b", "c", "d", "e")),
+        OcrArtifactSources(*(tmp_path / name for name in ("f", "g", "h", "i", "j"))),
     )
 
     with pytest.raises(PinnedArtifactInstallationError, match="explicitly name Apache-2.0 and MIT"):
@@ -361,7 +366,7 @@ def test_cli_passes_sources_and_prints_receipt(tmp_path, monkeypatch, capsys):
             "MIT",
         ]
     )
-    assert observed["sources"] == MediaArtifactSources(*values)
+    assert observed["sources"] == MediaArtifactSources(*values[:5], OcrArtifactSources(*values[5:]))
     assert observed["licenses"] == {
         "accepted_model_license": "Apache-2.0",
         "accepted_whisper_license": "MIT",

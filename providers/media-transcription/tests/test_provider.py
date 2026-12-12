@@ -33,6 +33,30 @@ from omnitensor.plugins.media_transcription import (
 from omnitensor.sdk import BootstrapArtifact, CancellationController, PluginBootstrap
 
 
+def _sole_card(name: str):
+    """A fake ncnn listing one hardware card: the sandbox, where the service
+    mounts only the workload's render node."""
+    return SimpleNamespace(
+        get_gpu_count=lambda: 1,
+        get_gpu_info=lambda _index: SimpleNamespace(
+            device_name=lambda: name,
+            type=lambda: 0,
+            vendor_id=lambda: 0x1002,
+            device_id=lambda: 0x73FF,
+        ),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _sandboxed_card(monkeypatch):
+    """No test here may reach the real ncnn, which opens Vulkan on the host.
+
+    The models set ``GGML_VK_VISIBLE_DEVICES``; it is put back afterwards.
+    """
+    monkeypatch.setitem(sys.modules, "ncnn", _sole_card("AMD Radeon RX 6600 XT"))
+    monkeypatch.setenv("GGML_VK_VISIBLE_DEVICES", "set-by-the-test")
+
+
 def _wav(path: Path, seconds: float = 0.1) -> Path:
     import av
 

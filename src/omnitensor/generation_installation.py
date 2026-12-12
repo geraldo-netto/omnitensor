@@ -14,6 +14,14 @@ from pathlib import Path
 
 from omnitensor.preparation import file_digest
 
+from .ocr_installation import (
+    OCR_LICENSE,
+    OcrArtifactSources,
+    add_ocr_arguments,
+    expected_ocr_sources,
+    install_ocr_pair,
+    ocr_sources,
+)
 from .plugins.artifact_installation import (
     ArtifactInstallationError,
     ArtifactInstaller,
@@ -71,7 +79,7 @@ BGE_REFERENCE = ArtifactReference(
 _SOURCE_ERRORS = PinnedSourceErrors(
     "provider artifact is unavailable",
     "provider artifacts must be absolute regular files",
-    "Qwen GGUF size does not match its pinned release",
+    "provider artifact size does not match its pinned release",
     "provider artifact digest does not match its manifest",
 )
 
@@ -83,6 +91,10 @@ class GenerationArtifactSources:
     bge_param: Path
     bge_bin: Path
     bge_tokenizer: Path
+    # The PP-OCRv6 pair `ask-selected-files` and `event-extraction` read
+    # scans and images with (OMNI-0690): installed only with media
+    # transcription before, so a host without it refused every scan.
+    ocr: OcrArtifactSources
 
 
 def install_generation_artifacts(
@@ -115,6 +127,7 @@ def install_generation_artifacts(
             BGE_REFERENCE.declared_companions["tokenizer.json"],
             None,
         ),
+        *expected_ocr_sources(sources.ocr),
     )
     for path, digest, exact_size in expected:
         _verify_source(path, digest, exact_size)
@@ -132,14 +145,18 @@ def install_generation_artifacts(
             "tokenizer.json": sources.bge_tokenizer,
         },
     )
+    ocr = install_ocr_pair(installer, sources.ocr)
     return {
         "version": 1,
         "artifacts": [
             _installed_document(DEFAULT_GENERATION_MODEL_REFERENCE, default_qwen.path),
             _installed_document(GENERATION_MODEL_REFERENCE, qwen.path),
             _installed_document(BGE_REFERENCE, bge.path),
+            *(_installed_document(item.reference, item.path) for item in ocr),
         ],
-        "licensesAccepted": {"bge": "MIT", "qwen": "Apache-2.0"},
+        # The OCR ports are MIT like BGE; the same explicit MIT acceptance
+        # covers both, as whisper's does on the media installer.
+        "licensesAccepted": {"bge": "MIT", "ocr": OCR_LICENSE, "qwen": "Apache-2.0"},
     }
 
 
@@ -168,6 +185,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--bge-param", type=Path, required=True)
     parser.add_argument("--bge-bin", type=Path, required=True)
     parser.add_argument("--bge-tokenizer", type=Path, required=True)
+    add_ocr_arguments(parser)
     parser.add_argument("--accept-model-license", required=True)
     parser.add_argument("--accept-bge-license", required=True)
     return parser
@@ -183,6 +201,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                 arguments.bge_param,
                 arguments.bge_bin,
                 arguments.bge_tokenizer,
+                ocr_sources(arguments),
             ),
             accepted_model_license=arguments.accept_model_license,
             accepted_bge_license=arguments.accept_bge_license,

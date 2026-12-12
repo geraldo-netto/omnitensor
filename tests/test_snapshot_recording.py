@@ -42,7 +42,7 @@ def runtime_snapshot(*, timestamp=1_000, queue_depth=3, running_profiles=2):
         "selectedFiles": {"roots": [], "maxBytes": 0},
         "kernelTelemetry": KernelAggregate(KernelTelemetryState.HELPER_ABSENT).document(),
         "pluginTelemetry": {"version": 1, "plugins": []},
-        "policy": {"revision": 0, "paused": False, "profiles": {}},
+        "policy": {"revision": 0, "paused": False, "runtimePluginSlots": 4, "profiles": {}},
     }
 
 

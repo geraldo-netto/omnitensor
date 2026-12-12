@@ -51,7 +51,7 @@ previous revision refreshes, exactly as after any other policy change.
 
 | Knob | Default | Ceiling | What it controls |
 | --- | --- | --- | --- |
-| `pluginSlots` (policy, `set-plugin-slots`) | 4 | 32 | Plugin jobs running at once, across every plugin |
+| `pluginSlots` (policy, `set-plugin-slots`) | 4 | none | Plugin jobs running at once, across every plugin |
 | `max_waiting=` (queue argument) | 64 | 1024 | Jobs allowed to wait before submissions are refused |
 | `OMNITENSOR_MEMORY_PRESSURE_PERCENT` | 80 | 99 | Memory-plus-swap use at which the pool narrows to one |
 | `OMNITENSOR_CPU_PRESSURE_PERCENT` | 80 | 99 | Load per core reported as saturated; does not hold work by itself |
@@ -70,11 +70,14 @@ Choosing a value:
 
 It is policy, set by a client like the pause and the default GPU: send
 `apply-command` `set-plugin-slots` with a `null` profile ID and a whole number
-from 1 to 32, or `null` to hand the width back to the runtime. The runtime
+from 1, or `null` to hand the width back to the runtime. There is no ceiling:
+the memory gate below is what says a host cannot start one more worker. The runtime
 stores it in the policy file, applies it at once — a wider pool serves what
 waits straight away, a narrower one lets running jobs finish — and publishes it
 at `policy.pluginSlots` in the snapshot (absent while the runtime's own width
-applies) and `portfolio.pluginSlots` in the acknowledgement. It used to be the
+applies) and `portfolio.pluginSlots` in the acknowledgement. The runtime's own
+width is always published as `policy.runtimePluginSlots`, so a client can say
+what handing the choice back comes to without guessing it. It used to be the
 unit environment variable `OMNITENSOR_PLUGIN_SLOTS`, which no client could
 change; that variable is no longer read (OMNI-0676).
 

@@ -11,6 +11,9 @@ license = "MIT"
 dependencies = [
   "omnitensor>=0.1.11,<1",
   "llama-cpp-python==0.3.34",
+  # Finds the workload's Vulkan card (OMNI-0692): ggml is told that card's
+  # physical index, never a fixed one. A device listing, not an embedder.
+  "ncnn>=1.0.20260526",
 ]
 
 [project.optional-dependencies]
