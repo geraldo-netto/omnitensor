@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/omnitensor/desktop-layout-proposal.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "contextToken",
+    "suggestion"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "contextToken": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "suggestion": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "tile-left",
+        "tile-right",
+        "maximize",
+        "move-next-workspace"
+      ]
+    }
+  }
+}
