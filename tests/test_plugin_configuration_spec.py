@@ -262,3 +262,18 @@ def test_transcription_declares_no_tunable_it_would_not_honour():
 
     assert schema["additionalProperties"] is False
     assert set(schema["properties"]) == {"speechLanguage"}
+
+
+@pytest.mark.parametrize("path", sorted(MANIFESTS.glob("*.json")), ids=lambda path: path.stem)
+def test_every_shipped_setting_publishes_a_title_a_person_reads(path):
+    """U23: clients drew the bare key, so settings read "answerGuidance".
+
+    The configuration schema is the contract clients build controls from, and
+    `title` is the JSON Schema word for what to call a property. Every shipped
+    setting carries one, so no client has to turn a key into words.
+    """
+    configuration = json.loads(path.read_text())["plugin"]["schemas"]["configuration"]
+    for key, declared in configuration.get("properties", {}).items():
+        title = declared.get("title")
+        assert isinstance(title, str) and title.strip() == title and title, (path.stem, key)
+        assert title[0].isupper() and title != key, (path.stem, key, title)
