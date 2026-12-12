@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omnitensor.plugins.kernel_telemetry import KernelAggregate, KernelTelemetryState
+from omnitensor.kernel_telemetry import KernelAggregate, KernelTelemetryState
 from omnitensor.telemetry_recorder import RecorderError, TelemetryRecorder
 from omnitensor.training.cli import snapshot_record_main
 from omnitensor.training.snapshot_recording import (

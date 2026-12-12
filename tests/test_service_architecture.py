@@ -49,10 +49,10 @@ from omnitensor.host import (
     build_host_ports,
 )
 from omnitensor.jobs import UnavailableJobDispatcher
+from omnitensor.kernel_telemetry import UnixSocketAggregateSource
 from omnitensor.plugins.artifacts import ArtifactReference, ArtifactResolution
 from omnitensor.plugins.grants import GrantLedger
 from omnitensor.plugins.job_results import JobResultStore
-from omnitensor.plugins.kernel_telemetry import UnixSocketAggregateSource
 from omnitensor.plugins.protocol import PluginProgress
 from omnitensor.plugins.settings import PluginSettingsStore
 from omnitensor.plugins.summaries import ResultSummaryRegistry

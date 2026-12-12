@@ -33,7 +33,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from ..stable_error import StableError
+from .stable_error import StableError
 
 DEFAULT_SOCKET_PATH = "/run/omnitensor/bpf-aggregate.sock"
 DEFAULT_MAX_AGGREGATE_BYTES = 256 * 1024

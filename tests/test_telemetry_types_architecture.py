@@ -18,6 +18,7 @@ def test_neutral_telemetry_owners_load_without_the_plugin_package():
     script = """
 import sys
 import omnitensor.forecasting
+import omnitensor.kernel_telemetry
 import omnitensor.telemetry_recorder
 import omnitensor.telemetry_types
 loaded = [

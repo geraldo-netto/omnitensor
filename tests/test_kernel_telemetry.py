@@ -12,7 +12,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omnitensor.plugins.kernel_telemetry import (
+from omnitensor.kernel_telemetry import (
     FORBIDDEN_FIELDS,
     AbsentAggregateSource,
     KernelAggregate,

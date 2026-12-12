@@ -11,8 +11,8 @@ from pathlib import Path
 
 from ..acceptance_probes import confirm_snapshot_publisher
 from ..atomicio import write_json_atomic
+from ..kernel_telemetry import UnixSocketAggregateSource
 from ..paths import SNAPSHOT_PATH
-from ..plugins.kernel_telemetry import UnixSocketAggregateSource
 from .scheduler_report import BUCKETS, SERIES, campaign_report
 from .snapshot_recording import load_runtime_snapshot
 

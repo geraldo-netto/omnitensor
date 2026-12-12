@@ -19,9 +19,9 @@ from omnitensor.discovery import Device, detect_devices
 from omnitensor.executors.base import Availability
 from omnitensor.executors.tpu import TpuExecutor
 from omnitensor.jobs import UnavailableJobDispatcher
+from omnitensor.kernel_telemetry import parse_aggregate
 from omnitensor.plugin_admission import DEFAULT_MAX_CONCURRENT
 from omnitensor.plugins import ArtifactInstaller, ArtifactReference, ArtifactResolution
-from omnitensor.plugins.kernel_telemetry import parse_aggregate
 from omnitensor.profile_selection import profile_status
 from omnitensor.registry import _schema_path, validate_document
 from omnitensor.scheduler import select_backend

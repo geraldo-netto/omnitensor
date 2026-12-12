@@ -4,12 +4,12 @@ import asyncio
 
 import pytest
 
-from omnitensor.plugins.collection import CollectionError, ReplaySource, SourceSnapshot
-from omnitensor.plugins.kernel_telemetry import (
+from omnitensor.kernel_telemetry import (
     KernelAggregate,
     KernelTelemetryState,
     parse_aggregate,
 )
+from omnitensor.plugins.collection import CollectionError, ReplaySource, SourceSnapshot
 from omnitensor.plugins.resource_collection import (
     RESOURCE_METADATA_PERMISSION,
     RESOURCE_PLUGIN_ID,
@@ -273,7 +273,7 @@ def test_readiness_reports_the_source_health():
 
 def test_the_collector_depends_on_the_port_and_defaults_to_no_helper():
     """OMNI-0457: it constructed the socket adapter as its own default."""
-    from omnitensor.plugins.kernel_telemetry import (
+    from omnitensor.kernel_telemetry import (
         AbsentAggregateSource,
         KernelAggregateSource,
         KernelTelemetryState,

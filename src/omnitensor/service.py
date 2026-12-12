@@ -70,6 +70,7 @@ from .jobs import (
     JobSubmissionService,
     PredicateJobAuthorizer,
 )
+from .kernel_telemetry import KernelAggregateSource
 from .plugin_admission import DEFAULT_MAX_CONCURRENT, PluginAdmissionQueue
 from .plugin_lifecycle import DEVICE_RELOAD_RETRY_ATTEMPTS as _DEVICE_RELOAD_RETRY_ATTEMPTS
 from .plugin_lifecycle import DEVICE_RELOAD_RETRY_DELAY_S as _DEVICE_RELOAD_RETRY_DELAY_S
@@ -78,7 +79,6 @@ from .plugins.artifacts import ArtifactReference, ArtifactResolution
 from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
 from .plugins.job_results import JobResultStore
-from .plugins.kernel_telemetry import KernelAggregateSource
 from .plugins.offloop import run_off_loop
 from .plugins.orchestration import (
     RunnerBackedDispatcher,

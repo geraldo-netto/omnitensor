@@ -8,7 +8,7 @@ import pytest
 from hypothesis import HealthCheck, settings
 
 from omnitensor.discovery import DiscoveryPaths
-from omnitensor.plugins.kernel_telemetry import KernelAggregate, KernelTelemetryState
+from omnitensor.kernel_telemetry import KernelAggregate, KernelTelemetryState
 
 # Deterministic, faster hypothesis runs under mutation testing so kills are
 # reproducible and the mutmut wall clock stays bounded.

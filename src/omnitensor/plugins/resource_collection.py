@@ -17,12 +17,12 @@ from enum import StrEnum
 
 from omnitensor.telemetry_types import STABLE_ID as _STABLE_ID
 
+from ..kernel_telemetry import AbsentAggregateSource, KernelAggregateSource
 from .collection import (
     BoundedCollector,
     CollectionError,
     bounded_number,
 )
-from .kernel_telemetry import AbsentAggregateSource, KernelAggregateSource
 
 RESOURCE_PLUGIN_ID = "resource-scheduler"
 RESOURCE_METADATA_PERMISSION = "read:resource-metadata"

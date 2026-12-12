@@ -16,12 +16,12 @@ from .client_contract import SNAPSHOT_ENVIRONMENT
 from .control import ControlService
 from .device_registry import DeviceRegistry
 from .host import build_host_ports
+from .kernel_telemetry import UnixSocketAggregateSource
 from .plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
 from .plugins.artifact_installation import ArtifactInstaller
 from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
 from .plugins.job_results import JobResultStore
-from .plugins.kernel_telemetry import UnixSocketAggregateSource
 from .plugins.loading import InstalledPluginRuntime
 from .plugins.settings import PluginSettingsStore
 from .plugins.summaries import ResultSummaryRegistry

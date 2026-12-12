@@ -14,7 +14,7 @@ from conftest import (
     write_workload,
 )
 
-import omnitensor.plugins.kernel_telemetry as kernel_telemetry
+import omnitensor.kernel_telemetry as kernel_telemetry
 import omnitensor.plugins.telemetry as plugin_telemetry
 import omnitensor.registry as registry
 import omnitensor.snapshot as snapshot_module

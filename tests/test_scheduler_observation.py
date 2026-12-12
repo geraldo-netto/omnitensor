@@ -164,7 +164,7 @@ def test_omni_0478_observer_requires_matching_publisher_and_samples_the_helper(m
 
 
 def test_direct_observer_reports_absent_helper(tmp_path, monkeypatch):
-    from omnitensor.plugins.kernel_telemetry import UnixSocketAggregateSource
+    from omnitensor.kernel_telemetry import UnixSocketAggregateSource
 
     monkeypatch.setattr(
         obs, "UnixSocketAggregateSource", lambda: UnixSocketAggregateSource(tmp_path / "absent")
