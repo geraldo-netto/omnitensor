@@ -1,0 +1,336 @@
+{
+  "issue": "OMNI-0085",
+  "source": {
+    "title": "M100 dataset: time-aggregated data for anomaly detection",
+    "url": "https://zenodo.org/records/7541722",
+    "authors": [
+      "Borghesi, Andrea",
+      "Di Santi, Carmine",
+      "Molan, Martin",
+      "Ardebili, Mohsen Seyedkazemi",
+      "Mauri, Alessio",
+      "Guarrasi, Massimiliano",
+      "Galetti, Daniela",
+      "Cestari, Mirko",
+      "Barchi, Francesco",
+      "Benini, Luca",
+      "Beneventi, Francesco",
+      "Bartolini, Andrea"
+    ],
+    "license": "CC BY 4.0",
+    "files": {
+      "0.tar": "md5:ae8a04b847562dfa807863100dc6777d",
+      "1.tar": "md5:6313d691ce2e280bb363681983b2decf"
+    }
+  },
+  "recipe": "labelled-sensor-window-v1",
+  "sourceCommit": "7d94fe5",
+  "method": "Train on rack 0 before 2022-01-01 UTC. Test on rack 1 from 2022-01-01 UTC onward. Eight contiguous 15-minute samples per window, wholly on the same node. Training endpoints every 192 rows, test endpoints every 8. Input channels are ambient_avg and dimm0_temp_avg rounded to millidegrees Celsius, plus fan0_0_avg rounded to RPM. Reject nonfinite or out-of-contract readings and gaps. No class-balancing by resampling. Use production balanced logistic fitting, log1p readings and three zero health-indicator inputs per channel. Model inputs exclude Nagios status; use endpoint status 0 as baseline and 2 as critical. Exclude all other endpoint statuses. These are node alerts, not confirmed component fault diagnoses.",
+  "labelReference": "https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/pluginapi.html",
+  "gates": {
+    "minAuc": 0.6,
+    "minRecallAtHalf": 0.5,
+    "maxFalsePositiveRateAtHalf": 0.1
+  },
+  "training": {
+    "10.parquet": {
+      "raw": 83923,
+      "windows": 239,
+      "critical": 2
+    },
+    "11.parquet": {
+      "raw": 83919,
+      "windows": 239,
+      "critical": 2
+    },
+    "13.parquet": {
+      "raw": 83921,
+      "windows": 239,
+      "critical": 1
+    },
+    "14.parquet": {
+      "raw": 83925,
+      "windows": 239,
+      "critical": 5
+    },
+    "16.parquet": {
+      "raw": 79992,
+      "windows": 240,
+      "critical": 6
+    },
+    "17.parquet": {
+      "raw": 83918,
+      "windows": 238,
+      "critical": 1
+    },
+    "18.parquet": {
+      "raw": 83923,
+      "windows": 236,
+      "critical": 27
+    },
+    "19.parquet": {
+      "raw": 81847,
+      "windows": 236,
+      "critical": 29
+    },
+    "2.parquet": {
+      "raw": 79989,
+      "windows": 239,
+      "critical": 13
+    },
+    "3.parquet": {
+      "raw": 72944,
+      "windows": 118,
+      "critical": 79
+    },
+    "4.parquet": {
+      "raw": 82403,
+      "windows": 117,
+      "critical": 78
+    },
+    "5.parquet": {
+      "raw": 75952,
+      "windows": 118,
+      "critical": 79
+    },
+    "6.parquet": {
+      "raw": 82604,
+      "windows": 118,
+      "critical": 79
+    },
+    "7.parquet": {
+      "raw": 83920,
+      "windows": 239,
+      "critical": 4
+    },
+    "8.parquet": {
+      "raw": 83922,
+      "windows": 239,
+      "critical": 5
+    },
+    "9.parquet": {
+      "raw": 83923,
+      "windows": 240,
+      "critical": 1
+    }
+  },
+  "holdout": {
+    "20.parquet": {
+      "raw": 86648,
+      "windows": 3206,
+      "critical": 21
+    },
+    "21.parquet": {
+      "raw": 86649,
+      "windows": 3158,
+      "critical": 95
+    },
+    "22.parquet": {
+      "raw": 86648,
+      "windows": 3206,
+      "critical": 20
+    },
+    "23.parquet": {
+      "raw": 86649,
+      "windows": 3205,
+      "critical": 37
+    },
+    "24.parquet": {
+      "raw": 86649,
+      "windows": 3160,
+      "critical": 16
+    },
+    "25.parquet": {
+      "raw": 86648,
+      "windows": 3206,
+      "critical": 40
+    },
+    "26.parquet": {
+      "raw": 86648,
+      "windows": 3206,
+      "critical": 38
+    },
+    "27.parquet": {
+      "raw": 85023,
+      "windows": 2996,
+      "critical": 48
+    },
+    "28.parquet": {
+      "raw": 86649,
+      "windows": 3159,
+      "critical": 15
+    },
+    "29.parquet": {
+      "raw": 86650,
+      "windows": 3160,
+      "critical": 9
+    },
+    "31.parquet": {
+      "raw": 86648,
+      "windows": 3160,
+      "critical": 29
+    },
+    "32.parquet": {
+      "raw": 86649,
+      "windows": 3148,
+      "critical": 9
+    },
+    "33.parquet": {
+      "raw": 86649,
+      "windows": 3160,
+      "critical": 20
+    },
+    "35.parquet": {
+      "raw": 86649,
+      "windows": 3160,
+      "critical": 43
+    },
+    "36.parquet": {
+      "raw": 86648,
+      "windows": 3205,
+      "critical": 56
+    },
+    "37.parquet": {
+      "raw": 86649,
+      "windows": 3205,
+      "critical": 22
+    },
+    "38.parquet": {
+      "raw": 86648,
+      "windows": 2999,
+      "critical": 155
+    }
+  },
+  "quality": {
+    "pooled": {
+      "auc": 0.7040151151844599,
+      "recallAtHalf": 0.08320950965824665,
+      "falsePositiveRateAtHalf": 0.012748463018142043,
+      "faultExamples": 673,
+      "baselineExamples": 53026
+    },
+    "20.parquet": {
+      "auc": 0.6830530014203483,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.010047095761381476,
+      "faultExamples": 21,
+      "baselineExamples": 3185
+    },
+    "21.parquet": {
+      "auc": 0.7654449542072616,
+      "recallAtHalf": 0.30526315789473685,
+      "falsePositiveRateAtHalf": 0.009141364675155077,
+      "faultExamples": 95,
+      "baselineExamples": 3063
+    },
+    "22.parquet": {
+      "auc": 0.8755963590709354,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.0006277463904582549,
+      "faultExamples": 20,
+      "baselineExamples": 3186
+    },
+    "23.parquet": {
+      "auc": 0.5055879743379743,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.004103535353535354,
+      "faultExamples": 37,
+      "baselineExamples": 3168
+    },
+    "24.parquet": {
+      "auc": 0.8074506997455471,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.011450381679389313,
+      "faultExamples": 16,
+      "baselineExamples": 3144
+    },
+    "25.parquet": {
+      "auc": 0.5660770688566014,
+      "recallAtHalf": 0.025,
+      "falsePositiveRateAtHalf": 0.0018951358180669614,
+      "faultExamples": 40,
+      "baselineExamples": 3166
+    },
+    "26.parquet": {
+      "auc": 0.7456472620946305,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.010101010101010102,
+      "faultExamples": 38,
+      "baselineExamples": 3168
+    },
+    "27.parquet": {
+      "auc": 0.6374024762550882,
+      "recallAtHalf": 0.020833333333333332,
+      "falsePositiveRateAtHalf": 0.0,
+      "faultExamples": 48,
+      "baselineExamples": 2948
+    },
+    "28.parquet": {
+      "auc": 0.7439567430025446,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.0015903307888040711,
+      "faultExamples": 15,
+      "baselineExamples": 3144
+    },
+    "29.parquet": {
+      "auc": 0.8651574456080962,
+      "recallAtHalf": 0.1111111111111111,
+      "falsePositiveRateAtHalf": 0.003490955252300857,
+      "faultExamples": 9,
+      "baselineExamples": 3151
+    },
+    "31.parquet": {
+      "auc": 0.6218790955847532,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.016927499201533056,
+      "faultExamples": 29,
+      "baselineExamples": 3131
+    },
+    "32.parquet": {
+      "auc": 0.9257725390251672,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.0012742911755336094,
+      "faultExamples": 9,
+      "baselineExamples": 3139
+    },
+    "33.parquet": {
+      "auc": 0.6921974522292994,
+      "recallAtHalf": 0.05,
+      "falsePositiveRateAtHalf": 0.05191082802547771,
+      "faultExamples": 20,
+      "baselineExamples": 3140
+    },
+    "35.parquet": {
+      "auc": 0.6046063970275534,
+      "recallAtHalf": 0.0,
+      "falsePositiveRateAtHalf": 0.0028873917228103944,
+      "faultExamples": 43,
+      "baselineExamples": 3117
+    },
+    "36.parquet": {
+      "auc": 0.7823458694370095,
+      "recallAtHalf": 0.017857142857142856,
+      "falsePositiveRateAtHalf": 0.007303906001905367,
+      "faultExamples": 56,
+      "baselineExamples": 3149
+    },
+    "37.parquet": {
+      "auc": 0.8377459800645475,
+      "recallAtHalf": 0.22727272727272727,
+      "falsePositiveRateAtHalf": 0.005026704366949419,
+      "faultExamples": 22,
+      "baselineExamples": 3183
+    },
+    "38.parquet": {
+      "auc": 0.8147066829998639,
+      "recallAtHalf": 0.10967741935483871,
+      "falsePositiveRateAtHalf": 0.08544303797468354,
+      "faultExamples": 155,
+      "baselineExamples": 2844
+    }
+  },
+  "truePositives": 56,
+  "falsePositives": 676,
+  "qualified": false,
+  "decision": "Withhold publication. The held-out rack failed the minimum recall at the fixed 0.5 threshold. Independent desktop component fault and missing-sensor evidence is still required."
+}
