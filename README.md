@@ -72,7 +72,8 @@ key is created, reused, protected, and exposed as public trust metadata.
 
 ## Backend hierarchy
 
-`gpu > npu > tpu` — no CPU backend by design: the CPU is the scarcest shared
+Production scheduling uses GPU and existing NPU adapters. TPU execution is disabled.
+There is no CPU backend by design: the CPU is the scarcest shared
 resource on the host and OmniTensor never schedules inference onto it. When no
 accelerator is available a workload reports `unavailable` with a reason instead
 of falling back.
@@ -81,7 +82,7 @@ of falling back.
 | --- | --- | --- |
 | `gpu` | `/dev/dri/renderD*`, sysfs vendor id | ncnn Vulkan compute (primary — any Mesa/RADV/ANV/NVIDIA Vulkan driver); ONNX Runtime CUDA/ROCm as optional second lane |
 | `npu` | `/dev/accel/accel*` (kernel accel subsystem), sysfs vendor id | OpenVINO (`NPU` device) |
-| `tpu` | Coral PCIe `/dev/apex_*`, Coral USB `18d1:9302` | `tflite-runtime` + `libedgetpu.so.1` delegate |
+| `tpu` | Coral PCIe `/dev/apex_*`, Coral USB `18d1:9302` | Discovered hardware is reported as disabled. The service does not construct its Coral executor or mount Coral devices in workers. |
 
 A missing runtime library or execution provider marks the backend unavailable
 with an explicit reason; it never crashes the service or blocks snapshot
@@ -119,7 +120,7 @@ model format is compatible; otherwise the profile reports `unavailable`.
 
 ```sh
 pip install .[dev]          # development
-pip install .[gpu,npu,tpu]  # runtime extras per available hardware
+pip install .[gpu,npu]  # runtime extras per available hardware
 pip install .[convert] 'packaging/omnitensor-training[train]' # separate producer environment
 ```
 

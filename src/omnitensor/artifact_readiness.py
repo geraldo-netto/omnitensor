@@ -165,11 +165,7 @@ def plugin_accelerator_devices(
 ) -> dict[str, Path]:
     paths: dict[str, Path] = {}
     for device in devices:
-        if device.backend == "tpu" and device.kind == "pcie":
-            index = device.id.removeprefix("tpu-pcie-")
-            if index.isdecimal():
-                paths.setdefault("tpu", Path("/dev") / f"apex_{index}")
-        elif (
+        if (
             device.backend == "gpu"
             and device.kind == "dri"
             and (gpu_device_id is None or device.id == gpu_device_id)

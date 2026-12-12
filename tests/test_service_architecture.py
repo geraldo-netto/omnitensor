@@ -41,7 +41,6 @@ from omnitensor.dispatch import InferenceJobDispatcher
 from omnitensor.execution import _build_executor, build_executors
 from omnitensor.executors.gpu import CompositeGpuExecutor, GpuExecutor
 from omnitensor.executors.npu import NpuExecutor
-from omnitensor.executors.tpu import TpuExecutor
 from omnitensor.executors.vulkan import VulkanGpuExecutor
 from omnitensor.host import (
     EventDrivenDeviceDiscovery,
@@ -1049,8 +1048,7 @@ def test_executor_factory_binds_each_backend_and_presence_exactly():
     npu = _build_executor("npu", False)
     gpu = _build_executor("gpu", True)
 
-    assert isinstance(tpu, TpuExecutor)
-    assert tpu._device_present is True
+    assert tpu.availability().reason == "TPU execution is disabled"
     assert isinstance(npu, NpuExecutor)
     assert npu._device_present is False
     assert isinstance(gpu, CompositeGpuExecutor)
@@ -1082,7 +1080,7 @@ def test_executor_composition_reuses_only_complete_unchanged_history():
     assert changed["tpu"] is not same["tpu"]
     assert changed["npu"] is same["npu"]
     assert changed["gpu"] is same["gpu"]
-    assert changed["tpu"]._device_present is True
+    assert not changed["tpu"].availability().available
 
 
 def test_a_rebuild_closes_the_executors_it_replaced_and_keeps_the_reused_ones():

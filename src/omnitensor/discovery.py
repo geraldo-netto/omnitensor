@@ -38,6 +38,7 @@ GPU_VENDOR_NAMES = {
 # Routing hierarchy, most preferred first: a profile that states no
 # preference of its own is offered these lanes in this order.
 BACKENDS = ("gpu", "npu", "tpu")
+TPU_DISABLED_REASON = "TPU execution is disabled"
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,8 @@ def detect_tpu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device 
             Device(
                 id=f"tpu-pcie-{index}",
                 backend="tpu",
+                available=False,
+                reason=TPU_DISABLED_REASON,
                 name=f"Coral PCIe Edge TPU{suffix}",
                 kind="pcie",
             )
@@ -129,6 +132,8 @@ def detect_tpu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device 
                 Device(
                     id="tpu-usb",
                     backend="tpu",
+                    available=False,
+                    reason=TPU_DISABLED_REASON,
                     name=name,
                     kind="usb",
                     vendor=f"{vendor}:{product}",

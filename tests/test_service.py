@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from conftest import add_gpu, add_npu, add_pcie_tpu, sample_manifest, write_workload
 from hypothesis import given
 from hypothesis import strategies as st
@@ -142,7 +143,6 @@ def test_plugin_accelerator_devices_exposes_only_supported_device_nodes(fake_nod
     )
 
     assert service._plugin_runtime._accelerator_devices() == {
-        "tpu": Path("/dev/apex_0"),
         "gpu": Path("/dev/dri/renderD128"),
         "npu": Path("/dev/accel/accel0"),
     }
@@ -356,10 +356,20 @@ def test_profile_identity_includes_installed_plugins_for_device_selection(fake_n
 
 
 @given(index=st.integers(min_value=0, max_value=999_999))
-def test_pcie_tpu_device_mapping_preserves_the_discovered_index(index):
+def test_omni_0198_workers_cannot_mount_a_detected_coral(index):
     device = Device(f"tpu-pcie-{index}", "tpu", "TPU", "pcie")
+    assert "tpu" not in plugin_accelerator_devices((device,))
 
-    assert plugin_accelerator_devices((device,)) == {"tpu": Path(f"/dev/apex_{index}")}
+
+def test_omni_0198_detected_coral_reports_disabled_and_refuses_inference(fake_nodes):
+    add_pcie_tpu(fake_nodes)
+    devices = detect_devices(fake_nodes)
+    coral = next(device for device in devices if device.backend == "tpu")
+    assert not coral.available
+    executor = build_executors(devices)["tpu"]
+    assert executor.availability() == Availability(False, coral.reason, "runtime-unusable")
+    with pytest.raises(RuntimeError, match="TPU execution is disabled"):
+        executor.run("unused.tflite", [])
 
 
 def test_default_plugin_runtime_receives_exact_host_owned_resources(
@@ -455,7 +465,7 @@ def test_build_executors_marks_absent_backends(fake_nodes):
 def test_build_executors_reuses_only_unchanged_device_adapters():
     tpu = Device(id="tpu-a", backend="tpu", name="TPU A", kind="pcie")
     first = build_executors([tpu])
-    interpreters = first["tpu"]._models
+    compiled_models = first["npu"]._models
 
     same = build_executors(
         [tpu],
@@ -463,7 +473,7 @@ def test_build_executors_reuses_only_unchanged_device_adapters():
         previous_executors=first,
     )
     assert same["tpu"] is first["tpu"]
-    assert same["tpu"]._models is interpreters
+    assert same["npu"]._models is compiled_models
     assert same["npu"] is first["npu"]
     assert same["gpu"] is first["gpu"]
 

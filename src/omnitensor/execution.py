@@ -2,30 +2,24 @@
 
 from __future__ import annotations
 
-from .discovery import BACKENDS
-from .executors.base import DEVICE_ABSENT, Availability, close_executor
+from .discovery import BACKENDS, TPU_DISABLED_REASON
+from .executors.base import DEVICE_ABSENT, RUNTIME_UNUSABLE, Availability, close_executor
 from .executors.gpu import CompositeGpuExecutor, GpuExecutor
 from .executors.npu import NpuExecutor
-from .executors.tpu import TpuExecutor
 from .executors.vulkan import UNMATCHABLE_DEVICE_ID, VulkanDeviceRequest, VulkanGpuExecutor
 
 
-class _UnavailableSelectedGpuExecutor:
-    backend = "gpu"
-
-    def __init__(self, device_id: str, model_formats: frozenset[str]) -> None:
-        self._device_id = device_id
-        self.model_formats = model_formats
+class _UnavailableExecutor:
+    def __init__(self, backend: str, formats: frozenset[str], status: Availability) -> None:
+        self.backend = backend
+        self.model_formats = formats
+        self._status = status
 
     def availability(self) -> Availability:
-        return Availability(
-            False,
-            f"Selected GPU {self._device_id} is unavailable",
-            DEVICE_ABSENT,
-        )
+        return self._status
 
     def run(self, _model_path: str, _inputs: list):
-        raise RuntimeError(f"Selected GPU {self._device_id} is unavailable")
+        raise RuntimeError(self._status.reason)
 
 
 class ExecutorSet(dict):
@@ -43,7 +37,11 @@ class ExecutorSet(dict):
             return selected
         executor = self.device_executors.get(gpu_device_id)
         if executor is None:
-            executor = _UnavailableSelectedGpuExecutor(gpu_device_id, self["gpu"].model_formats)
+            executor = _UnavailableExecutor(
+                "gpu",
+                self["gpu"].model_formats,
+                Availability(False, f"Selected GPU {gpu_device_id} is unavailable", DEVICE_ABSENT),
+            )
         selected["gpu"] = executor
         return selected
 
@@ -95,7 +93,11 @@ def _vulkan_request(device) -> VulkanDeviceRequest:
 
 def _build_executor(backend: str, device_present: bool, device=None):
     if backend == "tpu":
-        return TpuExecutor(device_present)
+        return _UnavailableExecutor(
+            backend,
+            frozenset({"tflite-edgetpu"}),
+            Availability(False, TPU_DISABLED_REASON, RUNTIME_UNUSABLE),
+        )
     if backend == "npu":
         return NpuExecutor(device_present)
     return CompositeGpuExecutor(
