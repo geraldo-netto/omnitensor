@@ -1,7 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "selected-text-tools",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "capabilities": [
     "explicit-selection",
     "selected-text-question-answering",
@@ -46,6 +46,11 @@
             "if": {"properties": {"operation": {"const": "ask"}}, "required": ["operation"]},
             "then": {"required": ["question"]},
             "else": {"not": {"required": ["question"]}}
+          },
+          {
+            "if": {"properties": {"operation": {"const": "translate"}}, "required": ["operation"]},
+            "then": {"required": ["language"]},
+            "else": {"not": {"required": ["language"]}}
           }
         ]
       },

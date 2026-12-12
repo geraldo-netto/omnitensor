@@ -24,6 +24,7 @@ from omnitensor.plugins.selected_text import (
     SelectedTextPlugin,
     _control_text,
     _validated_language,
+    _validated_parameters,
     _validated_question,
     grounded_selected_text_result,
     selected_text_task,
@@ -608,3 +609,43 @@ def test_public_evidence_digest_and_span_round_trip_any_explicit_unicode(selecti
         "span": {"start": 0, "end": len(selection)},
         "textSha256": digest,
     }
+
+
+_INPUT_SCHEMA = json.loads(
+    (Path(__file__).parents[1] / "plugin-manifests/selected-text-tools.json").read_text(
+        encoding="utf-8"
+    )
+)["plugin"]["schemas"]["input"]
+
+
+@given(
+    operation=st.sampled_from(sorted(_INPUT_SCHEMA["properties"]["operation"]["enum"])),
+    language=st.one_of(st.none(), st.just("Hebrew")),
+    question=st.one_of(st.none(), st.just("What does it mean?")),
+)
+def test_omni_0682_the_published_schema_refuses_what_the_plugin_refuses(
+    operation, language, question
+):
+    """A client can mark the field before submitting, not after the job fails.
+
+    The plugin refused a translation with no language, and a language beside
+    any other operation, once the job had been submitted; the manifest said
+    nothing about either. The schema and `_validated_parameters` now agree on
+    every combination.
+    """
+    from jsonschema import Draft202012Validator
+
+    payload = {"selection": "Some text.", "operation": operation}
+    if language is not None:
+        payload["language"] = language
+    if question is not None:
+        payload["question"] = question
+    schema_accepts = not list(Draft202012Validator(_INPUT_SCHEMA).iter_errors(payload))
+    try:
+        _validated_parameters(operation, language, question)
+    except SelectedTextError:
+        plugin_accepts = False
+    else:
+        plugin_accepts = True
+
+    assert schema_accepts == plugin_accepts, payload
