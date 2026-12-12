@@ -630,6 +630,8 @@ def test_ci_matrix_is_derived_from_manifest_and_runs_the_same_campaign():
     assert 'omnitensor-mutmut = "omnitensor.mutation_engine:main"' in project
     project_document = tomllib.loads(project)
     required = {
+        "AGENTS.md",
+        "uv.lock",
         "scripts/",
         "benchmarks/",
         "packaging/omnitensor-training/pyproject.toml",

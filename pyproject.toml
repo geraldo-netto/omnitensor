@@ -127,6 +127,8 @@ also_copy = [
     "packaging/omnitensor-training/LICENSE",
     "packaging/omnitensor-training/README.md",
     "LICENSE",
+    "AGENTS.md",
+    "uv.lock",
     "TODO.md",
     "schemas/",
     "scripts/",
