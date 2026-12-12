@@ -1,0 +1,38 @@
+{
+  "issues": [
+    "OMNI-0094"
+  ],
+  "fixture": {
+    "baseline": "rtptorrent.json",
+    "baselineSha256": "891341cfd58d79f381189b5ca867fffab181ec1649dffcffa3fc53bd94ce8dbd"
+  },
+  "model": "ExtraTreesClassifier",
+  "configuration": {
+    "seed": 20261212,
+    "estimators": 256,
+    "engine": "scikit-learn 1.6.1",
+    "numpy": "2.2.6",
+    "backend": "CPU reference trial",
+    "productionBinding": false
+  },
+  "method": "Fit one risk head and four independent package heads with min_samples_leaf=2 and balanced class weights. Each package head trains only on builds that executed that package. Same twelve path features, split, mandatory check and optional-check ranking rules as the Titan baseline.",
+  "results": {
+    "training": 112,
+    "holdout": 29,
+    "treeNodes": 39128,
+    "riskAuc": 0.4595238095238095,
+    "mrr": 0.619047619047619,
+    "ranked": 7,
+    "checkNames": [
+      "com.thinkaurelius.titan.blueprints",
+      "com.thinkaurelius.titan.diskstorage.cassandra.astyanax",
+      "com.thinkaurelius.titan.diskstorage.cassandra.thrift",
+      "com.thinkaurelius.titan.graphdb.astyanax"
+    ],
+    "models": 5,
+    "sklearn": "1.6.1",
+    "seed": 20261212,
+    "treesPerOutput": 256
+  },
+  "decision": "Retain the simpler Titan-specific model for evaluation. Both risk and ranking degraded. General use needs target-project checks and validation."
+}
