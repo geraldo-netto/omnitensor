@@ -4,7 +4,6 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
-| OMNI-0673 | open | low | xs | `omnitensor-verify-install` reads the clock once in `acceptance_cli.main` (`src/omnitensor/acceptance_cli.py:143`) before any check runs, then judges the snapshot against it in `check_snapshot`. The earlier `control` check sends `apply-command`, which makes the service publish a fresh snapshot, so on a slow first run straight after `systemctl --user restart` (ncnn device probing, discovery) the new `generatedAt` lands after the stale `now_ms` and the check fails with "snapshot is stamped 2060 ms in the future" (seen 2026-12-12 on redeploy; an immediate rerun passed). Read the clock when the snapshot is read (inject a clock callable rather than a value) and add a regression where the snapshot is published after the report starts. |
 
 ## Blocked / Deferred
 

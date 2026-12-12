@@ -352,9 +352,26 @@ def test_the_bus_check_rejects_an_accepted_invalid_command():
     assert "was not rejected" in check.detail
 
 
+def test_omni_0673_snapshot_published_after_verification_starts(tmp_path, fake_nodes, monkeypatch):
+    from omnitensor import acceptance_cli
+
+    # The control probe can publish a snapshot while the report is being built.
+    seconds = [1000]
+    monkeypatch.setattr("time.time", lambda: seconds[0])
+
+    def report_with_late_snapshot(snapshot_path, applet_root, applet_checksums, **clock):
+        seconds[0] += 3
+        path = snapshot_file(tmp_path, fake_nodes, generated_at_ms=seconds[0] * 1000)
+        assert path == snapshot_path
+        return verify_installation([check_snapshot(path, **clock)])
+
+    monkeypatch.setattr(acceptance_cli, "build_default_report", report_with_late_snapshot)
+    assert main(["--snapshot", str(tmp_path / "state.json")]) == 0
+
+
 def test_a_fresh_contract_valid_snapshot_passes(tmp_path, fake_nodes):
     path = snapshot_file(tmp_path, fake_nodes, generated_at_ms=1_000_000)
-    check = check_snapshot(path, now_ms=1_005_000, max_age_ms=30_000)
+    check = check_snapshot(path, clock_ms=lambda: 1_005_000, max_age_ms=30_000)
     assert check.ok is True
     assert "5000 ms old" in check.detail
 
@@ -362,13 +379,13 @@ def test_a_fresh_contract_valid_snapshot_passes(tmp_path, fake_nodes):
 def test_a_stale_snapshot_fails_even_though_it_is_valid(tmp_path, fake_nodes):
     """The failure that looks most like success: the applet renders it happily."""
     path = snapshot_file(tmp_path, fake_nodes, generated_at_ms=1_000_000)
-    check = check_snapshot(path, now_ms=1_060_000, max_age_ms=30_000)
+    check = check_snapshot(path, clock_ms=lambda: 1_060_000, max_age_ms=30_000)
     assert check.ok is False
     assert "60000 ms old" in check.detail
 
 
 def test_a_missing_snapshot_fails(tmp_path):
-    check = check_snapshot(tmp_path / "absent.json", now_ms=1)
+    check = check_snapshot(tmp_path / "absent.json", clock_ms=lambda: 1)
     assert check.ok is False
     assert "no snapshot" in check.detail
 
@@ -376,7 +393,7 @@ def test_a_missing_snapshot_fails(tmp_path):
 def test_an_unreadable_snapshot_fails(tmp_path):
     path = tmp_path / "state.json"
     path.write_text("{nope", encoding="utf-8")
-    check = check_snapshot(path, now_ms=1)
+    check = check_snapshot(path, clock_ms=lambda: 1)
     assert check.ok is False
     assert "unreadable" in check.detail
 
@@ -384,7 +401,7 @@ def test_an_unreadable_snapshot_fails(tmp_path):
 def test_a_snapshot_that_violates_the_contract_fails(tmp_path):
     path = tmp_path / "state.json"
     path.write_text(json.dumps({"version": 1}), encoding="utf-8")
-    check = check_snapshot(path, now_ms=1)
+    check = check_snapshot(path, clock_ms=lambda: 1)
     assert check.ok is False
     assert "violates contract" in check.detail
 
@@ -537,7 +554,7 @@ def test_a_snapshot_read_a_moment_after_it_was_written_is_not_negative(tmp_path,
     """Publisher and verifier read the same clock microseconds apart."""
     path = snapshot_file(tmp_path, fake_nodes, generated_at_ms=1_000_100)
 
-    check = check_snapshot(path, now_ms=1_000_000, max_age_ms=30_000)
+    check = check_snapshot(path, clock_ms=lambda: 1_000_000, max_age_ms=30_000)
 
     assert check.ok is True
     assert "0 ms old" in check.detail
@@ -548,7 +565,7 @@ def test_a_snapshot_stamped_in_the_future_fails_rather_than_reading_as_fresh(tmp
     """A future timestamp would otherwise pass the staleness check forever."""
     path = snapshot_file(tmp_path, fake_nodes, generated_at_ms=2_000_000)
 
-    check = check_snapshot(path, now_ms=1_000_000, max_age_ms=30_000)
+    check = check_snapshot(path, clock_ms=lambda: 1_000_000, max_age_ms=30_000)
 
     assert check.ok is False
     assert "in the future" in check.detail

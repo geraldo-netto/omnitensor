@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from . import paths
@@ -51,7 +51,7 @@ def load_applet_checksums(path: Path) -> dict[str, str]:
 def build_default_report(
     *,
     snapshot_path: Path,
-    now_ms: int,
+    clock_ms: Callable[[], int],
     applet_root: Path | None = None,
     applet_checksums: Path | None = None,
     service: ServiceProbe | None = None,
@@ -91,7 +91,7 @@ def build_default_report(
             )
         ),
         bus_check(bus or socket_probe()),
-        snapshot_check(snapshot_path, now_ms=now_ms),
+        snapshot_check(snapshot_path, clock_ms=clock_ms),
         backends_check(),
         confinement_check(),
     ]
@@ -140,7 +140,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     builder = build_default_report
     report = builder(
         snapshot_path=arguments.snapshot,
-        now_ms=int(time.time() * 1000),
+        clock_ms=lambda: int(time.time() * 1000),
         applet_root=arguments.applet_root,
         applet_checksums=arguments.applet_checksums,
     )

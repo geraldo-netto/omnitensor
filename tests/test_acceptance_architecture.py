@@ -167,7 +167,7 @@ def test_cli_builder_seam_preserves_arguments_and_exact_output(
     assert captured[0]["snapshot_path"] == snapshot
     assert captured[0]["applet_root"] is None
     assert captured[0]["applet_checksums"] is None
-    assert isinstance(captured[0]["now_ms"], int)
+    assert isinstance(captured[0]["clock_ms"](), int)
     assert capsys.readouterr().out == "PASS  service: active\n"
 
 
@@ -256,7 +256,7 @@ def test_default_report_runs_every_host_check_and_the_applet_checks(monkeypatch,
 
     report = cli.build_default_report(
         snapshot_path=tmp_path / "state.json",
-        now_ms=1,
+        clock_ms=lambda: 1,
         applet_root=applet,
         applet_checksums=sums,
         service=object(),
@@ -283,7 +283,7 @@ def test_default_report_runs_every_host_check_and_the_applet_checks(monkeypatch,
     order.clear()
     cli.build_default_report(
         snapshot_path=tmp_path / "state.json",
-        now_ms=1,
+        clock_ms=lambda: 1,
         applet_root=tmp_path / "absent",
         service=object(),
         bus=object(),

@@ -254,7 +254,7 @@ def check_bus(probe: ControlProbe) -> Check:
 def check_snapshot(
     path: Path,
     *,
-    now_ms: int,
+    clock_ms: Callable[[], int],
     max_age_ms: int = DEFAULT_SNAPSHOT_MAX_AGE_MS,
 ) -> Check:
     try:
@@ -263,6 +263,7 @@ def check_snapshot(
         return Check("snapshot", False, f"no snapshot at {path}")
     except (OSError, ValueError) as error:
         return Check("snapshot", False, f"snapshot is unreadable: {error}")
+    now_ms = clock_ms()
     validator = validate_document
     violations = validator("runtime-snapshot.schema.json", document)
     if violations:
