@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .atomicio import write_json_atomic
-from .plugin_admission import MAX_CONCURRENT_LIMIT
+from .plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
 
 MIN_WEIGHT = 1
 MAX_WEIGHT = 5
@@ -139,7 +139,14 @@ class PolicyState:
             if gpu_layers is not None:
                 entry["gpuLayers"] = gpu_layers
             profiles[profile_id] = entry
-        document = {"revision": self.revision, "paused": self.paused, "profiles": profiles}
+        document = {
+            "revision": self.revision,
+            "paused": self.paused,
+            # Published whether or not a person chose, so a client can say
+            # what handing the choice back comes to without guessing it.
+            "runtimePluginSlots": DEFAULT_MAX_CONCURRENT,
+            "profiles": profiles,
+        }
         if self.default_devices:
             document["defaultDevices"] = dict(sorted(self.default_devices.items()))
         if self.plugin_slots is not None:

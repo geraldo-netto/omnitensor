@@ -103,7 +103,7 @@ def snapshot_blocks(**overrides) -> dict:
         "inputs": {"roots": [], "maxBytes": 0},
         "selected_files": {"roots": [], "maxBytes": 0},
         "kernel_telemetry": KernelAggregate(KernelTelemetryState.HELPER_ABSENT).document(),
-        "policy": {"revision": 0, "paused": False, "profiles": {}},
+        "policy": {"revision": 0, "paused": False, "runtimePluginSlots": 4, "profiles": {}},
     }
     blocks.update(overrides)
     return blocks

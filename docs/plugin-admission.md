@@ -74,7 +74,9 @@ from 1 to 32, or `null` to hand the width back to the runtime. The runtime
 stores it in the policy file, applies it at once — a wider pool serves what
 waits straight away, a narrower one lets running jobs finish — and publishes it
 at `policy.pluginSlots` in the snapshot (absent while the runtime's own width
-applies) and `portfolio.pluginSlots` in the acknowledgement. It used to be the
+applies) and `portfolio.pluginSlots` in the acknowledgement. The runtime's own
+width is always published as `policy.runtimePluginSlots`, so a client can say
+what handing the choice back comes to without guessing it. It used to be the
 unit environment variable `OMNITENSOR_PLUGIN_SLOTS`, which no client could
 change; that variable is no longer read (OMNI-0676).
 
