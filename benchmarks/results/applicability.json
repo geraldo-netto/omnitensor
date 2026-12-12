@@ -558,6 +558,34 @@
       ]
     },
     {
+      "archivedIn": "698c134f79b5aa22db1f2c8fd2d59f08ac2bb395",
+      "report": "hebrew-generic-vs-dedicated/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "dictalm2-hebrew-q4-k-m[dedicated-hebrew-runtime]",
+          "runtimeSchemaSha256": "2067ebbe1d2c1393ace375f77d27c19b762c9d35d0aae713392b167be9568a52",
+          "workload": "selected-text-tools"
+        },
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 0,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "no-documents",
+          "modelId": "dictalm2-hebrew-q4-k-m[generic-adapter]",
+          "runtimeSchemaSha256": "2067ebbe1d2c1393ace375f77d27c19b762c9d35d0aae713392b167be9568a52",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
       "archivedIn": "d25f74213d295c9dee37c1612ac82e749166a1b6",
       "report": "hebrew-runtime/benchmark.json",
       "runs": [
@@ -730,7 +758,7 @@
       ]
     },
     {
-      "archivedIn": "0159f21d3a19b06ef669f204d0df0e02c6ca3bc8",
+      "archivedIn": "2db3cb0165005334afa3da79cd87150122cc8346",
       "report": "qwen3-4b-organizer/benchmark.json",
       "runs": [
         {
