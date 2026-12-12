@@ -1,0 +1,66 @@
+{
+  "sourceCommit": "48e82f358ab6cbcc35554d4571273967c75a6df1",
+  "baseline": "2026-12-12-control-recheck.json",
+  "baselineResultsSha256": "bd1e378174c8a0df2719edcb15d21c9764bc2f99bceb0097a142b6e9a3459bc9",
+  "additionalResultsSha256": "7792821053ddce42f26711448765185bfcad466362b40143479b742694a766d9",
+  "method": "Production sources are identical to the full baseline. Re-exercised its 74 survivors using the two strengthened test modules. Kept each baseline outcome unless the new tests killed that same mutant. Two of the 74 were unexercised by the additional tests and retain their prior surviving status.",
+  "additionalTestFiles": [
+    "tests/test_socket_transport.py",
+    "tests/test_publish_loop.py"
+  ],
+  "newlyKilled": {
+    "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1__init__": [
+      13,
+      14,
+      15,
+      16
+    ],
+    "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1_publish_tick": [
+      6,
+      17,
+      23,
+      24,
+      25,
+      26
+    ],
+    "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1_retract": [
+      4,
+      5
+    ],
+    "omnitensor.socket_transport.x__dispatch_table": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_is_served": [
+      3,
+      7,
+      8,
+      10,
+      11
+    ],
+    "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_serve": [
+      12,
+      13
+    ],
+    "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1stop": [
+      3,
+      5,
+      6
+    ]
+  },
+  "cumulativeOutcomes": {
+    "killed": 470,
+    "survived": 47,
+    "timeout": 2
+  },
+  "callablesAtThreshold": 39,
+  "callablesWithMutants": 42,
+  "belowThreshold": [
+    "omnitensor.runtime_api.x_no_inventory",
+    "omnitensor.socket_transport.x_default_socket_path",
+    "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1__init__"
+  ]
+}
