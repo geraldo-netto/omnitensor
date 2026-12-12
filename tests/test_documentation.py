@@ -25,7 +25,9 @@ def test_use_case_guide_distinguishes_delivered_and_local_models():
     assert "opt-in local recipe" in resource_row
     assert "restricted binding" in resource_row
     assert "pinned ncnn classifier" in visual_row
-    assert "Embedding/search remains" in visual_row
+    assert "met-object-holdout.json" in visual_row
+    assert "met-open-set-tags.json" in visual_row
+    assert "automatic tagging remains unqualified" in visual_row
     assert "other eight manifests" not in guide
 
 
