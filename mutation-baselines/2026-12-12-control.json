@@ -1,0 +1,450 @@
+{
+  "sourceCommit": "af883072a4cb3bbe3a3a442237f6e6c415302f19",
+  "scope": [
+    "src/omnitensor/runtime_api.py",
+    "src/omnitensor/socket_transport.py",
+    "src/omnitensor/publish_loop.py"
+  ],
+  "engine": "mutmut 3.7.0",
+  "operatorPolicy": "Project launcher, string literal mutations disabled",
+  "thresholdPercentPerCallable": 80,
+  "resultsSha256": "1042b7707b88f473e3441b4b7f907a78a57bb67a3a58692d6c640d570309f506",
+  "mutants": 514,
+  "outcomes": {
+    "killed": 414,
+    "survived": 99,
+    "timeout": 1
+  },
+  "callables": [
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1__init__",
+      "mutants": 22,
+      "killed": 18,
+      "survivingMutationIds": [
+        11,
+        14,
+        15,
+        20
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1_publish_tick",
+      "mutants": 18,
+      "killed": 17,
+      "survivingMutationIds": [
+        6
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1_retract",
+      "mutants": 7,
+      "killed": 7,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1_run_off_loop",
+      "mutants": 4,
+      "killed": 4,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1await_next",
+      "mutants": 14,
+      "killed": 13,
+      "survivingMutationIds": [
+        12
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1bind",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1changed",
+      "mutants": 5,
+      "killed": 5,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1content_of",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1heartbeat_due",
+      "mutants": 1,
+      "killed": 0,
+      "survivingMutationIds": [
+        1
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1publish_once",
+      "mutants": 4,
+      "killed": 3,
+      "survivingMutationIds": [
+        2
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1record_published",
+      "mutants": 3,
+      "killed": 3,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1request_publish",
+      "mutants": 4,
+      "killed": 4,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.publish_loop.x\u01c1SnapshotPublishLoop\u01c1run",
+      "mutants": 6,
+      "killed": 6,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x_no_inventory",
+      "mutants": 5,
+      "killed": 3,
+      "survivingMutationIds": [
+        2,
+        4
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1__init__",
+      "mutants": 9,
+      "killed": 9,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1_guarded",
+      "mutants": 11,
+      "killed": 8,
+      "survivingMutationIds": [
+        1,
+        2,
+        5
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1apply_command_text",
+      "mutants": 6,
+      "killed": 6,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1begin_invocation",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1cancel_job_text",
+      "mutants": 14,
+      "killed": 12,
+      "survivingMutationIds": [
+        5,
+        9
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1describe_capabilities_text",
+      "mutants": 7,
+      "killed": 6,
+      "survivingMutationIds": [
+        3
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1describe_contract_text",
+      "mutants": 8,
+      "killed": 6,
+      "survivingMutationIds": [
+        1,
+        4
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1describe_plugins_text",
+      "mutants": 7,
+      "killed": 5,
+      "survivingMutationIds": [
+        1,
+        4
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1job_result_text",
+      "mutants": 14,
+      "killed": 11,
+      "survivingMutationIds": [
+        5,
+        9,
+        11
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1resolve_alert_text",
+      "mutants": 27,
+      "killed": 24,
+      "survivingMutationIds": [
+        3,
+        7,
+        8
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.runtime_api.x\u01c1RuntimeAPI\u01c1submit_job_text",
+      "mutants": 14,
+      "killed": 12,
+      "survivingMutationIds": [
+        5,
+        9
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x__connected",
+      "mutants": 6,
+      "killed": 6,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x__dispatch_table",
+      "mutants": 9,
+      "killed": 4,
+      "survivingMutationIds": [
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x__error_reply",
+      "mutants": 2,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x__exchange",
+      "mutants": 34,
+      "killed": 19,
+      "survivingMutationIds": [
+        2,
+        9,
+        10,
+        11,
+        12,
+        13,
+        18,
+        19,
+        20,
+        21,
+        22,
+        24,
+        25,
+        26,
+        27
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x__salvaged_id",
+      "mutants": 10,
+      "killed": 3,
+      "survivingMutationIds": [
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x_call_control",
+      "mutants": 9,
+      "killed": 8,
+      "survivingMutationIds": [
+        1
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x_default_socket_path",
+      "mutants": 17,
+      "killed": 13,
+      "survivingMutationIds": [
+        5,
+        7,
+        12,
+        14
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x_encode_frame",
+      "mutants": 13,
+      "killed": 11,
+      "survivingMutationIds": [
+        5,
+        7
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x_read_frame",
+      "mutants": 34,
+      "killed": 28,
+      "survivingMutationIds": [
+        5,
+        13,
+        15,
+        21,
+        27,
+        32
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1__init__",
+      "mutants": 12,
+      "killed": 9,
+      "survivingMutationIds": [
+        5,
+        8,
+        10
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_encoded_reply",
+      "mutants": 9,
+      "killed": 9,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_is_served",
+      "mutants": 11,
+      "killed": 6,
+      "survivingMutationIds": [
+        3,
+        7,
+        8,
+        10,
+        11
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_peer_sender",
+      "mutants": 14,
+      "killed": 12,
+      "survivingMutationIds": [
+        12,
+        13
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_release_lock",
+      "mutants": 6,
+      "killed": 6,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_reply_for",
+      "mutants": 59,
+      "killed": 51,
+      "survivingMutationIds": [
+        13,
+        27,
+        30,
+        31,
+        50,
+        51,
+        52,
+        53
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1_serve",
+      "mutants": 13,
+      "killed": 10,
+      "survivingMutationIds": [
+        8,
+        12,
+        13
+      ],
+      "timedOutMutationIds": []
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1start",
+      "mutants": 37,
+      "killed": 30,
+      "survivingMutationIds": [
+        4,
+        6,
+        7,
+        9,
+        10,
+        23
+      ],
+      "timedOutMutationIds": [
+        26
+      ]
+    },
+    {
+      "selector": "omnitensor.socket_transport.x\u01c1SocketControlTransport\u01c1stop",
+      "mutants": 6,
+      "killed": 2,
+      "survivingMutationIds": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "timedOutMutationIds": []
+    }
+  ]
+}
