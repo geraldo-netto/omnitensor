@@ -1,0 +1,194 @@
+{
+  "source": "https://github.com/geraldo-netto/VulkanOCR/tree/431e8fba838d576660847fd454aed29951c05c97/samples",
+  "license": "MIT",
+  "attribution": "Geraldo Netto, VulkanOCR. Font attribution is included per image in the public ground truth.",
+  "method": "All four orientation cases, all clean script cases and both negative images in the pinned public corpus. One read per image through OmniTensor. Case-sensitive verbatim line matching, no normalization. Ink coverage is the fraction of high-contrast foreground pixels inside any returned original-coordinate bounding box on the four single-line orientation images; it does not measure box tightness.",
+  "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+  "ocrPort": "avafly-v6",
+  "cases": [
+    {
+      "caseId": "orientation-000deg",
+      "imageSha256": "a59c2bda4a0379962ebd339e4286cd41524ec523072b0e2ee26905e2a6aaebc7",
+      "targetLines": 1,
+      "exactTargetLines": 1,
+      "returnedLines": 1,
+      "exactImage": true,
+      "inkFractionInsideBoxes": 1.0
+    },
+    {
+      "caseId": "orientation-090deg",
+      "imageSha256": "0612fe6dbbf71c7d4075a7e85b25ca0d7b5274e6d46e6f582acd93de1d49b419",
+      "targetLines": 1,
+      "exactTargetLines": 1,
+      "returnedLines": 1,
+      "exactImage": true,
+      "inkFractionInsideBoxes": 1.0
+    },
+    {
+      "caseId": "orientation-180deg",
+      "imageSha256": "7a12f98d5dce83c88210eb8897a1c114df8c0552328324260b5952491af9d80a",
+      "targetLines": 1,
+      "exactTargetLines": 0,
+      "returnedLines": 1,
+      "exactImage": false,
+      "inkFractionInsideBoxes": 1.0
+    },
+    {
+      "caseId": "orientation-270deg",
+      "imageSha256": "a6dc75cb5adc8b138ea2d377b1f21de5f158f1e50593db714cd0299281a3a604",
+      "targetLines": 1,
+      "exactTargetLines": 0,
+      "returnedLines": 1,
+      "exactImage": false,
+      "inkFractionInsideBoxes": 1.0
+    },
+    {
+      "caseId": "russian-cyrillic-clean",
+      "imageSha256": "b5cc960a123e21908f0b73e5b057cd5f34c733a017814ac2f5e708f5222af362",
+      "targetLines": 2,
+      "exactTargetLines": 0,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "greek-clean",
+      "imageSha256": "df485823097d67fd7fed2bd92f51725b127855fe9e884a16d0c0de11ee4384f8",
+      "targetLines": 2,
+      "exactTargetLines": 0,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "japanese-clean",
+      "imageSha256": "ffda3470203fce7751df4afc120f9655b126edbb00ae017d8abb9968fcf3cc75",
+      "targetLines": 2,
+      "exactTargetLines": 1,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "mandarin-han-clean",
+      "imageSha256": "0ca940f24d9fa0dbaf032b72003a5c184fd8c0a88ef938374486df1444b610be",
+      "targetLines": 2,
+      "exactTargetLines": 2,
+      "returnedLines": 2,
+      "exactImage": true,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "arabic-rtl-clean",
+      "imageSha256": "716420250c47bdfa7061aac3aaafcabca64e433293b99b34545b3a9a0027e28b",
+      "targetLines": 2,
+      "exactTargetLines": 0,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "hebrew-rtl-clean",
+      "imageSha256": "beaf1c942b91c9adac4912646072caf8f0df139f3d216cccdd08dde37314647b",
+      "targetLines": 2,
+      "exactTargetLines": 0,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "georgian-mkhedruli-clean",
+      "imageSha256": "22e6eae5ce846312b50871a805231b746003ceab0a3c962202f6e66fd65d4110",
+      "targetLines": 2,
+      "exactTargetLines": 0,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "azerbaijani-latin-clean",
+      "imageSha256": "fbc0fa0683678a4d8644b68afe863f66568bc5ce8a1f013e510de0fda160b1c2",
+      "targetLines": 2,
+      "exactTargetLines": 0,
+      "returnedLines": 2,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "negative-glyph-icons-flower-enclosure",
+      "imageSha256": "63b9a2eea0fd0ae82b0d2c0194c00be0bb6829acbc5a3ea835f84dd8ae0e5d86",
+      "targetLines": 0,
+      "exactTargetLines": 0,
+      "returnedLines": 1,
+      "exactImage": false,
+      "inkFractionInsideBoxes": null
+    },
+    {
+      "caseId": "negative-background-objects",
+      "imageSha256": "284a7b1bd881bdd503e987007cbcb6a00c59da9baea8bb894af3e08567e5c15c",
+      "targetLines": 0,
+      "exactTargetLines": 0,
+      "returnedLines": 0,
+      "exactImage": true,
+      "inkFractionInsideBoxes": null
+    }
+  ],
+  "processCounters": [
+    {
+      "metric": "drm-engine-compute",
+      "value": 4726907050
+    },
+    {
+      "metric": "drm-engine-gfx",
+      "value": 0
+    }
+  ],
+  "visualLibrarySearch": {
+    "clipCounters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 1535851871
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ],
+    "ocrCounters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 4751924914
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ],
+    "embeddingEntries": 14,
+    "targetImageLinePairs": 20,
+    "correctImageLinePairs": 5,
+    "queryHits": 5,
+    "wrongImageLinePairs": 0,
+    "queries": 17,
+    "onDiskOcrText": false,
+    "clipFiles": {
+      "clip_slice.ncnn.param": "085b5c40a24e25585e688219469ebec0e66b2f3c4a9a1ed91173ee989b3108c6",
+      "clip_slice.ncnn.bin": "6095207364d46ea0fc2a8d92105e0d65101d94353db44e7a384a4c3daa8e2b0e"
+    },
+    "method": "Indexed one native CLIP embedding per public image. Opened an authorized request-scoped OCR index over the same image bytes. Queried every distinct ground-truth line as a case-sensitive substring. Counted hits by image content digest. Checked that no ground-truth line appeared in the durable JSON index."
+  },
+  "licenseSha256": "98be50efe97d0eb380fa3a6227084b361e528a1bbf55377d477f88b95ac8aa63",
+  "groundTruthSha256": {
+    "orientation-corpus": "fc4c515f766d2ccc8dba4cb8694d1d2d61da24b0b2d894d0e9567579af7a38f9",
+    "corpus": "c70a1c9bd2f74c85aa3ec0b8a853db1529525586ea04b4fd23575f373b41216d"
+  },
+  "decision": "The request-scoped index correctly located five of 20 labeled image-line pairs, with zero wrong-image hits in the 17 exact queries. Automatic library-wide OCR remains unqualified. One of the two text-free images produced a spurious line.",
+  "coordinateSpace": "Axis-aligned rectangles in decoded image pixels, outward rounded and clipped to the decoded image size.",
+  "ocrFiles": {
+    "PP_OCRv6_medium_det.param": "cb793ea8234616c9c1469ac4ea4232d0da484eb88bc6c964f9a48a87d5478a74",
+    "PP_OCRv6_medium_det.bin": "cd94affa5d099a21fe709c7ab258b2bcf98463d4a6b502bf4678a0d25d1324f9",
+    "PP_OCRv6_medium_rec.param": "bf7c1cf8492af152754716dbc61bd58682a9e161c06479ca7d4e0522e3a6b2d5",
+    "PP_OCRv6_medium_rec.bin": "8245e47e944c0dff7d4583b2c8c11d362d99d7f144777439e2435e2e6b116b96",
+    "ppocr_keys_v6.txt": "e07ed91571983f5ee096df61ad7cb585eb79411715553ff14f5882b6052b24e0"
+  }
+}

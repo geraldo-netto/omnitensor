@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from omnitensor.plugins.event_workload import EventWorkloadError
 from omnitensor.plugins.extraction import AdapterKind
@@ -37,7 +39,7 @@ def test_the_adapter_declares_the_ocr_kind(tmp_path):
     assert _adapter(tmp_path).kind is AdapterKind.OCR
 
 
-def test_an_image_reads_as_one_page_of_verbatim_lines(tmp_path, monkeypatch):
+def test_omni_0630_image_returns_verbatim_text_and_original_pixel_regions(tmp_path, monkeypatch):
     import cv2
     import numpy as np
     import vulkanocr.engine as engine_module
@@ -48,7 +50,10 @@ def test_an_image_reads_as_one_page_of_verbatim_lines(tmp_path, monkeypatch):
 
         def read(self, _rgb):
             return SimpleNamespace(
-                lines=(SimpleNamespace(text="first line"), SimpleNamespace(text="second line"))
+                lines=(
+                    SimpleNamespace(text="first line", bounding_box=lambda: (-1.25, 0.1, 7.3, 2.8)),
+                    SimpleNamespace(text="second line", bounding_box=lambda: (1.7, 5, 6.1, 20.25)),
+                )
             )
 
         def __enter__(self):
@@ -62,6 +67,11 @@ def test_an_image_reads_as_one_page_of_verbatim_lines(tmp_path, monkeypatch):
     cv2.imwrite(str(image), np.full((8, 8, 3), 255, dtype=np.uint8))
     pages = _collect(_adapter(tmp_path), _ingested(image))
     assert [(page.page_number, page.text) for page in pages] == [(1, "first line\nsecond line")]
+    assert pages[0].read_as == "ocr"
+    assert [(b.text, b.x, b.y, b.width, b.height) for b in pages[0].blocks] == [
+        ("first line", 0, 0, 8, 3),
+        ("second line", 1, 5, 6, 3),
+    ]
 
 
 def test_an_unreadable_image_is_a_named_refusal(tmp_path):
@@ -92,6 +102,7 @@ def test_a_pdf_keeps_its_text_layer_and_reads_only_the_scans(tmp_path, monkeypat
     pages = _collect(_adapter(tmp_path), _ingested(source))
     assert pages[0].page_number == 1 and "typed page" in pages[0].text
     assert (pages[1].page_number, pages[1].text) == (2, "scanned words")
+    assert [page.read_as for page in pages] == ["text", "ocr"]
     # Only the page without a text layer was rendered and read.
     assert len(read) == 1
 
@@ -164,6 +175,10 @@ def test_live_image_extraction_answers_exact_text(tmp_path):
     cv2.imwrite(str(shot), image)
     pages = _collect(adapter, _ingested(shot))
     assert [(page.page_number, page.text) for page in pages] == [(1, "Vulkan 1234")]
+    try:
+        assert asyncio.run(adapter.image_page(shot.read_bytes())) == pages[0]
+    finally:
+        adapter.close()
 
 
 class _BlockingEngine:
@@ -178,7 +193,9 @@ class _BlockingEngine:
         self._reading.set()
         self._release.wait()
         self._order.append("read-returned")
-        return SimpleNamespace(lines=(SimpleNamespace(text="a line of the scan"),))
+        return SimpleNamespace(
+            lines=(SimpleNamespace(text="a line of the scan", bounding_box=lambda: (1, 1, 4, 4)),)
+        )
 
     def close(self):
         self._order.append("engine-closed")
@@ -272,3 +289,57 @@ def test_a_cancelled_pdf_closes_its_document_only_after_the_page_is_read(tmp_pat
     # The document is given back only once the render and read that walk its
     # pages have come back out of the worker thread.
     assert order == ["read-returned", "document-closed", "engine-closed"]
+
+
+@pytest.mark.parametrize(
+    "edges",
+    [
+        (float("nan"), 0, 3, 5),
+        (0, 1, float("inf"), 5),
+        (-10, 0, -2, 5),
+        (12, 0, 13, 2),
+        (1.8, 2, 1.3, 4),
+        (1.5, 2, 1.5, 4),
+        (0, 2.5, 3, 2.5),
+        (0, 2.8, 3, 2.4),
+    ],
+)
+def test_omni_0630_invalid_native_regions_cannot_be_indexed(edges):
+    from omnitensor.plugins.ocr_extraction import _image_block
+
+    with pytest.raises(EventWorkloadError) as failure:
+        _image_block(SimpleNamespace(text="word", bounding_box=lambda: edges), 8, 8)
+    assert failure.value.code == "ocr-failed"
+
+
+@given(
+    x=st.integers(0, 7), y=st.integers(0, 7), width=st.integers(1, 16), height=st.integers(1, 16)
+)
+def test_omni_0630_native_regions_stay_within_the_original_image(x, y, width, height):
+    from omnitensor.plugins.ocr_extraction import _image_block
+
+    edges = (x + 0.1, y + 0.25, x + width, y + height)
+    region = _image_block(SimpleNamespace(text="exact", bounding_box=lambda: edges), 8, 8)
+    assert (region.x, region.y) == (x, y)
+    assert (region.width, region.height) == (min(width, 8 - x), min(height, 8 - y))
+    assert region.text == "exact"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("data", [None, b"", b"invalid image"])
+async def test_omni_0630_encoded_image_rejects_unreadable_selection(tmp_path, data):
+    with pytest.raises(EventWorkloadError) as failure:
+        await _adapter(tmp_path).image_page(data)
+    assert failure.value.code == "source-invalid"
+
+
+@pytest.mark.asyncio
+async def test_omni_0630_native_decoder_error_is_a_named_source_refusal(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    import cv2
+
+    monkeypatch.setattr(cv2, "imdecode", Mock(side_effect=cv2.error("decoder refused")))
+    with pytest.raises(EventWorkloadError) as failure:
+        await _adapter(tmp_path).image_page(b"selected")
+    assert failure.value.code == "source-invalid"

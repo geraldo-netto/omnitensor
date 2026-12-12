@@ -48,6 +48,18 @@ the model format.
 | `desktop-context` | disabled, weight 1 | Context prediction and window-layout suggestions | No bundled model. An opt-in content-free producer scores allowlisted suggestions from explicit confirmations, while native binding and acceptance remain open. The client and Cinnamon validate a request token, retain the target window locally, and expose each proposed action for explicit confirmation. |
 | `document-intelligence` | disabled, weight 2 | Private semantic retrieval and grounded answers over explicitly selected documents | No large weights are bundled. MiniLM and BGE remain reviewed portable embedding sources; BGE has an explicit one-shot producer that builds and gates a digest-locked ncnn artifact on a named Vulkan GPU. The external `ask-selected-files` workload builds an ephemeral page/span index and requires exact citations from qualified BGE and Qwen providers. Its frozen public holdout and safety gate passed with BGE-small plus pinned Qwen3-8B-Q4_K_M on the named RX 6600 XT; arbitrary-corpus quality and NPU/TPU lanes are not claimed. Exact duplicates use hashing. |
 
+Visual-library clients can open a request-scoped text index alongside stored
+embeddings. Pass immutable bytes from an explicit image selection and
+`VulkanOcrExtractionAdapter.image_page` to `VisualLibraryResults.ocr_index`.
+Within its async context, `find(phrase)` returns content IDs and matching
+lines with pixel rectangles. Matching is case-sensitive. Both
+`read:visual-library-index` and `read:visual-library-ocr` are required.
+Closing the context releases its lines. The durable embedding index stores
+neither OCR text nor coordinates. On 14 public images, 17 distinct queries
+retrieved 5 of 20 expected image-line pairs and produced zero wrong-image
+hits. The installed profile still needs a qualified encoder and source of
+authorized image selections. [Native OCR and search trial](../benchmarks/results/visual-library/ocr-selected-images.json)
+
 Related external workflows remain manual and disabled until their complete
 providers advertise readiness. `selected-text-tools` processes only the text
 captured by an explicit action; it never monitors clipboard changes or stores

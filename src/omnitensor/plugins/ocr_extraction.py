@@ -17,17 +17,33 @@ answers.
 from __future__ import annotations
 
 import asyncio
+import math
 import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from .event_workload import EventWorkloadError, PageContent
-from .extraction import AdapterKind
+from .event_workload import EventWorkloadError
+from .extraction import AdapterKind, BlockKind, LayoutBlock, PageContent
 from .ingestion import IngestedFile
 
 # Rendered resolution for a page with no text layer: matches the media
 # pipeline's render bound; the engine's own detector letterboxes further.
 _SCAN_RENDER_DPI = 200
+
+
+def _image_block(line, width: int, height: int) -> LayoutBlock:
+    """Enclose the native line in whole original-image pixels."""
+    edges = line.bounding_box()
+    if not all(math.isfinite(edge) for edge in edges):
+        raise EventWorkloadError("ocr-failed", "OCR returned nonfinite image coordinates")
+    left, top, right, bottom = edges
+    if right <= left or bottom <= top:
+        raise EventWorkloadError("ocr-failed", "OCR returned an empty image region")
+    x, y = max(0, math.floor(left)), max(0, math.floor(top))
+    end_x, end_y = min(width, math.ceil(right)), min(height, math.ceil(bottom))
+    if end_x <= x or end_y <= y:
+        raise EventWorkloadError("ocr-failed", "OCR returned an empty image region")
+    return LayoutBlock(BlockKind.OTHER, x, y, end_x - x, end_y - y, line.text)
 
 
 class VulkanOcrExtractionAdapter:
@@ -56,8 +72,7 @@ class VulkanOcrExtractionAdapter:
             async for page in self._pdf_pages(path):
                 yield page
             return
-        text = await self._in_thread(self._read_image_file, path)
-        yield PageContent(1, text)
+        yield await self._in_thread(self._read_image_file, path)
 
     async def _pdf_pages(self, path: Path) -> AsyncIterator[PageContent]:
         try:
@@ -71,11 +86,13 @@ class VulkanOcrExtractionAdapter:
             for index in range(document.page_count):
                 page = document[index]
                 text = await self._in_thread(page.get_text, "text")
+                read_as = "text"
                 if not text.strip():
                     # A scan: no text layer to quote, so the rendered page is
                     # read the same way a selected image is.
                     text = await self._in_thread(self._read_rendered_page, page)
-                yield PageContent(index + 1, text)
+                    read_as = "ocr"
+                yield PageContent(index + 1, text, read_as=read_as)
         finally:
             # Reached on cancellation too, and by then no thread is left
             # inside the document: PyMuPDF frees the page structures this
@@ -120,16 +137,47 @@ class VulkanOcrExtractionAdapter:
             image = numpy.ascontiguousarray(image[:, :, :3])
         return self._read_array(numpy.ascontiguousarray(image))
 
-    def _read_image_file(self, path: Path) -> str:
-        import cv2  # noqa: PLC0415 - deferred: arrives with the engine
+    async def image_page(self, encoded: bytes) -> PageContent:
+        """Read the exact immutable image bytes supplied by the visual index caller."""
+        return await self._in_thread(self._decode_page, encoded)
+
+    def _decode_page(self, encoded: bytes) -> PageContent:
+        import cv2  # noqa: PLC0415
         import numpy  # noqa: PLC0415
+
+        if not isinstance(encoded, bytes) or not encoded:
+            raise EventWorkloadError("source-invalid", "OCR requires non-empty image bytes")
+        try:
+            image = cv2.imdecode(numpy.frombuffer(encoded, dtype=numpy.uint8), cv2.IMREAD_COLOR)
+        except cv2.error as error:
+            raise EventWorkloadError(
+                "source-invalid", "cannot decode the selected image"
+            ) from error
+        if image is None:
+            raise EventWorkloadError("source-invalid", "cannot decode the selected image")
+        return self._image_page(image)
+
+    def _read_image_file(self, path: Path) -> PageContent:
+        import cv2  # noqa: PLC0415 - deferred: arrives with the engine
 
         image = cv2.imread(str(path), cv2.IMREAD_COLOR)
         if image is None:
             raise EventWorkloadError("source-invalid", f"cannot read an image from {path.name}")
-        return self._read_array(numpy.ascontiguousarray(image[:, :, ::-1]))
+        return self._image_page(image)
+
+    def _image_page(self, image) -> PageContent:
+        import numpy  # noqa: PLC0415
+
+        lines = self._read_lines(numpy.ascontiguousarray(image[:, :, ::-1]))
+        height, width = image.shape[:2]
+        blocks = tuple(_image_block(line, width, height) for line in lines)
+        return PageContent(1, "\n".join(line.text for line in lines), blocks, read_as="ocr")
 
     def _read_array(self, rgb) -> str:
+        return "\n".join(line.text for line in self._read_lines(rgb))
+
+    def _read_lines(self, rgb):
+        """Return the engine's immutable Python text and geometry after the native read."""
         try:
             with self._engine_lock:
                 result = self._ensure_engine().read(rgb)
@@ -140,7 +188,7 @@ class VulkanOcrExtractionAdapter:
             # this adapter's error domain instead of escaping raw (OMNI-0621).
             code = getattr(error, "code", "") or "ocr-failed"
             raise EventWorkloadError(str(code), str(error)) from error
-        return "\n".join(line.text for line in result.lines)
+        return result.lines
 
     def _ensure_engine(self):
         if self._engine is not None:

@@ -27,6 +27,7 @@ from .index import (
 )
 from .ingestion import IngestedFile
 from .search import IndexQueryService
+from .visual_ocr import VISUAL_OCR_PERMISSION, ImageReader, open_text_index
 
 VISUAL_PLUGIN_ID = "visual-library"
 VISUAL_INDEX_NAME = "visual-library.index.json"
@@ -94,6 +95,14 @@ class VisualLibraryResults(IndexQueryService):
         if not isinstance(store, VisualLibraryIndex):
             raise TypeError("store must be a VisualLibraryIndex")
         super().__init__(store, permissions, **options)
+
+    def _authorize_ocr(self) -> None:
+        self._permissions.require(self.read_permission)
+        self._permissions.require(VISUAL_OCR_PERMISSION)
+
+    def ocr_index(self, images: Sequence[bytes], read: ImageReader):
+        """Open private text search for explicitly selected, content-matched images."""
+        return open_text_index(self._store, self._authorize_ocr, images, read)
 
     @property
     def plugin_id(self) -> str:

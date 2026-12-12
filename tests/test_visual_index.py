@@ -215,3 +215,136 @@ def test_the_declared_vocabulary_is_reported(tmp_path):
 def test_the_vocabulary_itself_is_validated(tmp_path):
     with pytest.raises(IndexStoreError, match="tags-invalid"):
         index(tmp_path, vocabulary="beach")
+
+
+@pytest.mark.asyncio
+async def test_omni_0630_exact_ocr_queries_share_the_image_digest_and_release_text(tmp_path):
+    import hashlib
+    from unittest.mock import AsyncMock
+
+    from omnitensor.plugins.extraction import BlockKind, LayoutBlock, PageContent
+    from omnitensor.plugins.search import SearchError
+    from omnitensor.plugins.visual_index import VisualLibraryResults
+    from omnitensor.sdk.helpers import PermissionView
+
+    encoded = b"explicitly selected image"
+    store = index(tmp_path)
+    source = ingested(digest=hashlib.sha256(encoded).hexdigest())
+    item = visual_entry(source, VECTOR)
+    store.upsert([item])
+    grants = frozenset({"read:visual-library-index", "read:visual-library-ocr"})
+    results = VisualLibraryResults(store, PermissionView(grants, grants))
+    block = LayoutBlock(BlockKind.OTHER, 2, 4, 17, 8, "Exact Phrase")
+    reader = AsyncMock(return_value=PageContent(1, "Exact Phrase", (block,), read_as="ocr"))
+    async with results.ocr_index([encoded, encoded], reader) as text_index:
+        assert text_index.find("Phrase") == ((item.entry_id, block),)
+        assert text_index.find("phrase") == ()
+        with pytest.raises(SearchError, match="non-empty"):
+            text_index.find("")
+    reader.assert_awaited_once_with(encoded)
+    with pytest.raises(SearchError, match="closed"):
+        text_index.find("Phrase")
+    assert b"Exact Phrase" not in (tmp_path / VISUAL_INDEX_NAME).read_bytes()
+
+
+def _ocr_library(tmp_path, encoded, permissions):
+    import hashlib
+
+    from omnitensor.plugins.visual_index import VisualLibraryResults
+
+    store = index(tmp_path)
+    item = visual_entry(ingested(digest=hashlib.sha256(encoded).hexdigest()), VECTOR)
+    store.upsert([item])
+    return VisualLibraryResults(store, permissions), store, item
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("selected", [b"", b"other", None, bytearray(b"original")])
+async def test_omni_0630_unadmitted_bytes_never_reach_the_ocr_reader(tmp_path, selected):
+    from unittest.mock import AsyncMock, Mock
+
+    from omnitensor.plugins.search import SearchError
+
+    results, _, _ = _ocr_library(tmp_path, b"original", Mock())
+    reader = AsyncMock()
+    with pytest.raises(SearchError):
+        async with results.ocr_index([selected], reader):
+            pytest.fail("unadmitted image reached search")
+    reader.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("denied", ["read:visual-library-ocr", "read:visual-library-index"])
+async def test_omni_0630_losing_either_grant_closes_the_ocr_view(tmp_path, denied):
+    from unittest.mock import AsyncMock, Mock
+
+    from omnitensor.plugins.extraction import PageContent
+    from omnitensor.plugins.search import SearchError
+    from omnitensor.sdk.helpers import SDKContractError
+
+    permissions = Mock()
+    results, _, _ = _ocr_library(tmp_path, b"original", permissions)
+    reader = AsyncMock(return_value=PageContent(1, read_as="ocr"))
+
+    def require(key):
+        if key == denied:
+            raise SDKContractError("permission-denied", "grant withdrawn")
+
+    async with results.ocr_index([b"original"], reader) as session:
+        permissions.require.side_effect = require
+        with pytest.raises(SDKContractError, match="withdrawn"):
+            session.find("text")
+        permissions.require.side_effect = None
+        with pytest.raises(SearchError, match="closed"):
+            session.find("text")
+
+
+@pytest.mark.asyncio
+async def test_omni_0630_index_removal_during_ocr_prevents_publication(tmp_path):
+    from unittest.mock import Mock
+
+    from omnitensor.plugins.extraction import PageContent
+    from omnitensor.plugins.search import SearchError
+
+    results, store, item = _ocr_library(tmp_path, b"original", Mock())
+
+    async def read(_encoded):
+        store.delete([item.entry_id])
+        return PageContent(1, read_as="ocr")
+
+    with pytest.raises(SearchError, match="changed"):
+        async with results.ocr_index([b"original"], read):
+            pytest.fail("published removed entry")
+
+
+@pytest.mark.asyncio
+async def test_omni_0630_stale_model_index_refuses_even_an_empty_selection(tmp_path):
+    from unittest.mock import AsyncMock, Mock
+
+    from omnitensor.plugins.search import SearchError
+    from omnitensor.plugins.visual_index import VisualLibraryResults
+
+    _ocr_library(tmp_path, b"original", Mock())
+    other = VisualLibraryIndex(tmp_path, ModelIdentity("second", "b" * 64, 4))
+    with pytest.raises(SearchError, match="rebuilding"):
+        async with VisualLibraryResults(other, Mock()).ocr_index([], AsyncMock()):
+            pytest.fail("stale embeddings admitted OCR")
+
+
+@pytest.mark.asyncio
+async def test_omni_0630_revocation_during_decode_stops_publication(tmp_path):
+    from unittest.mock import Mock
+
+    from omnitensor.plugins.extraction import PageContent
+    from omnitensor.sdk.helpers import SDKContractError
+
+    permissions = Mock()
+    results, _, _ = _ocr_library(tmp_path, b"original", permissions)
+
+    async def read(_encoded):
+        permissions.require.side_effect = SDKContractError("permission-denied", "grant withdrawn")
+        return PageContent(1, read_as="ocr")
+
+    with pytest.raises(SDKContractError, match="withdrawn"):
+        async with results.ocr_index([b"original"], read):
+            pytest.fail("revoked search became accessible")
