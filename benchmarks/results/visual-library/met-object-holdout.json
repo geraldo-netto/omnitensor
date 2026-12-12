@@ -1,0 +1,920 @@
+{
+  "issue": [
+    "OMNI-0097",
+    "OMNI-0098",
+    "OMNI-0101"
+  ],
+  "source": {
+    "institution": "The Metropolitan Museum of Art",
+    "license": "CC0",
+    "url": "https://www.metmuseum.org/hubs/open-access",
+    "catalog": "https://github.com/metmuseum/openaccess"
+  },
+  "method": "First 12 readable public-domain records per exact class from the Met CSV, verified against API object name, public-domain flag, JPEG and SHA-256. Eight classes sought. Five classes supplied completed verified manifests. HTTP refusals and an unescaped image URL prevented complete manifests for flute, necklace and shield; excluded all three. Every image and object ID is distinct and absent from the first study. First four per class are classifier calibration and retrieval gallery. Remaining images form the holdout. SqueezeNet exact ImageNet top-1 label is compared to the museum object class. Threshold selected exclusively on calibration for >=90% precision and >=8 admitted tags. CLIP gallery retrieval uses cosine on native vectors, with top-1 exact class. Native extraction timings exclude image decode and preprocessing.",
+  "classes": {
+    "abacus": 11,
+    "apron": 12,
+    "breastplate": 12,
+    "coffeepot": 12,
+    "kimono": 7
+  },
+  "artifact": {
+    "version": 1,
+    "artifact": {
+      "id": "visual-library-classifier",
+      "version": "1.2.0",
+      "format": "ncnn",
+      "sha256": "6a38784ab51f056e5ecdf208120f8a9174b74831255e66b74c4dd6bf755a4324"
+    },
+    "companions": {
+      "labels.txt": "e697a491aa735cc6c2aaf982f8e86e8fc7b0a1ea7750a2cc6a2bdfc1e109012f",
+      "model.bin": "928c82c485a16064df88794d83c333025055e60c08f73217222244ab0ed2dbc6"
+    }
+  },
+  "squeezeNet": {
+    "calibration": {
+      "admitted": 20,
+      "correct": 5,
+      "images": 20
+    },
+    "holdout": {
+      "admitted": 34,
+      "correct": 14,
+      "images": 34
+    },
+    "holdoutTop5": 16,
+    "threshold": null,
+    "selectiveHoldout": null,
+    "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+    "processCounters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 301484225
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ]
+  },
+  "clipViTB32": {
+    "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+    "scope": "process",
+    "samples": 54,
+    "minimumCosine": 0.9999997019767761,
+    "prompts": [
+      "a photo of a abacus",
+      "a photo of a apron",
+      "a photo of a breastplate",
+      "a photo of a coffeepot",
+      "a photo of a kimono"
+    ],
+    "zeroShotTop1Agreement": 54,
+    "nonfiniteOutputs": 0,
+    "retrievalQueries": 54,
+    "sameClassNearest": 50,
+    "processCounters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 5972750963
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ],
+    "calibrationGallery": 20,
+    "heldoutQueries": 34,
+    "heldoutCorrectZeroShot": 27,
+    "heldoutSameClassNearest": 32,
+    "nativeExtractMsP50P95": [
+      113.51167750399327,
+      121.60388810298173
+    ]
+  },
+  "images": [
+    {
+      "label": "abacus",
+      "objectID": 454643,
+      "sha256": "527d6022acf84c3a3610e1cab46600cccf263cc970e7b70a493ffee13ffa82bd",
+      "url": "https://images.metmuseum.org/CRDImages/is/web-large/sf56-234-27-1.JPG",
+      "split": "calibration",
+      "confidence": 0.10875261574983597,
+      "top5": [
+        "beacon",
+        "pier",
+        "obelisk",
+        "pedestal",
+        "pole"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 454646,
+      "sha256": "34ae2f9e7b70b8841699d2bbf5e434addcd5678bea52c1458703470720e44828",
+      "url": "https://images.metmuseum.org/CRDImages/is/web-large/sf56-234-28-1.JPG",
+      "split": "calibration",
+      "confidence": 0.1078362762928009,
+      "top5": [
+        "pier",
+        "pedestal",
+        "pole",
+        "beacon",
+        "lakeside"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 468211,
+      "sha256": "172e0c993c8bf990998b6fdf96893d9781df72e9c341b44a0c0eead0a72e8e6f",
+      "url": "https://images.metmuseum.org/CRDImages/md/web-large/LC-47_100_49-1.jpg",
+      "split": "calibration",
+      "confidence": 0.18098345398902893,
+      "top5": [
+        "pencil box",
+        "buckle",
+        "matchstick",
+        "toilet tissue",
+        "chest"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 470670,
+      "sha256": "0303b3a1df85bec1e9327f0d4f6355d2891df734eec1181cf7728e96651d29e4",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/DP132222.jpg",
+      "split": "calibration",
+      "confidence": 0.7525584101676941,
+      "top5": [
+        "cliff dwelling",
+        "castle",
+        "thatch",
+        "monastery",
+        "bell cote"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 470720,
+      "sha256": "825152d695a422c086d56709a3a656fcadf18f6fca2dec34fdc72daf32c7d17e",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi25-120-844.jpg",
+      "split": "holdout",
+      "confidence": 0.2573367953300476,
+      "top5": [
+        "trilobite",
+        "lampshade",
+        "radiator",
+        "buckle",
+        "tray"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 472182,
+      "sha256": "41d35ea6c595d436c9def66996e0b31b4fa84d618c41583477976ad342038398",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi-st-g14.jpg",
+      "split": "holdout",
+      "confidence": 0.47125887870788574,
+      "top5": [
+        "pedestal",
+        "ashcan",
+        "cloak",
+        "rain barrel",
+        "bucket"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 472184,
+      "sha256": "5250d3f5214045a73a2f452f9f0d8201b006d7bff3f3b987b73b7ea5a9688730",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi-st-g19.jpg",
+      "split": "holdout",
+      "confidence": 0.17813721299171448,
+      "top5": [
+        "pedestal",
+        "carton",
+        "swab",
+        "Egyptian cat",
+        "bearskin"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 472189,
+      "sha256": "763d961c234d6c266f0e1a8d5bf3e4d3729779c441e241257a63b4a291a4b130",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi-st-g16.jpg",
+      "split": "holdout",
+      "confidence": 0.6341578364372253,
+      "top5": [
+        "pedestal",
+        "saltshaker",
+        "ashcan",
+        "vault",
+        "gown"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 472197,
+      "sha256": "829e1f9bee12abc6bbf1bb93f9c47ce95a6a1bdf2de51d4246ea97f8526014b7",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi-st-g24.jpg",
+      "split": "holdout",
+      "confidence": 0.7051346302032471,
+      "top5": [
+        "pedestal",
+        "hammer",
+        "radiator",
+        "vault",
+        "vestment"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 472227,
+      "sha256": "dd2b30a3089ab37186464344c619851626c367530e4436d1762a956c77f83be7",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi-st-g21.jpg",
+      "split": "holdout",
+      "confidence": 0.6196531057357788,
+      "top5": [
+        "pedestal",
+        "vault",
+        "monastery",
+        "bucket",
+        "ashcan"
+      ]
+    },
+    {
+      "label": "abacus",
+      "objectID": 472260,
+      "sha256": "235bee57c7e18cea5053fd4a58fbf0d0d12ac55807944aba3d965f0117eb7df6",
+      "url": "https://images.metmuseum.org/CRDImages/cl/web-large/cdi-st-g10.jpg",
+      "split": "holdout",
+      "confidence": 0.5050486326217651,
+      "top5": [
+        "pedestal",
+        "vase",
+        "triumphal arch",
+        "trilobite",
+        "Egyptian cat"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 17774,
+      "sha256": "5207f7dbcaf05c964461df4cbf95cbaba325a9708877155306bb0890e49cca75",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP8152.jpg",
+      "split": "calibration",
+      "confidence": 0.26127299666404724,
+      "top5": [
+        "iron",
+        "car mirror",
+        "scale",
+        "tray",
+        "electric fan"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 81568,
+      "sha256": "9f02cf1cb1724ce496f90c7712445e7a5420cc44f5adda1d6bd6e0bfcbd1c3b4",
+      "url": "https://images.metmuseum.org/CRDImages/ci/web-large/64.101.1362_247740.jpg",
+      "split": "calibration",
+      "confidence": 0.3639925718307495,
+      "top5": [
+        "bib",
+        "apron",
+        "handkerchief",
+        "lampshade",
+        "hoopskirt"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 85820,
+      "sha256": "86d2c492a9f1ce8eb79c30ed0ee8cd3708f28e27faf231961e3ccfc87ce064ea",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/CI46.9.215.jpg",
+      "split": "calibration",
+      "confidence": 0.2673691213130951,
+      "top5": [
+        "sarong",
+        "velvet",
+        "gown",
+        "crayfish",
+        "stole"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 85821,
+      "sha256": "e8bf867a74f933ed9a9c45d267e85de8517a7cd2fc61d02096dc900225e7098d",
+      "url": "https://images.metmuseum.org/CRDImages/is/web-large/CI56.6.9.jpg",
+      "split": "calibration",
+      "confidence": 0.23234260082244873,
+      "top5": [
+        "purse",
+        "throne",
+        "wallet",
+        "wool",
+        "mailbag"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 85896,
+      "sha256": "a3a8932558d54129785a8310b863924ba78daa52798d3092a9c3325b579e8a2d",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/CI53.21.8.jpg",
+      "split": "holdout",
+      "confidence": 0.3512233793735504,
+      "top5": [
+        "prayer rug",
+        "fire screen",
+        "jigsaw puzzle",
+        "wallet",
+        "doormat"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 85897,
+      "sha256": "45b189e4d0d7baa21234ca3b427ae565b261b33647cdf2c119d84f74ef386ca6",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/CI53.21.9.jpg",
+      "split": "holdout",
+      "confidence": 0.2912917733192444,
+      "top5": [
+        "handkerchief",
+        "pillow",
+        "wallet",
+        "prayer rug",
+        "binder"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 98131,
+      "sha256": "6cc632e38e34c74b84b67bba98d970a4b336c32d62e871d76ee52e2dbe9151e0",
+      "url": "https://images.metmuseum.org/CRDImages/ci/web-large/26.76.4.jpg",
+      "split": "holdout",
+      "confidence": 0.26108497381210327,
+      "top5": [
+        "apron",
+        "handkerchief",
+        "lampshade",
+        "pillow",
+        "gown"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 98164,
+      "sha256": "fa5a8dab0bd43a40dbfdcc803fe6eaf34b90de3402153eab1ea85f2eea03e08c",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/09.50.1563.jpg",
+      "split": "holdout",
+      "confidence": 0.45504385232925415,
+      "top5": [
+        "prayer rug",
+        "jigsaw puzzle",
+        "wallet",
+        "purse",
+        "fire screen"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 98243,
+      "sha256": "04430b284061c6586c85ca6597463c7ee1b603aabafe472236c08dcb9a5c2b67",
+      "url": "https://images.metmuseum.org/CRDImages/ci/web-large/36.48.jpg",
+      "split": "holdout",
+      "confidence": 0.18135949969291687,
+      "top5": [
+        "envelope",
+        "pillow",
+        "handkerchief",
+        "wallet",
+        "velvet"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 98349,
+      "sha256": "9d4c6dbbe825e1136ea7b38b7b054fea0593507a49956fcd3ce61da8fe424b4f",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/16.127.8.jpg",
+      "split": "holdout",
+      "confidence": 0.09491964429616928,
+      "top5": [
+        "wallet",
+        "velvet",
+        "stole",
+        "swab",
+        "purse"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 98423,
+      "sha256": "5bc43953aedf63e81b96a3b4b3bd0c0ddf34652e07fdc1fdd1896df57014ba92",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/09.50.2665.jpg",
+      "split": "holdout",
+      "confidence": 0.44421684741973877,
+      "top5": [
+        "prayer rug",
+        "wallet",
+        "dishrag",
+        "pillow",
+        "jigsaw puzzle"
+      ]
+    },
+    {
+      "label": "apron",
+      "objectID": 98424,
+      "sha256": "5aeb6a980ce157d6ee4557930b0d9c3e823d6cbd1f4ab06efdaa3469426109ba",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/09.50.2667.jpg",
+      "split": "holdout",
+      "confidence": 0.268415629863739,
+      "top5": [
+        "stole",
+        "dishrag",
+        "wool",
+        "poncho",
+        "purse"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22040,
+      "sha256": "3e660ff82443e6ce90992fc44ad37e01ccbc5ff31d6aabaa40d45864e5b37bb5",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/04.4.70.jpg",
+      "split": "calibration",
+      "confidence": 0.24410364031791687,
+      "top5": [
+        "purse",
+        "brass",
+        "tray",
+        "mailbag",
+        "wallet"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22292,
+      "sha256": "e8253a182c702ee2ddbbf815919e2e9b919d571c44ce8cd96b81525803a6a229",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/46713.jpg",
+      "split": "calibration",
+      "confidence": 0.09436212480068207,
+      "top5": [
+        "brass",
+        "spider web",
+        "fountain",
+        "chain mail",
+        "book jacket"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22293,
+      "sha256": "a16843fc591284865b51b5a8e88e4fc79379fa4cb471f4fedd7cd34940a683de",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/23148.jpg",
+      "split": "calibration",
+      "confidence": 0.7079710364341736,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "backpack",
+        "mailbag",
+        "purse"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22317,
+      "sha256": "2ec9c7e6ad0e9ebdad07aafd38a13dd23c086c438cacf84dd0cbbe73eceb5b1e",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/LC-14_25_866-007.jpg",
+      "split": "calibration",
+      "confidence": 0.36142587661743164,
+      "top5": [
+        "breastplate",
+        "purse",
+        "cuirass",
+        "holster",
+        "buckle"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22408,
+      "sha256": "83559cd15139d15a613e4a7c139559d3d882d15601b13f339e29521e39e615bf",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DT271728.jpg",
+      "split": "holdout",
+      "confidence": 0.3318335711956024,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "pitcher",
+        "vase",
+        "chain mail"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22843,
+      "sha256": "54ada98faa32f4c859bf6303864faef3035ed75b17051924fc3de86af7176afb",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DP-16115-011.jpg",
+      "split": "holdout",
+      "confidence": 0.3622815012931824,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "pitcher",
+        "goblet",
+        "cup"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22847,
+      "sha256": "4b548f0154cd752adf785583ca514daf41fb0a32f67f61ce95047ace3c53e74e",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DT11933.jpg",
+      "split": "holdout",
+      "confidence": 0.5777789354324341,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "purse",
+        "pencil box",
+        "wallet"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22996,
+      "sha256": "bdd518018146f81ebeeef7ae9f7b4c6a5039083002e5e00d7d0968bb1a4cb175",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/sfma27.183.48_70987.jpg",
+      "split": "holdout",
+      "confidence": 0.4492594599723816,
+      "top5": [
+        "breastplate",
+        "mailbag",
+        "cuirass",
+        "wallet",
+        "pillow"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22997,
+      "sha256": "ce6038a29c689a221ec8792353d9dd492c40795e1b142de1cb07eeb62d05133e",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/sfma27.183.49_70988.jpg",
+      "split": "holdout",
+      "confidence": 0.7728071808815002,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "mailbag",
+        "miniskirt",
+        "bulletproof vest"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 22998,
+      "sha256": "eed0c5a8be7f58b7532c8e79af0f146de7d37f07cca30cc109ec77ba33819e5d",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/sfma27.183.52_71525.jpg",
+      "split": "holdout",
+      "confidence": 0.7733765840530396,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "shovel",
+        "shield",
+        "pitcher"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 23040,
+      "sha256": "8258c35232984a05df437fa0b8d9240eb8a691809a778434e65719935bb72c35",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/LC-28_74_4-001.jpg",
+      "split": "holdout",
+      "confidence": 0.23614829778671265,
+      "top5": [
+        "strainer",
+        "tray",
+        "cup",
+        "electric fan",
+        "thimble"
+      ]
+    },
+    {
+      "label": "breastplate",
+      "objectID": 23143,
+      "sha256": "c7d40fe8c2e82617b7b69c302314d196e163b02672e0fb2795bccf5fdf742b19",
+      "url": "https://images.metmuseum.org/CRDImages/aa/web-large/DP-12882-025.jpg",
+      "split": "holdout",
+      "confidence": 0.6626900434494019,
+      "top5": [
+        "breastplate",
+        "cuirass",
+        "pitcher",
+        "water jug",
+        "lampshade"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2130,
+      "sha256": "916ca208000f48c0e5012c8fa2c7e48fbf368a4bfb2173906d467b43a7180305",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ADA147.jpg",
+      "split": "calibration",
+      "confidence": 0.3925431966781616,
+      "top5": [
+        "coffeepot",
+        "pitcher",
+        "water jug",
+        "thimble",
+        "chime"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2131,
+      "sha256": "8c246a1bf384c0184ca2ae17269dbc0a509781e8edf267b02786051399d0a5be",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/97171.jpg",
+      "split": "calibration",
+      "confidence": 0.7211982011795044,
+      "top5": [
+        "coffeepot",
+        "water jug",
+        "cuirass",
+        "teapot",
+        "pitcher"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2132,
+      "sha256": "1e92e2ef2d3a395e3b72ae76ac39d211becedf8f02e9954d56e6cd4eb9eab205",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/97172.jpg",
+      "split": "calibration",
+      "confidence": 0.9315149188041687,
+      "top5": [
+        "coffeepot",
+        "teapot",
+        "pitcher",
+        "water jug",
+        "iron"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2133,
+      "sha256": "6ae8b9aa8065db024d1507878c1ee3f76e85e099936ab9af4841def98703565f",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/136394.jpg",
+      "split": "calibration",
+      "confidence": 0.6483328938484192,
+      "top5": [
+        "teapot",
+        "coffeepot",
+        "pitcher",
+        "water jug",
+        "vase"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2134,
+      "sha256": "40c7a29de699e129b4db3c5f2aba3090a4a60f5605e3732889e7f8c6a06b6e4d",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP264520.jpg",
+      "split": "holdout",
+      "confidence": 0.5234622359275818,
+      "top5": [
+        "coffeepot",
+        "teapot",
+        "whiskey jug",
+        "water jug",
+        "thimble"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2135,
+      "sha256": "117318ae01139d719f4eb42918a0687713a48234b6a85410aa1de10606c0d71d",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP147335.jpg",
+      "split": "holdout",
+      "confidence": 0.7239698171615601,
+      "top5": [
+        "coffeepot",
+        "pitcher",
+        "teapot",
+        "water jug",
+        "vase"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2136,
+      "sha256": "7138cf630b2d2a789eff1c2f5db8f463ad30e962f914ec4672fcf238b7d2956e",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP107553.jpg",
+      "split": "holdout",
+      "confidence": 0.20444703102111816,
+      "top5": [
+        "coffeepot",
+        "pitcher",
+        "vase",
+        "table lamp",
+        "cup"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2137,
+      "sha256": "a9e50fba1efc6258ed55342fbb6d6f857a208d3af2e49c263dd5923ebd3e26cf",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP147341.jpg",
+      "split": "holdout",
+      "confidence": 0.7350583076477051,
+      "top5": [
+        "coffeepot",
+        "pitcher",
+        "water jug",
+        "teapot",
+        "pedestal"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2139,
+      "sha256": "fc5b198c34aa2553a9922a1445ff1ecf27efad8c6f1b7784dbf4b72ecc3dba3a",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP245836.jpg",
+      "split": "holdout",
+      "confidence": 0.8651721477508545,
+      "top5": [
+        "coffeepot",
+        "pitcher",
+        "teapot",
+        "water jug",
+        "whiskey jug"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2141,
+      "sha256": "93010a11fed69d4a2abdffca53d395af7956e2564c37e32f3c1cfc4b3fa6a264",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ES4177.jpg",
+      "split": "holdout",
+      "confidence": 0.6437745690345764,
+      "top5": [
+        "teapot",
+        "coffeepot",
+        "pitcher",
+        "water jug",
+        "cup"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2143,
+      "sha256": "aa93b34c0e1dddbd2c97f3ae3606b378f4a5e08c42afeed99804729f96abf43b",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP270507.jpg",
+      "split": "holdout",
+      "confidence": 0.3759845793247223,
+      "top5": [
+        "teapot",
+        "coffeepot",
+        "pitcher",
+        "tray",
+        "water jug"
+      ]
+    },
+    {
+      "label": "coffeepot",
+      "objectID": 2144,
+      "sha256": "dcf1de8013bf1d7bcabe9033badebc89e9d5f96c5292906d826758326418e612",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP277281.jpg",
+      "split": "holdout",
+      "confidence": 0.7041628956794739,
+      "top5": [
+        "coffeepot",
+        "pitcher",
+        "teapot",
+        "water jug",
+        "cup"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 45385,
+      "sha256": "1bf8daed5a7165869910a3b5ceaba6b909599eed79652145cb3b17dc34584897",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP-22456-001.jpg",
+      "split": "calibration",
+      "confidence": 0.1581491231918335,
+      "top5": [
+        "pajama",
+        "kimono",
+        "envelope",
+        "lampshade",
+        "jean"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 45402,
+      "sha256": "33286a252824254e96c4404b7ecca2de856645acd3826bad38143ebbfb63881b",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DT10764.jpg",
+      "split": "calibration",
+      "confidence": 0.13844725489616394,
+      "top5": [
+        "jigsaw puzzle",
+        "kimono",
+        "lampshade",
+        "birdhouse",
+        "pillow"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 49811,
+      "sha256": "a9948f9a2c1bc4f5f03dad56bcedf3ded8020765165ce6c4c48d6369434259ce",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP258838.jpg",
+      "split": "calibration",
+      "confidence": 0.17341090738773346,
+      "top5": [
+        "apron",
+        "swimming trunks",
+        "pajama",
+        "jersey",
+        "binder"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 53916,
+      "sha256": "d5f1e229549f1b0fb85e02fb35a0d0b62e4c63007bf560b3b7259669008a328f",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/1999_247_10_O1.jpg",
+      "split": "calibration",
+      "confidence": 0.11449146270751953,
+      "top5": [
+        "chain mail",
+        "stole",
+        "wallet",
+        "swimming trunks",
+        "binder"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 58811,
+      "sha256": "cbf530a062e42676b9c75a5b29f78379903281258da812253192feb27f7bf964",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/184623.jpg",
+      "split": "holdout",
+      "confidence": 0.27061930298805237,
+      "top5": [
+        "binder",
+        "wallet",
+        "cleaver",
+        "abaya",
+        "jean"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 61846,
+      "sha256": "f6aed6a6dc97aa8d1b4fc2b0241add78f3b7255e37a94022b75adfc2720578d4",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP258847.jpg",
+      "split": "holdout",
+      "confidence": 0.32684728503227234,
+      "top5": [
+        "handkerchief",
+        "pillow",
+        "vestment",
+        "envelope",
+        "mosquito net"
+      ]
+    },
+    {
+      "label": "kimono",
+      "objectID": 65613,
+      "sha256": "c030fb62360a4279d6bc9ad4f80cd90f731cd60fb07f3642647394d4774d683e",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/RT765.jpg",
+      "split": "holdout",
+      "confidence": 0.15920390188694,
+      "top5": [
+        "swimming trunks",
+        "pajama",
+        "book jacket",
+        "miniskirt",
+        "shower curtain"
+      ]
+    }
+  ],
+  "decision": "Retain both as evaluated candidates. The museum holdout measures object classes and leaves private desktop-library coverage, OCR indexing, and deployment qualification open.",
+  "persistentIndex": {
+    "galleryEntries": 20,
+    "reopenedUnchanged": 20,
+    "queries": 34,
+    "correctClassAtRank1": 32,
+    "queryMsP50P95": [
+      1.9464965007500723,
+      2.1486424000613624
+    ],
+    "fileNamesExposed": 0,
+    "ungrantedRead": "permission-denied"
+  }
+}
