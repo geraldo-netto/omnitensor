@@ -4,6 +4,8 @@ Every text workload — `ask-selected-files`, `selected-text-tools`,
 `file-organizer`, `event-extraction` — runs whichever model you point it at.
 The default is what you get if you never say; it is not a limit.
 
+The shipped text-generation provider uses Vulkan on GPU. The router can accept a separately qualified NPU provider. New NPU work is paused. TPU generation is disabled by the 2026-12-12 backend decision.
+
 ## The default, and why
 
 **`qwen3-5-9b-iq4-xs`** since 2026-08-17. The choice was made from this
