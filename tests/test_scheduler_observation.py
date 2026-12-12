@@ -125,3 +125,48 @@ def test_percentile_range_includes_zero_and_overflow():
     assert percentile_bucket([0] * 27, 95) is None
     assert percentile_bucket([4] + [0] * 26, 50) == {"minUs": 0, "maxUs": 1}
     assert percentile_bucket([0] * 26 + [4], 95) == {"minUs": 1 << 26, "maxUs": None}
+
+
+def test_omni_0478_observer_requires_matching_publisher_and_samples_the_helper(monkeypatch):
+    from contextlib import closing
+
+    original = snapshot(1000, 1)
+    original["publisherInstance"] = "a" * 32
+    monkeypatch.setattr(obs, "load_runtime_snapshot", lambda _path: original)
+    now = 301_000
+    identities = []
+
+    def confirm(token):
+        identities.append(token)
+        return len(identities) < 3
+
+    reads = []
+
+    def kernel():
+        reads.append(len(reads) + 1)
+        return snapshot(now + (len(reads) - 1) * 60_000, reads[-1] * 4)["kernelTelemetry"]
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        obs.initialize(db, now)
+        for step in range(3):
+            obs.sample_snapshot(
+                db, now + 60_000 * step, None, "boot", confirm=confirm, read_kernel=kernel
+            )
+        rows = db.execute(
+            "SELECT kernel_state, delta_us_buckets FROM samples ORDER BY at"
+        ).fetchall()
+        assert rows[0] == ("ready", None)
+        assert json.loads(rows[1][1]) == [[4] * 27] * 2
+        assert rows[2] == ("snapshot-stale", None)
+        assert reads == [1, 2]
+        assert identities == ["a" * 32] * 3
+        assert original["kernelTelemetry"]["collectedAtMs"] == 1000
+
+
+def test_direct_observer_reports_absent_helper(tmp_path, monkeypatch):
+    from omnitensor.plugins.kernel_telemetry import UnixSocketAggregateSource
+
+    monkeypatch.setattr(
+        obs, "UnixSocketAggregateSource", lambda: UnixSocketAggregateSource(tmp_path / "absent")
+    )
+    assert obs._current_kernel()["state"] == "helper-absent"

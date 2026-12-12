@@ -84,6 +84,22 @@ def _diagnosed(last: BaseException, first: BaseException) -> BaseException:
     return last
 
 
+def confirm_snapshot_publisher(identity: str) -> bool:
+    """Ask the configured control peer which invocation currently owns its socket."""
+    import asyncio  # noqa: PLC0415
+
+    from .registry import validate_document  # noqa: PLC0415
+    from .socket_transport import ControlSocketError, call_control  # noqa: PLC0415
+
+    try:
+        reply = asyncio.run(call_control("describe-capabilities", timeout_s=2.0))
+    except (OSError, ControlSocketError):
+        return False
+    if validate_document("runtime-capabilities.schema.json", reply):
+        return False
+    return reply["publisherInstance"] == identity
+
+
 class SocketApplyCommandProbe:
     """:class:`ControlProbe` over the control socket."""
 

@@ -818,3 +818,46 @@ def test_a_lane_with_no_hardware_passes_but_is_not_called_usable(monkeypatch):
     assert both.ok is True
     assert "accelerator runtimes usable: gpu:json" in both.detail
     assert "waiting for hardware: tpu:io" in both.detail
+
+
+@pytest.mark.parametrize(
+    "matched,age,expected", [(True, 300_000, True), (False, 1, False), (True, -60_000, False)]
+)
+def test_omni_0478_install_check_verifies_the_live_publisher(
+    tmp_path, fake_nodes, matched, age, expected
+):
+    path = snapshot_file(tmp_path, fake_nodes, generated_at_ms=1_000_000)
+    document = json.loads(path.read_text())
+    token = "b" * 32
+    document["publisherInstance"] = token
+    path.write_text(json.dumps(document))
+    asked = []
+
+    def confirm(identity):
+        asked.append(identity)
+        return matched
+
+    check = check_snapshot(path, clock_ms=lambda: 1_000_000 + age, confirm_publisher=confirm)
+    assert check.ok is expected
+    assert asked == ([] if age < 0 else [token])
+
+
+@pytest.mark.parametrize(
+    "response,confirmed", [("same", True), ("other", False), ("missing", False), ("invalid", False)]
+)
+def test_publisher_probe_validates_reply_and_correlation(monkeypatch, response, confirmed):
+    from omnitensor import socket_transport
+    from omnitensor.acceptance_probes import confirm_snapshot_publisher
+    from omnitensor.contract import capabilities_document_text
+
+    async def call(method, *, timeout_s):
+        assert (method, timeout_s) == ("describe-capabilities", 2)
+        if response == "missing":
+            raise socket_transport.ControlSocketError("connect-failed", "offline")
+        if response == "invalid":
+            return {"publisherInstance": "a" * 32}
+        token = ("a" if response == "same" else "b") * 32
+        return json.loads(capabilities_document_text(token))
+
+    monkeypatch.setattr(socket_transport, "call_control", call)
+    assert confirm_snapshot_publisher("a" * 32) is confirmed

@@ -9,8 +9,10 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+from ..acceptance_probes import confirm_snapshot_publisher
 from ..atomicio import write_json_atomic
 from ..paths import SNAPSHOT_PATH
+from ..plugins.kernel_telemetry import UnixSocketAggregateSource
 from .scheduler_report import BUCKETS, SERIES, campaign_report
 from .snapshot_recording import load_runtime_snapshot
 
@@ -99,14 +101,38 @@ def save_snapshot(db, now_ms, snapshot, boot):
     )
 
 
-def sample_snapshot(db, now_ms, snapshot_path, boot):
+def _current_kernel():
+    return UnixSocketAggregateSource().read().document()
+
+
+def _observed_snapshot(snapshot, now_ms, confirm, read_kernel):
+    age = now_ms - snapshot["generatedAt"]
+    if age < 0:
+        return None
+    if "publisherInstance" not in snapshot:
+        return snapshot if age <= 60_000 else None
+    if not confirm(snapshot["publisherInstance"]):
+        return None
+    return {**snapshot, "kernelTelemetry": read_kernel()}
+
+
+def sample_snapshot(
+    db,
+    now_ms,
+    snapshot_path,
+    boot,
+    *,
+    confirm=confirm_snapshot_publisher,
+    read_kernel=_current_kernel,
+):
     try:
         snapshot = load_runtime_snapshot(snapshot_path)
     except (ValueError, OSError):
         state = "snapshot-unavailable"
     else:
-        if 0 <= now_ms - snapshot["generatedAt"] <= 60_000:
-            save_snapshot(db, now_ms, snapshot, boot)
+        observed = _observed_snapshot(snapshot, now_ms, confirm, read_kernel)
+        if observed is not None:
+            save_snapshot(db, now_ms, observed, boot)
             return
         state = "snapshot-stale"
     db.execute("INSERT INTO samples (at, kernel_state) VALUES (?, ?)", (now_ms, state))

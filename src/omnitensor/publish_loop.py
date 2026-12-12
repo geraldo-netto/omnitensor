@@ -1,28 +1,9 @@
-"""Publishing a snapshot when it changes, and proving life when it does not.
-
-This was service state and service methods: `_idle`, `_last_published_snapshot`,
-`_next_snapshot_heartbeat` and `_snapshot_retracted`, plus the six methods that
-read them. None of it is about being a service — it is one policy, stated
-here, about when a document is worth writing:
-
-* a document that says nothing the last one did not is not written again, so an
-  idle machine stops waking every reader watching the file to say nothing
-  changed;
-* a reader treats a snapshot older than 15 s as stale, so an unchanged document
-  is still written on the heartbeat interval — proof of life, not a change;
-* with no accelerator devices there is no schema-valid snapshot to publish at
-  all (the contract requires at least one), so the last one is retracted and
-  readers observe honest absence rather than staleness;
-* an idle runtime waits far longer between ticks than a busy one, and anything
-  that changes state says so through `request_publish` rather than being
-  polled for it.
-"""
+"""Publish changed runtime state. Consumers verify liveness using the control peer."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from collections.abc import Awaitable, Callable
 
 # An idle runtime rebuilds and revalidates a document that says nothing new —
@@ -31,10 +12,6 @@ from collections.abc import Awaitable, Callable
 # no responsiveness.
 _PUBLISH_FAILURE = "Could not publish the runtime snapshot; retrying next tick"
 IDLE_PUBLISH_INTERVAL_S = 10.0
-# Readers treat a snapshot older than 15 s as stale, so an idle runtime still
-# owes them proof of life — but only that, not a fresh copy of an unchanged
-# document twice a second.
-SNAPSHOT_HEARTBEAT_INTERVAL_S = 10.0
 
 
 class SnapshotPublishLoop:
@@ -53,7 +30,6 @@ class SnapshotPublishLoop:
         off_loop: Callable[..., Awaitable] | None = None,
         logger: logging.Logger | None = None,
         idle_interval_s: float = IDLE_PUBLISH_INTERVAL_S,
-        heartbeat_interval_s: float = SNAPSHOT_HEARTBEAT_INTERVAL_S,
     ) -> None:
         self._build = build
         self._publisher = publisher
@@ -65,11 +41,9 @@ class SnapshotPublishLoop:
         self._off_loop = off_loop
         self._logger = logger or logging.getLogger(__name__)
         self._idle_interval_s = idle_interval_s
-        self._heartbeat_interval_s = heartbeat_interval_s
         self.idle = False
         self.retracted = False
         self.last_published: dict | None = None
-        self.next_heartbeat = 0.0
         self.wake = asyncio.Event()
         self.loop: asyncio.AbstractEventLoop | None = None
 
@@ -110,28 +84,15 @@ class SnapshotPublishLoop:
     def changed(self, snapshot: dict) -> bool:
         """Whether this document says anything the last published one did not.
 
-        `generatedAt` moves on every build, so it is compared out: it is the
-        proof of life the heartbeat carries, never a change in its own right.
+        `generatedAt` moves on every build, so it is compared out: a new build time alone does not
+        describe a change to the workload or the host.
         """
         if self.last_published is None:
             return True
         return self.content_of(snapshot) != self.content_of(self.last_published)
 
-    def heartbeat_due(self) -> bool:
-        return self.monotonic() >= self.next_heartbeat
-
     def record_published(self, snapshot: dict) -> None:
         self.last_published = snapshot
-        self.next_heartbeat = self.monotonic() + self._heartbeat_interval_s
-
-    @staticmethod
-    def monotonic() -> float:
-        try:
-            return asyncio.get_running_loop().time()
-        except RuntimeError:
-            # `publish_once` is a synchronous test/adapter entry point that can
-            # run with no loop; the heartbeat still needs a clock.
-            return time.monotonic()
 
     async def _run_off_loop(self, call, *arguments):
         if self._off_loop is None:
@@ -169,7 +130,7 @@ class SnapshotPublishLoop:
         # anyway costs a disk write and wakes every reader watching the file,
         # forever, to say nothing changed.
         changed = self.changed(snapshot)
-        if changed or self.heartbeat_due():
+        if changed:
             await self._run_off_loop(self._publisher.publish, snapshot)
             self.record_published(snapshot)
         self.idle = not changed
@@ -183,7 +144,6 @@ class SnapshotPublishLoop:
         await self._run_off_loop(self._publisher.retract)
         self.retracted = True
         self.last_published = None
-        self.next_heartbeat = 0.0
         self._logger.warning(
             "No accelerator devices present; retracted the runtime snapshot"
             " so readers observe absence instead of stale data",
@@ -212,6 +172,5 @@ class SnapshotPublishLoop:
 
 __all__ = [
     "IDLE_PUBLISH_INTERVAL_S",
-    "SNAPSHOT_HEARTBEAT_INTERVAL_S",
     "SnapshotPublishLoop",
 ]

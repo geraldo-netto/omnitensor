@@ -15,7 +15,13 @@ from .acceptance_contracts import (
     InstallationReport,
     ServiceProbe,
 )
-from .acceptance_probes import DEVICE_MISSING, UNUSABLE, USABLE, runtime_state
+from .acceptance_probes import (
+    DEVICE_MISSING,
+    UNUSABLE,
+    USABLE,
+    confirm_snapshot_publisher,
+    runtime_state,
+)
 from .registry import (
     ManifestError,
     _schema_path,
@@ -260,6 +266,7 @@ def check_snapshot(
     *,
     clock_ms: Callable[[], int],
     max_age_ms: int = DEFAULT_SNAPSHOT_MAX_AGE_MS,
+    confirm_publisher: Callable[[str], bool] = confirm_snapshot_publisher,
 ) -> Check:
     try:
         document = json.loads(Path(path).read_bytes())
@@ -283,6 +290,10 @@ def check_snapshot(
             False,
             f"snapshot is stamped {generated_at - now_ms} ms in the future",
         )
+    if "publisherInstance" in document:
+        if confirm_publisher(document["publisherInstance"]):
+            return Check("snapshot", True, "snapshot belongs to the live service invocation")
+        return Check("snapshot", False, "snapshot publisher did not confirm this invocation")
     age_ms = max(0, now_ms - generated_at)
     if age_ms > max_age_ms:
         return Check("snapshot", False, f"snapshot is {age_ms} ms old; limit is {max_age_ms}")

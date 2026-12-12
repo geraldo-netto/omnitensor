@@ -2176,7 +2176,6 @@ def test_idle_publisher_writes_once_and_republishes_after_a_change(tmp_path, mon
     reached in more than one document. What must not happen is another write
     after that, and that is what the two counts below say.
     """
-    monkeypatch.setattr("omnitensor.service.SNAPSHOT_HEARTBEAT_INTERVAL_S", 30.0)
     monkeypatch.setattr("omnitensor.service.IDLE_PUBLISH_INTERVAL_S", 0.01)
     discovery = FakeDiscovery([tpu_device()])
     publisher = FakePublisher()
@@ -2205,13 +2204,16 @@ def test_idle_publisher_writes_once_and_republishes_after_a_change(tmp_path, mon
 
     settled, idle_publishes = asyncio.run(scenario())
     assert idle_publishes == settled
-    assert len(publisher.published) == settled + 1
+    changes = [
+        [key for key, value in new.items() if key != "generatedAt" and old.get(key) != value]
+        for old, new in zip(publisher.published, publisher.published[1:], strict=False)
+    ]
+    assert len(publisher.published) == settled + 1, changes
     assert [device["backend"] for device in publisher.published[-1]["devices"]] == ["tpu", "npu"]
 
 
-def test_idle_publisher_still_heartbeats_so_readers_do_not_call_it_stale(tmp_path, monkeypatch):
-    """Readers judge a snapshot stale by age, so proof of life must keep coming."""
-    monkeypatch.setattr("omnitensor.service.SNAPSHOT_HEARTBEAT_INTERVAL_S", 0.02)
+def test_omni_0478_idle_publisher_writes_each_change_once(tmp_path, monkeypatch):
+    """Readers verify the live invocation, so an unchanged snapshot needs no rewrite."""
     monkeypatch.setattr("omnitensor.service.IDLE_PUBLISH_INTERVAL_S", 0.01)
     publisher = FakePublisher()
 
@@ -2231,26 +2233,14 @@ def test_idle_publisher_still_heartbeats_so_readers_do_not_call_it_stale(tmp_pat
         await asyncio.wait_for(runner, timeout=2)
 
     asyncio.run(scenario())
-    assert len(publisher.published) >= 3
-    stamps = [snapshot["generatedAt"] for snapshot in publisher.published]
-    assert stamps == sorted(stamps)
-    # Compared against the settled document rather than the first one: the
-    # publisher now ticks while the plugins are still being adopted, so the
-    # early documents differ from each other for a real reason. Once the
-    # content stops moving, every later write is the same document again —
-    # which is what a heartbeat is.
-    settled = SnapshotPublishLoop.content_of(publisher.published[-1])
-    heartbeats = [
-        SnapshotPublishLoop.content_of(snapshot)
-        for snapshot in publisher.published
-        if SnapshotPublishLoop.content_of(snapshot) == settled
-    ]
-    assert len(heartbeats) >= 2, "an idle runtime stopped saying it was alive"
+    assert publisher.published
+    docs = [SnapshotPublishLoop.content_of(item) for item in publisher.published]
+    assert all(previous != current for previous, current in zip(docs, docs[1:], strict=False))
+    assert all(item["publisherInstance"] == docs[0]["publisherInstance"] for item in docs)
 
 
 def test_publisher_republishes_after_a_retraction(tmp_path, monkeypatch):
     """A retraction removes the document, so the cached copy cannot suppress it."""
-    monkeypatch.setattr("omnitensor.service.SNAPSHOT_HEARTBEAT_INTERVAL_S", 30.0)
     monkeypatch.setattr("omnitensor.service.IDLE_PUBLISH_INTERVAL_S", 0.01)
     discovery = FakeDiscovery([tpu_device()])
     publisher = FakePublisher()

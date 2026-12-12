@@ -124,7 +124,6 @@ from .profile_selection import (
     profile_statuses as profile_statuses,
 )
 from .publish_loop import IDLE_PUBLISH_INTERVAL_S as _IDLE_PUBLISH_INTERVAL_S
-from .publish_loop import SNAPSHOT_HEARTBEAT_INTERVAL_S as _SNAPSHOT_HEARTBEAT_INTERVAL_S
 from .publish_loop import SnapshotPublishLoop
 from .readiness import notify_ready, notify_stopping
 from .registry import Workload
@@ -146,11 +145,6 @@ DISCOVERY_INTERVAL_S = 10.0
 # State changes wake the loop through ``request_publish``, so backing an idle
 # machine off this far costs no responsiveness.
 IDLE_PUBLISH_INTERVAL_S = _IDLE_PUBLISH_INTERVAL_S
-# Readers treat a snapshot older than 15 s as stale, so an idle runtime still
-# owes them proof of life — but only that, not a fresh copy of an unchanged
-# document twice a second. Publishing on change, plus this heartbeat, keeps the
-# staleness verdict correct while an idle machine stops writing to disk.
-SNAPSHOT_HEARTBEAT_INTERVAL_S = _SNAPSHOT_HEARTBEAT_INTERVAL_S
 GRANT_REFRESH_INTERVAL_S = 0.25
 # Artifact readiness re-reads and re-digests every declared artifact, which is
 # 0.25 ms for a small model and 25 ms at the 64 MiB ceiling — affordable
@@ -304,7 +298,6 @@ class OmniTensorService:
             off_loop=run_off_loop,
             logger=LOGGER,
             idle_interval_s=IDLE_PUBLISH_INTERVAL_S,
-            heartbeat_interval_s=SNAPSHOT_HEARTBEAT_INTERVAL_S,
         )
 
     def _device_load(self, device, stats) -> float | None:

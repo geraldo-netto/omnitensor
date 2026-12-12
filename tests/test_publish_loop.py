@@ -153,7 +153,6 @@ def test_no_devices_retracts_once_and_forgets_what_was_published():
     assert publisher.retracted == 1
     assert subject.retracted is True
     assert subject.last_published is None
-    assert subject.next_heartbeat == 0.0
 
 
 def test_an_idle_loop_waits_the_idle_interval_and_a_request_ends_the_wait():
@@ -172,12 +171,13 @@ def test_an_idle_loop_waits_the_idle_interval_and_a_request_ends_the_wait():
     asyncio.run(scenario())
 
 
-def test_the_heartbeat_is_due_only_once_the_interval_has_passed():
-    subject = loop_for(Publisher(), heartbeat_interval_s=30.0)
-
-    assert subject.heartbeat_due() is True
-    subject.record_published({"generatedAt": 1, "devices": ["tpu"]})
-    assert subject.heartbeat_due() is False
+def test_repeated_builds_of_the_same_content_leave_the_published_file_alone():
+    publisher = Publisher()
+    subject = loop_for(publisher)
+    first = subject.publish_once()
+    asyncio.run(subject._publish_tick())
+    asyncio.run(subject._publish_tick())
+    assert publisher.published == [first]
 
 
 @pytest.mark.asyncio
