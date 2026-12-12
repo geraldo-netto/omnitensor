@@ -377,6 +377,59 @@ async def _connected(path: Path):
         ) from error
 
 
+async def _exchange(reader, writer, method: str, params: dict | None) -> dict:
+    request = {
+        "version": CONTROL_PROTOCOL_VERSION,
+        "id": 1,
+        "method": method,
+        "params": params if params is not None else {},
+    }
+    writer.write(encode_frame(request))
+    await writer.drain()
+    reply = await read_frame(reader)
+    if reply is None:
+        raise ControlSocketError("connection-closed", "the service closed without replying")
+    violations = validate_document(CONTROL_REPLY_SCHEMA, reply)
+    if violations:
+        raise ControlSocketError("reply-invalid", violations[0])
+    if reply["id"] != request["id"]:
+        raise ControlSocketError("reply-mismatched", "reply answers a different request")
+    error = reply.get("error")
+    if error is not None:
+        raise ControlSocketError(error["code"], error["message"])
+    return reply["result"]
+
+
+@contextlib.asynccontextmanager
+async def control_connection(
+    method: str,
+    params: dict | None = None,
+    *,
+    socket_path: Path | None = None,
+    timeout_s: float = 30.0,
+):
+    """Yield the validated reply and its stream. The stream reaches EOF when this peer stops."""
+    if timeout_s <= 0:
+        raise ControlSocketError("timeout-invalid", "timeout_s must be positive")
+    path = Path(socket_path) if socket_path is not None else default_socket_path()
+    writer = None
+    try:
+        try:
+            async with asyncio.timeout(timeout_s):
+                reader, writer = await _connected(path)
+                reply = await _exchange(reader, writer, method, params)
+        except TimeoutError:
+            raise ControlSocketError(
+                "timeout", f"no reply within {timeout_s:g}s from {path}"
+            ) from None
+        yield reply, reader
+    finally:
+        if writer is not None:
+            writer.close()
+            with contextlib.suppress(OSError):
+                await writer.wait_closed()
+
+
 async def call_control(
     method: str,
     params: dict | None = None,
@@ -384,46 +437,9 @@ async def call_control(
     socket_path: Path | None = None,
     timeout_s: float = 30.0,
 ) -> dict:
-    """One request over one connection: the client half of the protocol.
-
-    Returns the method's result document, raises :class:`ControlSocketError`
-    carrying the envelope error's code otherwise.  Connection setup and the
-    reply share one deadline, so a hung service costs a caller ``timeout_s``
-    rather than forever.
-    """
-    if timeout_s <= 0:
-        raise ControlSocketError("timeout-invalid", "timeout_s must be positive")
-    path = Path(socket_path) if socket_path is not None else default_socket_path()
-
-    async def exchange() -> dict:
-        reader, writer = await _connected(path)
-        try:
-            request = {
-                "version": CONTROL_PROTOCOL_VERSION,
-                "id": 1,
-                "method": method,
-                "params": params if params is not None else {},
-            }
-            writer.write(encode_frame(request))
-            await writer.drain()
-            reply = await read_frame(reader)
-        finally:
-            writer.close()
-            with contextlib.suppress(Exception):
-                await writer.wait_closed()
-        if reply is None:
-            raise ControlSocketError("connection-closed", "the service closed without replying")
-        violations = validate_document(CONTROL_REPLY_SCHEMA, reply)
-        if violations:
-            raise ControlSocketError("reply-invalid", violations[0])
-        if reply["id"] != request["id"]:
-            raise ControlSocketError("reply-mismatched", "reply answers a different request")
-        error = reply.get("error")
-        if error is not None:
-            raise ControlSocketError(error["code"], error["message"])
-        return reply["result"]
-
-    try:
-        return await asyncio.wait_for(exchange(), timeout_s)
-    except TimeoutError:
-        raise ControlSocketError("timeout", f"no reply within {timeout_s:g}s from {path}") from None
+    """One validated request and reply, closing this client's connection on return."""
+    async with control_connection(method, params, socket_path=socket_path, timeout_s=timeout_s) as (
+        reply,
+        _,
+    ):
+        return reply

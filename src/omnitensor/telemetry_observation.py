@@ -237,6 +237,7 @@ def runtime_snapshot(
     input_roots,
     selected_file_roots,
     kernel_telemetry_source,
+    publisher_instance=None,
     profile_statuses_of=None,
 ) -> dict:
     # Building a snapshot only reads. `tick()` folds busy time into the load
@@ -250,6 +251,7 @@ def runtime_snapshot(
     ]
     return build_snapshot(
         devices=observed_devices,
+        publisher_instance=publisher_instance,
         metrics=stats,
         profiles=(profile_statuses_of or profile_statuses)(
             workloads,

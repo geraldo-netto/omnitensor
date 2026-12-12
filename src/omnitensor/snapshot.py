@@ -109,6 +109,7 @@ def build_snapshot(
     kernel_telemetry: dict,
     policy: dict,
     generated_at_ms: int | None = None,
+    publisher_instance: str | None = None,
 ) -> dict:
     """Build a contract-valid snapshot document.
 
@@ -138,6 +139,8 @@ def build_snapshot(
         # a client renders policy rather than remembering its own copy of it.
         "policy": policy,
     }
+    if publisher_instance is not None:
+        snapshot["publisherInstance"] = publisher_instance
     _validate_snapshot(snapshot)
     return snapshot
 

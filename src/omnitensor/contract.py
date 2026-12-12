@@ -90,9 +90,13 @@ def contract_document_text(
     return json.dumps(document, separators=(",", ":"))
 
 
-def capabilities_document_text() -> str:
+def capabilities_document_text(publisher_instance: str) -> str:
     operations = load_schema("runtime-command.schema.json")["properties"]["operation"]["enum"]
-    document = {"version": 1, "commandOperations": sorted(operations)}
+    document = {
+        "version": 1,
+        "commandOperations": sorted(operations),
+        "publisherInstance": publisher_instance,
+    }
     errors = validate_document("runtime-capabilities.schema.json", document)
     if errors:
         raise ValueError(f"invalid capability description: {'; '.join(errors)}")

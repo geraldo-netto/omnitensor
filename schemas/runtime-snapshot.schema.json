@@ -18,6 +18,13 @@
     "policy"
   ],
   "properties": {
+    "publisherInstance": {
+      "description": "Opaque identity shared by snapshots and the responding service invocation.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "minLength": 32,
+      "maxLength": 32
+    },
     "version": {
       "const": 1
     },

@@ -63,7 +63,7 @@ def test_invalid_capability_schema_output_is_refused(monkeypatch):
         contract, "load_schema", lambda _name: {"properties": {"operation": {"enum": []}}}
     )
     with pytest.raises(ValueError, match="invalid capability description"):
-        contract.capabilities_document_text()
+        contract.capabilities_document_text("a" * 32)
 
 
 def test_the_handshake_announces_itself():

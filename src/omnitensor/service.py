@@ -272,7 +272,10 @@ class OmniTensorService:
             ),
         )
         self.runtime_api = RuntimeAPI(
-            self.control, self.jobs, self._describe_plugins, self._callers,
+            self.control,
+            self.jobs,
+            self._describe_plugins,
+            self._callers,
             resolve_alert=self._resolve_alert,
         )
         self.result_summaries = result_summaries
@@ -547,6 +550,7 @@ class OmniTensorService:
             selected_file_roots=self._selected_file_roots,
             kernel_telemetry_source=self._kernel_telemetry_source,
             profile_statuses_of=self._profile_statuses,
+            publisher_instance=self.runtime_api.publisher_instance,
         )
 
     def _profile_statuses(
@@ -730,6 +734,7 @@ class OmniTensorService:
         # the loop still unbound and have its request silently dropped.
         loop = asyncio.get_running_loop()
         self._publish.bind(loop)
+        self.runtime_api.begin_invocation()
         try:
             await self._transport.start(self.runtime_api)
             self.reconcile_interrupted_jobs()

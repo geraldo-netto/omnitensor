@@ -2495,3 +2495,47 @@ def test_run_says_it_is_ready_only_once_the_socket_accepts(tmp_path, monkeypatch
     asyncio.run(service.run())
 
     assert events == ["transport-started", "ready", "stopping"]
+
+
+def test_omni_0478_snapshot_and_control_socket_identify_the_same_invocation(tmp_path):
+    import re
+
+    def identities(path):
+        path.mkdir()
+        service = build_service(
+            path,
+            [sample_manifest()],
+            discovery=FakeDiscovery([tpu_device()]),
+            publisher=FakePublisher(),
+            transport=FakeTransport(),
+        )
+        service._apply_discovery()
+        snapshot = service.publish_once()
+        reply = json.loads(service.runtime_api.describe_capabilities_text())
+        assert re.fullmatch("[0-9a-f]{32}", reply["publisherInstance"])
+        assert snapshot["publisherInstance"] == reply["publisherInstance"]
+        assert service.publish_once()["publisherInstance"] == snapshot["publisherInstance"]
+        return snapshot["publisherInstance"]
+
+    assert identities(tmp_path / "first") != identities(tmp_path / "second")
+
+
+def test_omni_0478_restart_replaces_the_invocation_on_the_same_service(tmp_path):
+    service = build_service(
+        tmp_path,
+        discovery=FakeDiscovery([tpu_device()]),
+        publisher=FakePublisher(),
+        transport=FakeTransport(),
+    )
+
+    async def restart():
+        tokens = []
+        for _ in range(2):
+            service._stopping.set()
+            await service.run()
+            tokens.append(
+                json.loads(service.runtime_api.describe_capabilities_text())["publisherInstance"]
+            )
+        assert tokens[0] != tokens[1]
+
+    asyncio.run(restart())

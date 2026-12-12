@@ -13,6 +13,7 @@ guard's stable code.
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Callable
 
 from .callers import CallerIdentityResolver
@@ -46,12 +47,17 @@ class RuntimeAPI:
         *,
         resolve_alert: Callable[[str], None] | None = None,
     ) -> None:
+        self.begin_invocation()
         self._resolve_alert = resolve_alert
         self._control = control
         self._jobs = jobs
         self._inspector = inspector or no_inventory
         self._callers = callers or CallerIdentityResolver()
         self._guard = guard or ControlGuard()
+
+    def begin_invocation(self) -> None:
+        """Assign a fresh identity before opening this invocation's control socket."""
+        self.publisher_instance = uuid.uuid4().hex
 
     async def resolve_alert_text(self, text: str) -> str:
         with guarded(self._guard, "resolve-alert", self._callers.owner_token(), text):
@@ -113,7 +119,7 @@ class RuntimeAPI:
 
     def describe_capabilities_text(self) -> str:
         with guarded(self._guard, "describe-capabilities", self._callers.owner_token()):
-            return capabilities_document_text()
+            return capabilities_document_text(self.publisher_instance)
 
     async def _guarded(
         self,
