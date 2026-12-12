@@ -111,13 +111,18 @@ class VulkanOcr:
         det_param: Path | None,
         rec_param: Path | None,
         dictionary: Path | None,
+        *,
+        device=None,
     ) -> None:
+        """``device`` is the engine's pin; None asks :func:`workload_device`
+        on the first read. The OCR check passes the card it holds the lease
+        for, so the lease and the load are about the same card."""
         self._det_param = det_param
         self._rec_param = rec_param
         self._dictionary = dictionary
         # The workload's card, found on the first read and kept: which card
         # a worker was given does not change under it.
-        self._device = None
+        self._device = device
         self._refusal: OcrRefusal | None = None
         if det_param is None or rec_param is None or dictionary is None:
             self._refusal = OcrRefusal(

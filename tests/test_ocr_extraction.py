@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import sys
+import types
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -22,11 +24,27 @@ WORKLOAD_CARD = "the workload's card"
 real_workload_device = ocr_extraction.workload_device
 
 
+def _no_real_ncnn(name):
+    if name.startswith("__"):
+        # Introspection (hypothesis, pytest) asks modules for dunders.
+        raise AttributeError(name)
+    raise AssertionError(f"ncnn.{name}: no test here may reach the real ncnn, which opens Vulkan")
+
+
 @pytest.fixture(autouse=True)
-def _workload_card(request, monkeypatch):
-    """A fake engine needs no card; only the live reads ask the host which."""
-    if "live" not in request.node.name:
-        monkeypatch.setattr(ocr_extraction, "workload_device", lambda: WORKLOAD_CARD)
+def _workload_card(monkeypatch):
+    """No test in this file can reach a GPU (OMNI-0691).
+
+    The live reads that loaded the OCR models from inside pytest — outside
+    the per-card lease, never confirming the card — are
+    `omnitensor.benchmark.ocr_check` now. Here the workload's card is a
+    stand-in, and the real ncnn is replaced by one that fails any test that
+    reaches for it; a test that needs a Vulkan listing installs its own fake.
+    """
+    poisoned = types.ModuleType("ncnn")
+    poisoned.__getattr__ = _no_real_ncnn
+    monkeypatch.setitem(sys.modules, "ncnn", poisoned)
+    monkeypatch.setattr(ocr_extraction, "workload_device", lambda: WORKLOAD_CARD)
 
 
 def _adapter(tmp_path) -> VulkanOcrExtractionAdapter:
@@ -170,31 +188,6 @@ def test_engine_refusals_cross_in_the_adapters_vocabulary(tmp_path, monkeypatch)
     with pytest.raises(EventWorkloadError) as caught:
         adapter._read_array("page")
     assert caught.value.code == "image-invalid"
-
-
-MODELS = Path("/backups/disk2/projects/cinnamon/vulkanocr/PaddleOCR-ncnn-CPP/models")
-
-
-@pytest.mark.skipif(not MODELS.is_dir(), reason="model ports are not fetched here")
-def test_live_image_extraction_answers_exact_text(tmp_path):
-    import cv2
-    import numpy as np
-
-    adapter = VulkanOcrExtractionAdapter(
-        MODELS / "PP_OCRv6_medium_det.param",
-        MODELS / "PP_OCRv6_medium_rec.param",
-        MODELS / "ppocr_keys_v6.txt",
-    )
-    image = np.full((80, 640, 3), 255, dtype=np.uint8)
-    cv2.putText(image, "Vulkan 1234", (20, 52), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 2)
-    shot = tmp_path / "shot.png"
-    cv2.imwrite(str(shot), image)
-    pages = _collect(adapter, _ingested(shot))
-    assert [(page.page_number, page.text) for page in pages] == [(1, "Vulkan 1234")]
-    try:
-        assert asyncio.run(adapter.image_page(shot.read_bytes())) == pages[0]
-    finally:
-        adapter.close()
 
 
 class _BlockingEngine:
@@ -380,8 +373,6 @@ def _ncnn(cards):
 def test_two_visible_cards_pin_the_engine_to_the_workloads_card(monkeypatch):
     """OMNI-0685: left without a device, vulkanocr took the most capable card it
     could see. With both cards visible the pin is the chosen card, by identity."""
-    import sys
-
     monkeypatch.setitem(
         sys.modules,
         "ncnn",
@@ -404,14 +395,62 @@ def test_two_visible_cards_pin_the_engine_to_the_workloads_card(monkeypatch):
 
 
 def test_no_card_for_the_workload_is_a_named_refusal(monkeypatch):
-    import sys
-
     monkeypatch.setitem(sys.modules, "ncnn", _ncnn(()))
 
     with pytest.raises(EventWorkloadError) as error:
         real_workload_device()
 
     assert error.value.code == "ocr-no-device"
+
+
+def test_a_given_pin_is_the_engines_and_its_card_is_read_before_any_page(tmp_path, monkeypatch):
+    """The OCR check hands the adapter the card it holds the lease for, and
+    reads which card the engine loaded on before it reads anything."""
+    import vulkanocr.engine as engine_module
+
+    built = []
+
+    class Engine:
+        def __init__(self, _models, **kwargs):
+            self.device_name = kwargs["device"].name
+            self.reads = 0
+            built.append(self)
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(engine_module, "OcrEngine", Engine)
+    monkeypatch.setattr(ocr_extraction, "workload_device", pytest.fail)
+    pin = SimpleNamespace(name="AMD Radeon RX 6600 XT")
+    adapter = VulkanOcrExtractionAdapter(
+        tmp_path / "det.param", tmp_path / "rec.param", tmp_path / "keys.txt", device=lambda: pin
+    )
+
+    assert adapter.device_name() == "AMD Radeon RX 6600 XT"
+    assert adapter.device_name() == "AMD Radeon RX 6600 XT"
+    assert len(built) == 1 and built[0].reads == 0
+
+
+def test_the_engine_pin_carries_the_cards_identity():
+    pin = ocr_extraction.engine_pin(
+        gpu_choice.VulkanDevice(1, "AMD Radeon RX 6600 XT", 0, *DISCRETE)
+    )
+
+    assert (pin.index, pin.name, pin.kind, pin.vendor_id, pin.device_id) == (
+        1,
+        "AMD Radeon RX 6600 XT",
+        0,
+        *DISCRETE,
+    )
+
+
+def test_without_vulkanocr_there_is_no_pin(monkeypatch):
+    monkeypatch.setitem(sys.modules, "vulkanocr.device", None)
+
+    with pytest.raises(EventWorkloadError) as error:
+        ocr_extraction.engine_pin(gpu_choice.VulkanDevice(0, "card", 0))
+
+    assert error.value.code == "adapter-unavailable"
 
 
 class _Bootstrap:
