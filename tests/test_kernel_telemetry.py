@@ -508,6 +508,16 @@ def test_the_helper_bounds_a_foreign_histogram_key_without_allocating(monkeypatc
     assert helper.read_histogram(Path("/pins"), "runq_latency_us") == [0] * helper.MAX_SLOTS
 
 
+def test_omni_0247_only_the_reader_group_can_connect_to_the_helper():
+    import configparser
+
+    unit = configparser.ConfigParser()
+    unit.read("helpers/bpf/omnitensor-bpf.socket")
+    assert unit["Socket"]["SocketMode"] == "0660"
+    assert unit["Socket"]["SocketGroup"] == "omnitensor-telemetry"
+    assert unit["Socket"]["ListenStream"] == load_helper().DEFAULT_SOCKET
+
+
 class FakeConnection:
     def __init__(self, send_error=None):
         self.payloads = []
@@ -518,6 +528,9 @@ class FakeConnection:
 
     def __exit__(self, *_arguments):
         return None
+
+    def settimeout(self, seconds):
+        self.timeout = seconds
 
     def sendall(self, payload):
         if self.send_error is not None:
@@ -554,13 +567,8 @@ class FakeServer:
 @pytest.mark.parametrize("failure", [None, subprocess.CalledProcessError(1, ["bpftool"])])
 def test_the_helper_socket_serves_aggregates_or_bounded_errors(monkeypatch, tmp_path, failure):
     helper = load_helper()
-    socket_path = tmp_path / "bpf.sock"
-    socket_path.write_text("stale", encoding="utf-8")
     connection = FakeConnection()
     server = FakeServer(connection)
-    modes = []
-    monkeypatch.setattr(helper.socket, "socket", lambda *arguments: server)
-    monkeypatch.setattr(helper.os, "chmod", lambda path, mode: modes.append((path, mode)))
 
     def aggregate(_pin_dir):
         if failure is not None:
@@ -570,27 +578,25 @@ def test_the_helper_socket_serves_aggregates_or_bounded_errors(monkeypatch, tmp_
     monkeypatch.setattr(helper, "aggregate", aggregate)
 
     with pytest.raises(KeyboardInterrupt):
-        helper.serve(socket_path, Path("/pins"))
+        helper.serve(server, Path("/pins"))
 
-    assert server.bound == str(socket_path)
-    assert server.backlog == 8
-    assert modes == [(socket_path, 0o666)]
+    assert connection.timeout == 2.0
     document = json.loads(connection.payloads[0])
     if failure is None:
         assert document == {"version": 1, "histograms": [], "counters": []}
     else:
         assert document["version"] == 1
-        assert document["error"].startswith("Command '['bpftool']' returned non-zero")
+        assert document["error"] == "aggregate unavailable"
         assert len(document["error"]) <= 200
 
 
-@pytest.mark.parametrize("send_error", [BrokenPipeError("closed"), ConnectionResetError("reset")])
+@pytest.mark.parametrize(
+    "send_error", [BrokenPipeError("closed"), ConnectionResetError("reset"), TimeoutError()]
+)
 def test_the_helper_survives_a_client_disconnect_while_writing(monkeypatch, tmp_path, send_error):
     helper = load_helper()
     connection = FakeConnection(send_error)
     server = FakeServer(connection)
-    monkeypatch.setattr(helper.socket, "socket", lambda *_arguments: server)
-    monkeypatch.setattr(helper.os, "chmod", lambda *_arguments: None)
     monkeypatch.setattr(
         helper,
         "aggregate",
@@ -598,7 +604,7 @@ def test_the_helper_survives_a_client_disconnect_while_writing(monkeypatch, tmp_
     )
 
     with pytest.raises(KeyboardInterrupt):
-        helper.serve(tmp_path / "bpf.sock", Path("/pins"))
+        helper.serve(server, Path("/pins"))
 
     assert server.accepted is True
     assert connection.payloads == []
@@ -631,10 +637,12 @@ def test_the_helper_cli_fails_closed_prints_once_and_serves(monkeypatch, tmp_pat
     assert helper.main(["--print-once"]) == 0
     assert json.loads(capsys.readouterr().out) == {"version": 1, "pin": str(pin_dir)}
 
+    listener = FakeServer(None)
+    monkeypatch.setattr(helper, "activated_listener", lambda: listener)
     served = []
     monkeypatch.setattr(helper, "serve", lambda *arguments: served.append(arguments))
     assert helper.main([]) == 0
-    assert served == [(socket_path, pin_dir)]
+    assert served == [(listener, pin_dir)]
 
     with pytest.raises(SystemExit) as excinfo:
         helper.main(["--object", str(object_path)])
@@ -841,3 +849,35 @@ def test_a_worker_failure_reason_reaches_the_inventory_only_when_there_is_one():
             )
             == []
         )
+
+
+def test_omni_0247_inherited_listener_requires_the_owned_socket(tmp_path, monkeypatch):
+    helper = load_helper()
+    path = str(tmp_path / "test.sock")
+    monkeypatch.setattr(helper, "DEFAULT_SOCKET", path)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(path)
+        listener.listen()
+        duplicate = listener.dup()
+        monkeypatch.setattr(helper.socket, "socket", lambda **options: duplicate)
+        monkeypatch.setenv("LISTEN_FDS", "1")
+        monkeypatch.setenv("LISTEN_PID", str(helper.os.getpid()))
+        with helper.activated_listener() as received:
+            assert received.getsockname() == path
+            assert not received.get_inheritable()
+        with pytest.raises(ValueError, match="required"):
+            helper.activated_listener()
+
+
+def test_omni_0247_wrong_activation_socket_is_closed(tmp_path, monkeypatch):
+    helper = load_helper()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(str(tmp_path / "untrusted.sock"))
+        listener.listen()
+        handle = listener.dup()
+        monkeypatch.setattr(helper.socket, "socket", lambda **options: handle)
+        monkeypatch.setenv("LISTEN_FDS", "1")
+        monkeypatch.setenv("LISTEN_PID", str(helper.os.getpid()))
+        with pytest.raises(ValueError, match="unexpected"):
+            helper.activated_listener()
+        assert handle.fileno() == -1

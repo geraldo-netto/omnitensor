@@ -136,33 +136,42 @@ def aggregate(pin_dir: Path) -> dict:
     }
 
 
-def serve(socket_path: Path, pin_dir: Path) -> None:
-    socket_path.parent.mkdir(parents=True, exist_ok=True)
-    if socket_path.exists():
-        socket_path.unlink()
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
-        server.bind(str(socket_path))
-        # World-readable: the consumer is an unprivileged user service, and the
-        # exported data is aggregate-only by construction.
-        os.chmod(socket_path, 0o666)
-        server.listen(8)
-        while True:
-            connection, _ = server.accept()
-            with connection:
-                try:
-                    payload = json.dumps(aggregate(pin_dir), separators=(",", ":"))
-                except (
-                    subprocess.CalledProcessError,
-                    subprocess.TimeoutExpired,
-                    ValueError,
-                ) as error:
-                    payload = json.dumps({"version": AGGREGATE_VERSION, "error": str(error)[:200]})
-                try:
-                    # Newline delimited: the reader must not have to wait for
-                    # a hang-up to learn where the document ends.
-                    connection.sendall(payload.encode("utf-8") + b"\n")
-                except (BrokenPipeError, ConnectionResetError):
-                    continue
+def activated_listener():
+    """Take ownership of the one Unix stream listener passed by systemd."""
+    if (os.environ.pop("LISTEN_PID", ""), os.environ.pop("LISTEN_FDS", "")) != (
+        str(os.getpid()),
+        "1",
+    ):
+        raise ValueError("one systemd listening socket is required")
+    server = socket.socket(fileno=3)
+    try:
+        if (
+            server.family != socket.AF_UNIX
+            or server.type != socket.SOCK_STREAM
+            or server.getsockname() != DEFAULT_SOCKET
+            or not server.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
+        ):
+            raise ValueError("unexpected systemd socket")
+        server.set_inheritable(False)
+        return server
+    except BaseException:
+        server.close()
+        raise
+
+
+def serve(server, pin_dir: Path) -> None:
+    while True:
+        connection, _ = server.accept()
+        with connection:
+            connection.settimeout(2.0)
+            try:
+                payload = aggregate(pin_dir)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError):
+                payload = {"version": AGGREGATE_VERSION, "error": "aggregate unavailable"}
+            try:
+                connection.sendall(json.dumps(payload, separators=(",", ":")).encode() + b"\n")
+            except (TimeoutError, BrokenPipeError, ConnectionResetError):
+                continue
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -190,7 +199,12 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.print_once:
         print(json.dumps(aggregate(pin_dir), indent=1))
         return 0
-    serve(Path(DEFAULT_SOCKET), pin_dir)
+    try:
+        with activated_listener() as server:
+            serve(server, pin_dir)
+    except (OSError, ValueError) as error:
+        print(f"could not serve BPF aggregates: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

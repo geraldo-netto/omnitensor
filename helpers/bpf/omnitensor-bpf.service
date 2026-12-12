@@ -1,7 +1,8 @@
 [Unit]
 Description=OmniTensor privileged eBPF telemetry helper
 Documentation=https://github.com/geraldo-netto/omnitensor
-After=local-fs.target
+Requires=omnitensor-bpf.socket
+After=local-fs.target omnitensor-bpf.socket
 
 [Service]
 Type=simple
@@ -23,8 +24,4 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictAddressFamilies=AF_UNIX
 RestrictNamespaces=true
-RuntimeDirectory=omnitensor
 ReadWritePaths=/sys/fs/bpf
-
-[Install]
-WantedBy=multi-user.target

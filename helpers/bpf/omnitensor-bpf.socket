@@ -1,0 +1,14 @@
+[Unit]
+Description=OmniTensor aggregate kernel telemetry socket
+
+[Socket]
+ListenStream=/run/omnitensor/bpf-aggregate.sock
+SocketUser=root
+SocketGroup=omnitensor-telemetry
+SocketMode=0660
+DirectoryMode=0755
+Backlog=8
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

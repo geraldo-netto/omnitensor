@@ -325,8 +325,12 @@ sudo install -o root -g root -m 0644 \
   helpers/bpf/omnitensor-bpf.service \
   /etc/systemd/system/omnitensor-bpf.service
 
+sudo install -o root -g root -m 0644 helpers/bpf/omnitensor-bpf.socket /etc/systemd/system/
+getent group omnitensor-telemetry >/dev/null || sudo groupadd --system omnitensor-telemetry
+sudo usermod -aG omnitensor-telemetry "$USER"
 sudo systemctl daemon-reload
-sudo systemctl enable --now omnitensor-bpf.service
+sudo systemctl enable --now omnitensor-bpf.socket
+# Start a fresh login session for the collector to receive the new group.
 ```
 
 The unit receives only `CAP_BPF` and `CAP_PERFMON`. It loads the object with
@@ -375,7 +379,7 @@ To roll back a helper upgrade, stop the service, remove its pins, install the
 previous root-owned object and helper at the same paths, and start it again:
 
 ```sh
-sudo systemctl stop omnitensor-bpf.service
+sudo systemctl stop omnitensor-bpf.socket omnitensor-bpf.service
 sudo rm -rf /sys/fs/bpf/omnitensor
 sudo install -o root -g root -m 0644 \
   /path/to/previous/runq_latency.bpf.o \
@@ -750,8 +754,9 @@ rm -rf ~/.local/state/omnitensor               # policy, cancellation journal
 rm -f  ~/.local/state/xpu-workload-manager/state.json   # published snapshot
 
 # 5. The privileged eBPF helper, if it was installed
-sudo systemctl disable --now omnitensor-bpf.service
-sudo rm -f /etc/systemd/system/omnitensor-bpf.service
+sudo systemctl disable --now omnitensor-bpf.socket
+sudo systemctl stop omnitensor-bpf.service
+sudo rm -f /etc/systemd/system/omnitensor-bpf.{service,socket}
 sudo rm -rf /usr/lib/omnitensor /sys/fs/bpf/omnitensor
 sudo systemctl daemon-reload
 ```
