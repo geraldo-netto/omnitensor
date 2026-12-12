@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from omnitensor.dispatch_routing import PluginAwareDispatcher, admit_plugin_job
-from omnitensor.job_ports import JobDispatchError
 from omnitensor.plugin_admission import PluginAdmissionQueue
 from omnitensor.profile_selection import plugin_profile_statuses
 from omnitensor.state import PolicyState, ProfilePolicy
@@ -40,9 +41,10 @@ class TestBounds:
         assert pool(max_concurrent=33).max_concurrent == 33
         assert pool(max_concurrent=10_000).max_concurrent == 10_000
 
-    def test_the_waiting_bound_is_validated_too(self):
-        with pytest.raises(ValueError, match="max_waiting"):
-            pool(max_waiting=0)
+    def test_there_is_no_waiting_bound_to_configure(self):
+        """OMNI-0699: ``max_waiting`` was a ceiling, not a setting; it is gone."""
+        with pytest.raises(TypeError, match="max_waiting"):
+            pool(max_waiting=64)
 
     async def test_an_uncontended_job_never_waits(self):
         queue = pool(max_concurrent=1)
@@ -197,44 +199,88 @@ class TestPolicy:
 
 
 class TestAdmission:
-    async def test_the_bound_holds_even_when_nothing_called_admit(self):
-        """OMNI-0435: the promise above the module was advisory, not enforced."""
-        queue = pool(max_concurrent=1, max_waiting=2)
+    async def test_omni_0699_a_queue_far_past_the_old_ceiling_waits_and_drains_in_order(self):
+        """64 waiting jobs used to refuse the 65th (at most 1024) with
+        ``plugin-queue-full``. Every one now waits and runs, first in first out."""
+        jobs = 3000
+        queue = pool(max_concurrent=1)
         released = asyncio.Event()
+        served: list[int] = []
 
         async def blocker():
             await released.wait()
 
-        running = asyncio.ensure_future(queue.run("a", blocker))
-        waiting = asyncio.ensure_future(queue.run("b", blocker))
-        await asyncio.sleep(0)
-        third = asyncio.ensure_future(queue.run("c", blocker))
-        await asyncio.sleep(0)
-        assert queue.waiting() == 2
+        def recording(index):
+            async def body():
+                served.append(index)
+                return index
 
-        with pytest.raises(JobDispatchError) as error:
-            await queue.run("d", returning(4))
-        assert error.value.code == "plugin-queue-full"
+            return body
+
+        held = asyncio.ensure_future(queue.run("busy", blocker))
+        await asyncio.sleep(0)
+        waiting = [asyncio.ensure_future(queue.run("long", recording(i))) for i in range(jobs)]
+        await asyncio.sleep(0)
+        assert queue.waiting() == jobs
+        assert queue.profile_stats()["long"] == {"queued": jobs, "running": 0}
 
         released.set()
-        await running
-        await waiting
-        await third
+        await held
+        assert await asyncio.gather(*waiting) == list(range(jobs))
+        assert served == list(range(jobs))
+        assert queue.waiting() == 0
+        assert queue.running() == 0
 
-    async def test_a_full_waiting_list_refuses_before_a_job_id_exists(self):
-        queue = pool(max_concurrent=1, max_waiting=1)
-        # The state a full pool is in: one job waiting, the bound reached.
-        queue._push("a", asyncio.get_running_loop().create_future())  # noqa: SLF001
-        with pytest.raises(JobDispatchError) as error:
-            admit_plugin_job(
-                _NoInference(),
-                _RecordingPlugins(),
-                lambda: frozenset({"file-organizer"}),
-                queue,
-                "file-organizer",
-                {},
-            )
-        assert error.value.code == "plugin-queue-full"
+    async def test_omni_0699_a_long_queue_still_serves_by_weight(self):
+        """No bound on length changes nothing about who goes next."""
+        queue = pool(weights={"heavy": 5, "light": 1}, max_concurrent=1)
+        released = asyncio.Event()
+        served: list[str] = []
+
+        async def blocker():
+            await released.wait()
+
+        def recording(profile):
+            async def body():
+                served.append(profile)
+
+            return body
+
+        held = asyncio.ensure_future(queue.run("busy", blocker))
+        await asyncio.sleep(0)
+        waiting = [
+            asyncio.ensure_future(queue.run(profile, recording(profile)))
+            for profile in ["light"] * 1200 + ["heavy"] * 1200
+        ]
+        await asyncio.sleep(0)
+        assert queue.waiting() == 2400
+
+        released.set()
+        await held
+        await asyncio.gather(*waiting)
+        assert len(served) == 2400
+        # While both wait, five heavy serves per light one.
+        assert served[:12].count("heavy") == 10
+
+    async def test_omni_0699_admission_admits_a_plugin_job_behind_a_long_queue(self):
+        """Admission used to refuse once the pool held its waiting bound; it no
+        longer reads the queue at all."""
+        queue = pool(max_concurrent=1)
+        loop = asyncio.get_running_loop()
+        for _ in range(2000):
+            queue._queue.push("file-organizer", loop.create_future())  # noqa: SLF001
+        plugins = _RecordingPlugins()
+
+        admit_plugin_job(
+            _NoInference(),
+            plugins,
+            lambda: frozenset({"file-organizer"}),
+            "file-organizer",
+            {},
+        )
+
+        assert plugins.admitted == ["file-organizer"]
+        assert queue.waiting() == 2000
 
     def test_a_plugin_job_that_can_wait_is_admitted(self):
         plugins = _RecordingPlugins()
@@ -242,7 +288,6 @@ class TestAdmission:
             _NoInference(),
             plugins,
             lambda: frozenset({"file-organizer"}),
-            pool(),
             "file-organizer",
             {},
         )
@@ -268,6 +313,40 @@ class TestAdmission:
         await held
         await operation
         assert plugins.dispatched == [("job-1", "file-organizer")]
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    arrivals=st.lists(st.sampled_from(["a", "b", "c"]), min_size=1, max_size=1500),
+    width=st.integers(min_value=1, max_value=8),
+)
+def test_every_queued_job_runs_once_and_each_profile_in_arrival_order(arrivals, width):
+    """OMNI-0699: whatever the queue's length or the width, nothing is refused,
+    every job runs exactly once, and one profile's jobs keep their order."""
+
+    async def scenario():
+        queue = pool(weights={"a": 1, "b": 3, "c": 5}, max_concurrent=width)
+        served: list[tuple[str, int]] = []
+
+        def recording(profile, index):
+            async def body():
+                served.append((profile, index))
+                await asyncio.sleep(0)
+
+            return body
+
+        jobs = [queue.run(profile, recording(profile, i)) for i, profile in enumerate(arrivals)]
+        await asyncio.gather(*jobs)
+        return queue, served
+
+    queue, served = asyncio.run(scenario())
+
+    assert sorted(index for _profile, index in served) == list(range(len(arrivals)))
+    for profile in "abc":
+        mine = [index for owner, index in served if owner == profile]
+        assert mine == sorted(mine)
+    assert queue.waiting() == 0
+    assert queue.running() == 0
 
 
 class TestPublishedStatus:

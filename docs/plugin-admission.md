@@ -37,9 +37,11 @@ disabled for exactly the workloads a person starts by hand.
    kicks the pool immediately rather than waiting for a running job to finish.
 5. **Cancelling while queued is free.** The worker call has not started, so
    there is nothing to stop and no slot to give back.
-6. **A full waiting list refuses at admission.** Beyond the waiting bound, a
-   submission is answered `plugin-queue-full` before a job id is minted, rather
-   than being accepted into a queue it would never leave.
+6. **However long the queue, a job waits.** The pool has no waiting bound: a
+   plugin job waits here for a slot until it runs or is cancelled, and the
+   pool never refuses one because others were submitted first. A
+   waiting job holds no model and no worker, only its place in line; the width
+   and the pressure gate below decide whether one more starts.
 
 Policy for a plugin profile is adopted the first time the runtime discovers it
 (`OmniTensorService._adopt_plugin_profiles`) and is persisted like any other
@@ -52,7 +54,6 @@ previous revision refreshes, exactly as after any other policy change.
 | Knob | Default | Ceiling | What it controls |
 | --- | --- | --- | --- |
 | `pluginSlots` (policy, `set-plugin-slots`) | 4 | none | Plugin jobs running at once, across every plugin |
-| `max_waiting=` (queue argument) | 64 | 1024 | Jobs allowed to wait before submissions are refused |
 | `OMNITENSOR_MEMORY_PRESSURE_PERCENT` | 80 | 99 | Memory-plus-swap use at which the pool narrows to one |
 | `OMNITENSOR_CPU_PRESSURE_PERCENT` | 80 | 99 | Load per core reported as saturated; does not hold work by itself |
 

@@ -7,7 +7,7 @@ from functools import partial
 from pathlib import Path
 
 from .dispatch import InferenceJobDispatcher, inference_result_payload
-from .job_ports import JobAdmission, JobDispatcher, JobDispatchError, PreparedLaneDispatcher
+from .job_ports import JobAdmission, JobDispatcher, PreparedLaneDispatcher
 from .jobs import UnavailableJobDispatcher
 from .plugin_admission import PluginAdmissionQueue
 from .plugins.orchestration import RunnerSet, build_plugin_runners, required_permissions
@@ -31,20 +31,14 @@ def admit_plugin_job(
     inference: JobDispatcher,
     plugins: PluginRuntime,
     plugin_ids_provider: Callable[[], frozenset[str]],
-    queue: PluginAdmissionQueue | None,
     workload_id: str,
     payload: dict,
 ) -> None:
+    # No queue length is checked here: a plugin job waits for a slot however
+    # many wait before it (OMNI-0699).
     if workload_id in plugin_ids_provider():
         if not isinstance(plugins, JobAdmission):
             raise RuntimeError("plugin runtime does not implement admission")
-        if queue is not None and not queue.has_room():
-            # Refused here rather than queued: admission runs before an id is
-            # minted, so a caller learns now instead of polling a job that will
-            # never be served.
-            raise JobDispatchError(
-                "plugin-queue-full", "Too many plugin jobs are waiting for a worker slot"
-            )
         plugins.admit(workload_id, payload)
         return
     if isinstance(inference, JobAdmission):
@@ -68,7 +62,6 @@ class PluginAwareDispatcher:
             self._inference,
             self._plugins,
             self._plugin_ids,
-            self._queue,
         )
 
     def _plugin_ids(self) -> frozenset[str]:

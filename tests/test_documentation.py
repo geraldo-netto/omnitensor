@@ -418,6 +418,9 @@ def test_plugin_admission_guide_documents_the_pool_and_how_to_tune_it():
     assert "set-plugin-slots" in guide and "policy.pluginSlots" in guide
     # No ceiling on the width (OMNI-0697): the table must not invent one.
     assert f"| {DEFAULT_MAX_CONCURRENT} | none |" in guide
+    # No waiting bound either (OMNI-0699): nothing documents a refusal for length.
+    assert "The pool has no waiting bound" in guide
+    assert "max_waiting" not in guide and "plugin-queue-full" not in guide
     assert "1 / weight" in guide
     assert "[Plugin admission](docs/plugin-admission.md)" in (ROOT / "README.md").read_text(
         encoding="utf-8"

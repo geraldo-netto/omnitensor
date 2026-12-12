@@ -27,6 +27,12 @@ Two properties are deliberate:
   the pressure is often somebody else's browser, and a runtime that stopped
   entirely until an unrelated process let go would be worse than one that
   slows down.
+* **However long the queue, a job waits.**  There used to be a waiting bound
+  of 64 (at most 1024) past which a submission was refused ``plugin-queue-full``
+  (OMNI-0699).  A waiting job holds no model and no worker, only its place in
+  line; the width and the pressure gate decide whether one more *starts*.  A
+  job that reaches this pool runs or is cancelled, and is never refused here
+  because others were submitted first.
 
 Tuning lives in ``docs/plugin-admission.md``.
 """
@@ -36,7 +42,6 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 
-from .job_ports import JobDispatchError
 from .stride import StrideQueue
 
 # How many plugin jobs may run at once, across every plugin.  Four: wide enough
@@ -44,16 +49,6 @@ from .stride import StrideQueue
 # four model workers still fit while the host-pressure gate decides whether a
 # fifth would.  Weight still orders whatever waits.
 DEFAULT_MAX_CONCURRENT = 4
-# Waiting jobs, across every profile.  A job that cannot even queue is refused
-# at admission, before an id is minted, rather than waiting forever.
-DEFAULT_MAX_WAITING = 64
-MAX_WAITING_LIMIT = 1024
-
-
-def _bounded(value: object, name: str, limit: int) -> int:
-    if type(value) is not int or not 1 <= value <= limit:
-        raise ValueError(f"{name} must be an integer between 1 and {limit}")
-    return value
 
 
 def _width(value: object) -> int:
@@ -79,7 +74,6 @@ class PluginAdmissionQueue:
         weight_of: Callable[[str], int],
         admits: Callable[[str], bool] | None = None,
         max_concurrent: int = DEFAULT_MAX_CONCURRENT,
-        max_waiting: int = DEFAULT_MAX_WAITING,
         pressure: Callable[[], object] | None = None,
     ) -> None:
         self._weight_of = weight_of
@@ -89,7 +83,6 @@ class PluginAdmissionQueue:
         # just loaded.
         self._pressure = pressure
         self._max_concurrent = _width(max_concurrent)
-        self._max_waiting = _bounded(max_waiting, "max_waiting", MAX_WAITING_LIMIT)
         # The stride rule itself lives in one place; this pool only decides
         # how many may run and what waits.
         self._queue: StrideQueue[asyncio.Future] = StrideQueue()
@@ -113,10 +106,6 @@ class PluginAdmissionQueue:
 
     def running(self) -> int:
         return sum(self._running.values())
-
-    def has_room(self) -> bool:
-        """Whether one more job could at least wait."""
-        return self.waiting() < self._max_waiting
 
     def profile_stats(self) -> dict[str, dict[str, int]]:
         """Queued and running counts per profile, shaped as the scheduler's are."""
@@ -156,7 +145,7 @@ class PluginAdmissionQueue:
         # policy block an eligible one from a slot that is free.  The queue
         # decides; with a free slot and no rival, it decides immediately.
         waiter: asyncio.Future = asyncio.get_running_loop().create_future()
-        self._push(profile_id, waiter)
+        self._queue.push(profile_id, waiter)
         self._pump()
         try:
             await waiter
@@ -167,17 +156,6 @@ class PluginAdmissionQueue:
             if waiter.done() and not waiter.cancelled():
                 self._release(profile_id)
             raise
-
-    def _push(self, profile_id: str, waiter: asyncio.Future) -> None:
-        if self.waiting() >= self._max_waiting:
-            # Enforced here, not only in has_room(): a dispatcher reached
-            # without going through admit() - the documented admission=None
-            # default, or a runner-driven re-dispatch - used to queue without
-            # any bound at all, so the module's promise above was advisory.
-            raise JobDispatchError(
-                "plugin-queue-full", "Too many plugin jobs are waiting for a worker slot"
-            )
-        self._queue.push(profile_id, waiter)
 
     def _discard(self, profile_id: str, waiter: asyncio.Future) -> None:
         self._queue.discard(profile_id, waiter)
