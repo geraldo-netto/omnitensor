@@ -946,6 +946,40 @@
       ]
     },
     {
+      "archivedIn": "fab36f6227732fe58041d6d7e8636051b487d920",
+      "report": "model-library/qwen3-next-80b-a3b-instruct-q4-k-m/ask-selected-files/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "document-question-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+          "runtimeSchemaSha256": "c9518922c90bf5f399c608e9a0f0310f403ac7bd62f4dbf788e1ea79a6979e6b",
+          "workload": "ask-selected-files"
+        }
+      ]
+    },
+    {
+      "archivedIn": "fab36f6227732fe58041d6d7e8636051b487d920",
+      "report": "model-library/qwen3-next-80b-a3b-instruct-q4-k-m/selected-text-tools/benchmark.json",
+      "runs": [
+        {
+          "answerSchema": "selected-text-answer.schema.json",
+          "documents": 10,
+          "firstViolation": "",
+          "invalidAtRuntime": 0,
+          "invalidNow": 0,
+          "label": "current",
+          "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+          "runtimeSchemaSha256": "2067ebbe1d2c1393ace375f77d27c19b762c9d35d0aae713392b167be9568a52",
+          "workload": "selected-text-tools"
+        }
+      ]
+    },
+    {
       "archivedIn": "ee019d7f7ec78f42cab618a38cb64a9aa872e493",
       "report": "qualification-uncapped/benchmark.json",
       "runs": [
