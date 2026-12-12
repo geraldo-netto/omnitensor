@@ -1,0 +1,39 @@
+{
+  "source": "https://github.com/numenta/NAB",
+  "license": "MIT",
+  "attribution": "Numenta Inc. and the NAB contributors",
+  "revision": "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140",
+  "labelsSha256": "1e1fbc4601321aad8d0f8b3784c8134299379f68f6c1f7777565f8ffd57ab6b1",
+  "scope": "Incoming byte volume only. Desktop interface faults, hotplug and carrier status are unobserved.",
+  "method": "Fit the empirical 1st/99th percentiles on the chronological first 20% per series, without labels. Flag values strictly outside the interval on the remainder. Report held-out labeled windows reached and the number of alarms outside any window.",
+  "series": [
+    {
+      "file": "ec2_network_in_257a54.csv",
+      "sha256": "39104b08f2e0a673b5137eb7681897fcadf0955fedf565740a6a94edc63a81a4",
+      "trainingSamples": 806,
+      "heldOutSamples": 3226,
+      "bounds": [
+        219037.0,
+        3359020.0
+      ],
+      "windows": 1,
+      "windowsHit": 1,
+      "falseAlarmSamples": 926,
+      "outsideWindowSamples": 2823
+    },
+    {
+      "file": "ec2_network_in_5abac7.csv",
+      "sha256": "c27ef93f582af63bf42e80d804764cbe64ae987620f3cfab5477d6ebb3c6157e",
+      "trainingSamples": 946,
+      "heldOutSamples": 3784,
+      "bounds": [
+        42.0,
+        5219200.0
+      ],
+      "windows": 2,
+      "windowsHit": 2,
+      "falseAlarmSamples": 42,
+      "outsideWindowSamples": 3299
+    }
+  ]
+}
