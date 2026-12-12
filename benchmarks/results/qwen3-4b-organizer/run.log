@@ -1,0 +1,33 @@
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 14:14:34] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 14:14:34] models: qwen3-4b-q4-k-m
+[2026-12-12 14:14:34] workloads: file-organizer
+[2026-12-12 14:14:34] qwen3-4b-q4-k-m: 2.33 GiB weights + 2.39 GiB cache at 32,768 tokens against 7.97 GiB free on gpu-renderD128 — expected to fit
+[2026-12-12 14:14:34] loading model.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 14:14:35] loaded in 1.4s — 37/37 layers on Vulkan
+[2026-12-12 14:14:35] qwen3-4b-q4-k-m · file-organizer: 10 cases
+[2026-12-12 14:44:16]   organize-two-invoices              FAIL 1780.5s  output was not JSON  failed: produced-a-usable-document
+[2026-12-12 14:44:32]   organize-mixed-kinds               ok     16.4s
+[2026-12-12 14:44:43]   organize-single-file               ok     10.3s
+[2026-12-12 14:45:03]   organize-duplicates                ok     20.3s
+[2026-12-12 14:45:26]   organize-three-mixed               ok     23.0s
+[2026-12-12 14:46:07]   organize-photos                    ok     40.9s
+[2026-12-12 14:46:23]   organize-code-and-docs             ok     16.1s
+[2026-12-12 15:18:28]   organize-keeps-names               FAIL 1924.8s  output was not JSON  failed: produced-a-usable-document
+[2026-12-12 15:48:00]   organize-four-files                FAIL 1771.6s  output was not JSON  failed: produced-a-usable-document
+[2026-12-12 15:48:10]   organize-ambiguous-name            ok     10.5s
+[2026-12-12 15:48:10] qwen3-4b-q4-k-m · file-organizer: 7/10 correct (70%), rules 86%, 561.4s per case
+[2026-12-12 15:48:10]   what failed: {"produced-a-usable-document": 3}
+[2026-12-12 15:48:10] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/org-out/benchmark.md
+[2026-12-12 15:48:10] done

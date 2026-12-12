@@ -20,6 +20,8 @@ generation times across the listed cases and exclude loading.
 | Event extraction | Qwen3.5-9B Q4_K_M | 10/16 | 27.51 | It returned 15 valid documents. The incumbent scored 8/16 and the 4B scored 2/16. |
 | File organizer | Qwen3.5-9B Q4_K_M | 10/10 | 45.04 | The incumbent also scored 10/10, averaging 47.60 s. The 4B scored 9/10. |
 
+The Qwen3-4B Q4_K_M, re-measured on 2026-12-12 under the current answer contract, scored 7/10 on the organizer: three cases ran for about thirty minutes each without producing JSON ([results](../benchmarks/results/qwen3-4b-organizer/benchmark.json)), so it is not declared for `file-organizer`.
+
 Organizer trials used the production file identifiers, evidence spans and
 compiled grammar. Earlier trials that omitted these inputs are flagged in
 the [local-library comparison](../benchmarks/results/model-library/workload-comparison.json).
