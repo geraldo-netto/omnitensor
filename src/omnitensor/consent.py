@@ -191,7 +191,7 @@ def run(argv: list[str]) -> tuple[int, str]:
     return 0, json.dumps(document, indent=2)
 
 
-def main() -> None:  # pragma: no cover - process entry point
+def main() -> None:
     status, output = run(sys.argv[1:])
     print(output)
     raise SystemExit(status)

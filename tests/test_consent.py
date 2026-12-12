@@ -36,6 +36,21 @@ def run(ledger_path, *arguments):
     return status, json.loads(output)
 
 
+def test_consent_command_reports_a_refusal_and_exits_with_its_status(
+    monkeypatch, capsys, ledger_path, declared
+):
+    """OMNI-0297: preserve the CLI arguments, reply and exit status on refusal."""
+    argv = ["omnitensor-grant", "--grants-path", str(ledger_path), "grant", "sample-plugin", "x:y"]
+    monkeypatch.setattr(consent.sys, "argv", argv)
+    with pytest.raises(SystemExit) as stopped:
+        consent.main()
+    assert stopped.value.code == 1
+    reply = capsys.readouterr()
+    assert json.loads(reply.out)["error"] == "permission-undeclared"
+    assert reply.err == ""
+    assert not ledger_path.exists()
+
+
 def test_a_permission_starts_ungranted_and_says_so(ledger_path, declared):
     status, document = run(ledger_path, "list", "sample-plugin")
 
