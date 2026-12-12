@@ -2048,7 +2048,7 @@ wheels = [
 
 [[package]]
 name = "omnitensor"
-version = "0.1.14"
+version = "0.1.15"
 source = { editable = "." }
 dependencies = [
     { name = "chardet" },
@@ -2135,7 +2135,7 @@ provides-extras = ["tpu", "gpu", "gpu-onnx-cuda", "gpu-onnx-rocm", "npu", "conve
 
 [[package]]
 name = "omnitensor-training"
-version = "0.1.14"
+version = "0.1.15"
 source = { editable = "packaging/omnitensor-training" }
 dependencies = [
     { name = "omnitensor" },

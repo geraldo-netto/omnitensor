@@ -320,14 +320,11 @@ def test_registry_manifest_size_boundary_is_exact(tmp_path):
         load_workloads(tmp_path)
 
 
-def test_registry_enforces_the_workload_count_bound(tmp_path):
+def test_registry_loads_every_workload_with_no_count_ceiling(tmp_path):
+    """OMNI-0705: a directory past the former 128 still loads every manifest."""
     for index in range(129):
         write_workload(tmp_path, sample_manifest(f"workload-{index:03d}"))
-    with pytest.raises(ManifestError, match="more than 128 workloads"):
-        load_workloads(tmp_path)
-    (tmp_path / "workload-128/manifest.json").unlink()
-    (tmp_path / "workload-128").rmdir()
-    assert len(load_workloads(tmp_path)) == 128
+    assert len(load_workloads(tmp_path)) == 129
 
 
 def test_registry_ignores_files_and_manifestless_directories(tmp_path):

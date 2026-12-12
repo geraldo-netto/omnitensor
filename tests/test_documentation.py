@@ -582,3 +582,10 @@ def test_snapshot_guide_names_no_plugin_count_ceiling():
     guide = (ROOT / "docs" / "runtime-snapshot.md").read_text(encoding="utf-8")
     assert "at most 128" not in guide
     assert "however many" in guide
+
+
+def test_use_cases_guide_names_no_catalogue_count_ceiling():
+    """OMNI-0705: the combined catalogue has no 128-profile bound any more."""
+    guide = (ROOT / "docs" / "use-cases.md").read_text(encoding="utf-8")
+    assert "bounded to 128 profiles" not in guide
+    assert "however many profiles are installed" in guide

@@ -313,6 +313,18 @@ def test_the_inventory_is_contract_valid_and_ordered_by_plugin_id():
     assert document["plugins"][0]["workerState"] is None
 
 
+def test_omni_0705_an_inventory_past_the_old_128_plugins_is_contract_valid():
+    """The schema capped the plugin list at 128, so a bigger catalogue published nothing."""
+    plugins = [resolved(f"plugin-{index:03d}") for index in range(129)]
+
+    document = build_plugin_inventory(
+        plugins, resolve_artifact=ready, generated_at_ms=1_700_000_000_000
+    )
+
+    assert len(document["plugins"]) == 129
+    assert validate_document(INVENTORY_SCHEMA, document) == []
+
+
 def test_an_empty_inventory_is_still_contract_valid():
     document = build_plugin_inventory([], resolve_artifact=ready, generated_at_ms=1_700_000_000_000)
     assert validate_document(INVENTORY_SCHEMA, document) == []

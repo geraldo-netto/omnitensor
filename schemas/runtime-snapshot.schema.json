@@ -560,7 +560,6 @@
         },
         "profiles": {
           "type": "object",
-          "maxProperties": 256,
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,

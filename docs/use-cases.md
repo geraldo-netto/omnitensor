@@ -142,8 +142,8 @@ user directory cannot replace a built-in profile.
 The applet keeps its own declarative catalog. A third-party profile must be
 installed in both its applet workload directory and OmniTensor's user workload
 directory until a shared installation mechanism is versioned. Keep the same
-manifest bytes in both locations. Directory name and manifest `id` must match,
-and the combined runtime catalog is bounded to 128 profiles.
+manifest bytes in both locations. Directory name and manifest `id` must match.
+The combined runtime catalog holds however many profiles are installed.
 
 Before adding inference:
 

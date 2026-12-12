@@ -20,7 +20,6 @@
     },
     "plugins": {
       "type": "array",
-      "maxItems": 128,
       "items": {
         "$ref": "#/$defs/plugin"
       }

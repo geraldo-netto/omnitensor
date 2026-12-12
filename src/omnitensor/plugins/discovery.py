@@ -13,7 +13,6 @@ from ..registry import bundled_workloads_path, load_workloads
 
 PLUGIN_ENTRY_POINT_GROUP = "omnitensor.workloads"
 PLUGIN_MANIFEST_FILENAME = "omnitensor-plugin.json"
-MAX_PLUGIN_CANDIDATES = 256
 MAX_DISTRIBUTION_FILES = 10000
 
 
@@ -23,7 +22,7 @@ class PluginSource(StrEnum):
 
 
 class PluginDiscoveryError(RuntimeError):
-    """Discovery metadata exceeded a process boundary or catalog bound."""
+    """Discovery metadata could not be enumerated or exceeded a process boundary."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,8 +79,6 @@ def discover_plugin_metadata(
         raise PluginDiscoveryError(
             f"entry-point enumeration failed: {type(error).__name__}"
         ) from error
-    if len(bundled) + len(entry_points) > MAX_PLUGIN_CANDIDATES:
-        raise PluginDiscoveryError(f"more than {MAX_PLUGIN_CANDIDATES} plugin candidates")
     external = [_external_metadata(entry_point) for entry_point in entry_points]
     bundled.sort(key=_sort_key)
     external.sort(key=_sort_key)

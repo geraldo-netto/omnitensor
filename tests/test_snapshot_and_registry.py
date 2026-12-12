@@ -21,7 +21,6 @@ import omnitensor.snapshot as snapshot_module
 from omnitensor.discovery import detect_devices
 from omnitensor.plugins import PluginTelemetryRegistry
 from omnitensor.registry import (
-    MAX_WORKLOADS,
     ManifestError,
     bundled_workloads_path,
     load_workload_catalog,
@@ -126,6 +125,27 @@ def test_omni_0702_counts_and_plugins_past_the_old_maxima_are_a_valid_snapshot(f
 
     assert snapshot["metrics"]["runningProfiles"] == 500
     assert len(snapshot["pluginTelemetry"]["plugins"]) == 200
+    assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+
+def test_omni_0705_profiles_past_the_old_256_are_a_valid_snapshot(fake_nodes):
+    """The schema capped ``profiles`` at 256 properties, so a runtime with more
+    installed profiles could publish no snapshot at all."""
+    add_pcie_tpu(fake_nodes)
+    profiles = {
+        f"profile-{index:03d}": {"status": "idle", "queued": 0, "detail": "x"}
+        for index in range(257)
+    }
+
+    snapshot = build_snapshot(
+        devices=detect_devices(fake_nodes),
+        metrics={},
+        profiles=profiles,
+        generated_at_ms=1,
+        **snapshot_blocks(),
+    )
+
+    assert len(snapshot["profiles"]) == 257
     assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
 
@@ -482,11 +502,12 @@ def test_workload_catalog_adds_user_profiles_but_bundled_ids_win(tmp_path):
     assert catalog["shared-profile"].default_policy().weight == 2
 
 
-def test_combined_catalog_enforces_the_global_workload_bound():
-    bundled = {f"bundled-{index}": object() for index in range(MAX_WORKLOADS)}
-    assert len(merge_workloads(bundled, {})) == MAX_WORKLOADS
-    with pytest.raises(ManifestError, match="combined catalog"):
-        merge_workloads(bundled, {"user-extra": object()})
+def test_combined_catalog_keeps_every_workload_with_no_count_ceiling():
+    """OMNI-0705: the merged catalogue has no published or enforced maximum."""
+    bundled = {f"bundled-{index}": object() for index in range(128)}
+    merged = merge_workloads(bundled, {"user-extra": object()})
+    assert len(merged) == 129
+    assert "user-extra" in merged
 
 
 def test_packaged_schema_wins_over_source_fallback(monkeypatch, tmp_path):

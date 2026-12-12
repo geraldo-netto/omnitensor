@@ -7,7 +7,6 @@ from conftest import sample_manifest, sample_plugin_manifest, write_workload
 
 from omnitensor.plugins import (
     MAX_DISTRIBUTION_FILES,
-    MAX_PLUGIN_CANDIDATES,
     PLUGIN_ENTRY_POINT_GROUP,
     PluginDiscoveryError,
     PluginSource,
@@ -207,29 +206,16 @@ def test_entry_point_enumeration_failure_is_redacted(tmp_path):
     assert str(excinfo.value) == "entry-point enumeration failed: RuntimeError"
 
 
-def test_candidate_count_is_bounded(tmp_path):
-    candidates = [
-        FakeEntryPoint(f"plugin-{index}", "module:Plugin")
-        for index in range(MAX_PLUGIN_CANDIDATES + 1)
-    ]
-    with pytest.raises(PluginDiscoveryError, match="more than 256 plugin candidates"):
-        discover_plugin_metadata(
-            bundled_root=tmp_path / "bundled",
-            entry_points_provider=lambda **_selection: candidates,
-        )
-
-
-def test_candidate_count_accepts_the_exact_bound(tmp_path):
-    candidates = [
-        FakeEntryPoint(f"plugin-{index}", "module:Plugin") for index in range(MAX_PLUGIN_CANDIDATES)
-    ]
+def test_discovery_keeps_every_candidate_with_no_count_ceiling(tmp_path):
+    """OMNI-0705: past the former 256 every entry point is still enumerated."""
+    candidates = [FakeEntryPoint(f"plugin-{index:03d}", "module:Plugin") for index in range(257)]
 
     discovered = discover_plugin_metadata(
         bundled_root=tmp_path / "bundled",
         entry_points_provider=lambda **_selection: candidates,
     )
 
-    assert len(discovered) == MAX_PLUGIN_CANDIDATES
+    assert len(discovered) == 257
 
 
 def test_distribution_file_scan_is_bounded_and_isolates_the_candidate(tmp_path):

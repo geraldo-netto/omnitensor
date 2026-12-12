@@ -33,7 +33,6 @@ LOGGER = logging.getLogger(__name__)
 
 _VALIDATOR_CACHE: dict[str, tuple[tuple[str, int, int], jsonschema.Validator]] = {}
 
-MAX_WORKLOADS = 128
 MAX_MANIFEST_BYTES = 64 * 1024
 MAX_FORECAST_INPUT_WIDTH = 512
 
@@ -320,8 +319,6 @@ def load_workloads(root: Path, *, strict: bool = True) -> dict[str, Workload]:
             LOGGER.warning("Skipping unloadable workload manifest %s", manifest_path)
             continue
         workloads[manifest["id"]] = Workload(id=manifest["id"], manifest=manifest)
-        if len(workloads) > MAX_WORKLOADS:
-            raise ManifestError(f"{root}: more than {MAX_WORKLOADS} workloads")
     return workloads
 
 
@@ -342,8 +339,6 @@ def merge_workloads(
     merged = dict(bundled)
     for workload_id, workload in user.items():
         merged.setdefault(workload_id, workload)
-    if len(merged) > MAX_WORKLOADS:
-        raise ManifestError(f"combined catalog has more than {MAX_WORKLOADS} workloads")
     return merged
 
 
