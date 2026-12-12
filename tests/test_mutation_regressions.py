@@ -983,7 +983,8 @@ def test_build_executors_exposes_backend_availability():
     assert gpu_availability.available or gpu_availability.code != DEVICE_ABSENT
 
     absent = build_executors([])
-    assert all(executor.availability().code == DEVICE_ABSENT for executor in absent.values())
+    assert all(absent[name].availability().code == DEVICE_ABSENT for name in ("gpu", "npu"))
+    assert absent["tpu"].availability().code == RUNTIME_UNUSABLE
 
 
 def test_profile_statuses_expose_machine_readable_states():
