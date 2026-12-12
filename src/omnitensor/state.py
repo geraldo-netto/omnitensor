@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .atomicio import write_json_atomic
-from .plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
+from .plugin_admission import DEFAULT_MAX_CONCURRENT
 
 MIN_WEIGHT = 1
 MAX_WEIGHT = 5
@@ -191,10 +191,10 @@ def gpu_layers_value(value: object) -> int | None:
 def plugin_slots_value(value: object) -> int | None:
     """A width a person may choose, or None for anything else.
 
-    Whole numbers from 1 to the pool's own limit. A bool is not a number here,
-    though Python counts it as one.
+    Any whole number from 1: the width has no ceiling (OMNI-0697). A bool is
+    not a number here, though Python counts it as one.
     """
-    if type(value) is int and 1 <= value <= MAX_CONCURRENT_LIMIT:
+    if type(value) is int and value >= 1:
         return value
     return None
 

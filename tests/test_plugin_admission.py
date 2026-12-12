@@ -30,11 +30,15 @@ def returning(value):
 
 
 class TestBounds:
-    def test_a_pool_size_the_host_could_not_hold_is_refused(self):
-        with pytest.raises(ValueError, match="max_concurrent"):
-            pool(max_concurrent=0)
-        with pytest.raises(ValueError, match="max_concurrent"):
-            pool(max_concurrent=33)
+    def test_a_pool_without_a_slot_is_refused(self):
+        for wrong in (0, -1, True, 2.0, "4"):
+            with pytest.raises(ValueError, match="max_concurrent must be a whole number from 1"):
+                pool(max_concurrent=wrong)
+
+    def test_a_pool_width_has_no_ceiling(self):
+        """OMNI-0697: 33 was refused by a constant nobody asked for."""
+        assert pool(max_concurrent=33).max_concurrent == 33
+        assert pool(max_concurrent=10_000).max_concurrent == 10_000
 
     def test_the_waiting_bound_is_validated_too(self):
         with pytest.raises(ValueError, match="max_waiting"):
@@ -415,7 +419,9 @@ class TestTheWidthIsPolicy:
 
     def test_a_width_outside_the_pool_is_refused(self):
         queue = pool()
-        for wrong in (0, 33, True, 2.0):
+        for wrong in (0, True, 2.0):
             with pytest.raises(ValueError, match="max_concurrent"):
                 queue.set_max_concurrent(wrong)
         assert queue.max_concurrent == 4
+        queue.set_max_concurrent(33)
+        assert queue.max_concurrent == 33

@@ -300,8 +300,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1,
-                "maximum": 32
+                "minimum": 1
               },
               {
                 "type": "null"

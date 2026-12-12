@@ -172,6 +172,20 @@ class TestTheDocument:
         assert state.plugin_slots == 1
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
+    def test_omni_0697_a_width_past_the_old_ceiling_is_published_contract_valid(
+        self, fake_nodes, tmp_path
+    ):
+        """The snapshot schema carried `maximum: 32` on both widths; a width
+        a person chose above it made the published snapshot invalid."""
+        add_gpu(fake_nodes, node=128)
+        snapshot, state = published(fake_nodes, tmp_path, command("set-plugin-slots", value=4096))
+
+        assert snapshot["policy"]["pluginSlots"] == 4096
+        assert state.plugin_slots == 4096
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+        snapshot["policy"]["runtimePluginSlots"] = 4096
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
     def test_a_chosen_gpu_layer_budget_is_published_globally_and_per_profile(self):
         """OMNI-0675: the global budget beside the pause, a profile's own on it."""
         state = PolicyState(

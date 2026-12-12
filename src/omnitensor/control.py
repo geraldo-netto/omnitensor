@@ -18,7 +18,6 @@ import re
 import time
 from pathlib import Path
 
-from .plugin_admission import MAX_CONCURRENT_LIMIT
 from .plugins.offloop import run_off_loop
 from .plugins.settings import PluginSettingsError
 from .ports import PolicyStorage
@@ -575,7 +574,7 @@ def _set_plugin_slots(state: PolicyState, value) -> str | None:
         return None
     slots = plugin_slots_value(value)
     if slots is None:
-        return f"Plugin slots must be a whole number from 1 to {MAX_CONCURRENT_LIMIT}"
+        return "Plugin slots must be a whole number from 1"
     state.plugin_slots = slots
     return None
 
