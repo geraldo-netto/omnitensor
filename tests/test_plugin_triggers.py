@@ -89,15 +89,24 @@ def test_duplicate_pending_trigger_is_coalesced_and_can_be_resubmitted_after_col
     assert collector.triggers[0].payload == {"revision": 1}
 
 
-def test_queue_capacity_is_hard_and_does_not_discard_existing_work():
-    instance, _collector = coordinator(max_pending=1)
-    accepted = instance.submit_manual("echo-plugin", "one", {}, created_at_ms=0)
-    rejected = instance.submit_manual("echo-plugin", "two", {}, created_at_ms=0)
+def test_omni_0703_a_trigger_past_the_old_ceiling_is_accepted_and_nothing_is_discarded():
+    """256 pending triggers used to refuse the 257th with ``queue-full``,
+    manual ones included."""
+    instance, _collector = coordinator()
+    receipts = [
+        instance.submit_manual("echo-plugin", f"trigger-{index}", {}, created_at_ms=index)
+        for index in range(1000)
+    ]
 
-    assert accepted.disposition is TriggerDisposition.ACCEPTED
-    assert rejected.disposition is TriggerDisposition.QUEUE_FULL
-    assert rejected.pending_count == instance.pending_count == 1
-    assert rejected.trigger.trigger_id == "two"
+    assert {receipt.disposition for receipt in receipts} == {TriggerDisposition.ACCEPTED}
+    assert instance.pending_count == 1000
+    assert [receipt.pending_count for receipt in receipts] == list(range(1, 1001))
+
+
+def test_omni_0703_the_queue_full_disposition_and_the_pending_argument_are_gone():
+    assert [member.value for member in TriggerDisposition] == ["accepted", "coalesced"]
+    with pytest.raises(TypeError, match="max_pending"):
+        TriggerCoordinator(max_pending=8)
 
 
 def test_periodic_tick_coalesces_missed_intervals_and_orders_plugin_ids():
@@ -324,8 +333,6 @@ def test_registration_rejects_missing_contract_duplicates_and_unknown_plugins():
     [
         {"max_trigger_bytes": 0},
         {"max_trigger_bytes": True},
-        {"max_pending": 0},
-        {"max_pending": True},
         {"collection_timeout_seconds": 0},
         {"collection_timeout_seconds": True},
     ],
@@ -335,9 +342,9 @@ def test_coordinator_limits_are_positive_numbers(kwargs):
         TriggerCoordinator(**kwargs)
 
 
-@given(trigger_ids=st.lists(st.text(min_size=1, max_size=20), max_size=100))
-def test_arbitrary_duplicate_manual_bursts_never_exceed_queue_bound(trigger_ids):
-    instance, _collector = coordinator(max_pending=8)
+@given(trigger_ids=st.lists(st.text(min_size=1, max_size=20), max_size=300))
+def test_arbitrary_duplicate_manual_bursts_queue_each_distinct_trigger_once(trigger_ids):
+    instance, _collector = coordinator()
     for timestamp, trigger_id in enumerate(trigger_ids):
         instance.submit_manual("echo-plugin", trigger_id, {}, created_at_ms=timestamp)
-    assert instance.pending_count <= 8
+    assert instance.pending_count == len(set(trigger_ids))

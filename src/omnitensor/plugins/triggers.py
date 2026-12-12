@@ -1,4 +1,4 @@
-"""Bounded trigger scheduling and asynchronous source collection."""
+"""Trigger scheduling and asynchronous source collection."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from .pipeline import CollectedOutput
 from .protocol import JsonObject, valid_plugin_id
 
 DEFAULT_MAX_TRIGGER_BYTES = 256 * 1024
-DEFAULT_MAX_PENDING_TRIGGERS = 256
 DEFAULT_COLLECTION_TIMEOUT_SECONDS = 30.0
 _MAX_CORRELATION_CHARS = 128
 
@@ -30,7 +29,6 @@ class TriggerKind(StrEnum):
 class TriggerDisposition(StrEnum):
     ACCEPTED = "accepted"
     COALESCED = "coalesced"
-    QUEUE_FULL = "queue-full"
 
 
 class CollectionStatus(StrEnum):
@@ -101,15 +99,12 @@ class TriggerCoordinator:
         self,
         *,
         max_trigger_bytes: int = DEFAULT_MAX_TRIGGER_BYTES,
-        max_pending: int = DEFAULT_MAX_PENDING_TRIGGERS,
         collection_timeout_seconds: float = DEFAULT_COLLECTION_TIMEOUT_SECONDS,
     ):
         if isinstance(max_trigger_bytes, bool) or not isinstance(max_trigger_bytes, int):
             raise ValueError("max_trigger_bytes must be a positive integer")
         if max_trigger_bytes < 1:
             raise ValueError("max_trigger_bytes must be a positive integer")
-        if isinstance(max_pending, bool) or not isinstance(max_pending, int) or max_pending < 1:
-            raise ValueError("max_pending must be a positive integer")
         if (
             isinstance(collection_timeout_seconds, bool)
             or not isinstance(collection_timeout_seconds, (int, float))
@@ -117,7 +112,6 @@ class TriggerCoordinator:
         ):
             raise ValueError("collection_timeout_seconds must be positive")
         self._max_trigger_bytes = max_trigger_bytes
-        self._max_pending = max_pending
         self._collection_timeout_seconds = float(collection_timeout_seconds)
         self._collectors: dict[str, Collector] = {}
         self._pending: deque[Trigger] = deque()
@@ -269,8 +263,8 @@ class TriggerCoordinator:
         key = self._key(trigger)
         if key in self._pending_keys:
             return TriggerReceipt(trigger, TriggerDisposition.COALESCED, len(self._pending))
-        if len(self._pending) >= self._max_pending:
-            return TriggerReceipt(trigger, TriggerDisposition.QUEUE_FULL, len(self._pending))
+        # No pending count is checked: a trigger waits however many wait
+        # before it (OMNI-0703).
         self._pending.append(trigger)
         self._pending_keys.add(key)
         return TriggerReceipt(trigger, TriggerDisposition.ACCEPTED, len(self._pending))
