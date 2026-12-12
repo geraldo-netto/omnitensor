@@ -618,3 +618,64 @@ def test_omni_0297_socket_override_from_environment_can_be_explicitly_empty(monk
     monkeypatch.setenv("OMNITENSOR_CONTROL_SOCKET", "")
     assert default_socket_path() == Path("/a/runtime/omnitensor/control.sock")
     assert default_socket_path({}) == Path(f"/run/user/{os.getuid()}/omnitensor/control.sock")
+
+
+def test_omni_0297_dispatch_diagnostic_names_both_unpaired_methods(monkeypatch):
+    from omnitensor import socket_transport
+
+    methods = set(RUNTIME_METHODS) - {"apply-command"} | {"candidate-method"}
+    monkeypatch.setattr(socket_transport, "RUNTIME_METHODS", methods)
+    with pytest.raises(RuntimeError) as caught:
+        socket_transport._dispatch_table(RecordingHandler())
+    message = str(caught.value)
+    assert "apply-command" in message
+    assert "candidate-method" in message
+    assert "describe-plugins" not in message
+
+
+@pytest.mark.asyncio
+async def test_omni_0297_probe_releases_its_connection_even_if_peer_disappears(
+    socket_path, monkeypatch
+):
+    from unittest.mock import AsyncMock, Mock
+
+    subject = SocketControlTransport(socket_path=socket_path)
+    writer = Mock()
+    writer.wait_closed = AsyncMock(side_effect=ConnectionResetError)
+    connect = AsyncMock(return_value=(object(), writer))
+    monkeypatch.setattr(asyncio, "open_unix_connection", connect)
+    wait_for = AsyncMock(wraps=asyncio.wait_for)
+    monkeypatch.setattr(asyncio, "wait_for", wait_for)
+
+    assert await subject._is_served() is True
+    connect.assert_awaited_once_with(str(socket_path))
+    assert wait_for.await_args.kwargs == {"timeout": 2.0}
+    writer.close.assert_called_once_with()
+    writer.wait_closed.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+async def test_omni_0297_closed_peer_releases_the_registered_writer(socket_path):
+    from unittest.mock import AsyncMock, Mock
+
+    subject = SocketControlTransport(socket_path=socket_path)
+    reader = asyncio.StreamReader()
+    reader.feed_eof()
+    writer = Mock()
+    writer.get_extra_info.return_value = None
+    writer.wait_closed = AsyncMock(side_effect=ConnectionResetError)
+    await subject._serve(reader, writer)
+    assert subject._connections == set()
+    writer.close.assert_called_once_with()
+    writer.wait_closed.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+async def test_omni_0297_repeated_stop_leaves_a_later_path_owner_intact(socket_path):
+    subject = SocketControlTransport(socket_path=socket_path)
+    await subject.start(RecordingHandler())
+    socket_path.unlink()
+    await subject.stop()
+    socket_path.write_text("later owner")
+    await subject.stop()
+    assert socket_path.read_text() == "later owner"

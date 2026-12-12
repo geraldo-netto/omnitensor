@@ -152,6 +152,7 @@ def test_no_devices_retracts_once_and_forgets_what_was_published():
 
     assert publisher.retracted == 1
     assert subject.retracted is True
+    assert subject.idle is True
     assert subject.last_published is None
 
 
@@ -211,3 +212,30 @@ def test_omni_0297_one_shot_passes_observed_view_to_builder():
     assert subject.publish_once() == expected
     assert publisher.published == [expected]
     assert subject.changed(dict(expected, generatedAt=4)) is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("running", "queued", "expected_idle"),
+    [(0, 0, True), (1, 0, False), (0, 2, False), (1, 3, False)],
+)
+async def test_omni_0297_unchanged_active_work_keeps_the_publisher_awake(
+    running, queued, expected_idle
+):
+    publisher = Publisher()
+    observation = {"runningProfiles": running, "queueDepth": queued}
+    subject = SnapshotPublishLoop(
+        lambda view: {"generatedAt": 3, "metrics": dict(view)},
+        publisher,
+        stopping=asyncio.Event(),
+        interval_s=1,
+        observe=lambda: observation,
+        devices_present=lambda: True,
+    )
+    assert subject.idle is False
+    assert subject.change_driven is False
+    await subject._publish_tick()
+    assert subject.idle is False
+    await subject._publish_tick()
+    assert subject.idle is expected_idle
+    assert publisher.published == [{"generatedAt": 3, "metrics": observation}]
