@@ -119,6 +119,48 @@ class RuntimeHandler(CommandHandler, Protocol):
     def describe_capabilities_text(self) -> str:
         """Return the versioned command-capability document."""
 
+    async def start_calibration_text(self, text: str) -> str:
+        """Start or queue one workload's model calibration (OMNI-0706)."""
+
+    async def cancel_calibration_text(self, text: str) -> str:
+        """Withdraw a queued calibration or stop the running one."""
+
+
+@runtime_checkable
+class CalibrationHost(Protocol):
+    """What a plugin runtime offers calibration: how its sandboxed children
+    start, where its GPU lease lives, and which models a workload may select."""
+
+    @property
+    def python_executable(self) -> str: ...
+
+    @property
+    def worker_import_paths(self) -> tuple[str, ...]: ...
+
+    @property
+    def worker_state_root(self) -> Path | None: ...
+
+    def selectable_models(self, plugin_id: str) -> tuple[str, ...]: ...
+
+
+class CalibrationControl(Protocol):
+    """Model calibration as the control boundary and the snapshot see it (OMNI-0706)."""
+
+    def request(self, workload_id: str) -> tuple[str, str | None]:
+        """Start or queue one workload: its reply status and, if any, why."""
+
+    def cancel(self, workload_id: str) -> str:
+        """Withdraw a queued workload or stop the running one: its reply status."""
+
+    def document(self) -> dict:
+        """The snapshot's ``calibrations`` block."""
+
+    def bind_changes(self, changed: Callable[[], None]) -> None:
+        """Call ``changed`` whenever the block would read differently."""
+
+    async def stop(self) -> None:
+        """Stop the running child at once and drop the queue."""
+
 
 class ControlTransport(Protocol):
     """Exposes a :class:`RuntimeHandler` to external callers (e.g. D-Bus)."""

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/omnitensor/runtime-calibration-reply.schema.json",
+  "title": "What became of one calibration request (OMNI-0706)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "status"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "description": "running: this workload is calibrating now. queued: it waits behind the calibration that runs. cancelling: the running calibration stops after the case in hand; asking again stops it at once. stopping: the child process was stopped at once; models measured before stay. cancelled: a queued calibration was removed before it started. not-calibrating: nothing is queued or running for this workload. not-calibratable: the workload has no evaluation corpus, no installed model it can select, or no GPU. request-invalid: the request does not match its schema. unavailable: this runtime cannot calibrate.",
+      "enum": [
+        "running",
+        "queued",
+        "cancelling",
+        "stopping",
+        "cancelled",
+        "not-calibrating",
+        "not-calibratable",
+        "request-invalid",
+        "unavailable"
+      ]
+    },
+    "workloadId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "detail": {
+      "description": "Why a workload is not calibratable, in words; absent otherwise.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

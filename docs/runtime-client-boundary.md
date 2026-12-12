@@ -84,6 +84,7 @@ small:
 | Choose how many model layers go on the GPU, for every workload or one | `apply-command` `set-gpu-layers`, `set-profile-gpu-layers` |
 | Run something | `submit-job`, `get-job-result`, `cancel-job` |
 | Configure a workload | `apply-command` `set-profile-configuration` |
+| Measure every model a workload can select | `start-calibration`, `cancel-calibration` |
 
 Two things were considered and rejected, recorded here so they are not
 re-derived:

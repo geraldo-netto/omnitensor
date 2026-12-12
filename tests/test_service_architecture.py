@@ -609,6 +609,7 @@ def test_service_lifecycle_wrappers_resolve_owner_functions_at_call_time(monkeyp
         plugin_telemetry=object(),
         _input_roots=(),
         _kernel_telemetry_source=object(),
+        _calibrations=None,
         _profile_statuses=statuses_of,
         # Profiles whose device reload kept failing: the snapshot publishes
         # them as unavailable rather than leaving them silently refused.

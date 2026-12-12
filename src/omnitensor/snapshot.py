@@ -110,6 +110,7 @@ def build_snapshot(
     policy: dict,
     generated_at_ms: int | None = None,
     publisher_instance: str | None = None,
+    calibrations: dict | None = None,
 ) -> dict:
     """Build a contract-valid snapshot document.
 
@@ -141,6 +142,8 @@ def build_snapshot(
     }
     if publisher_instance is not None:
         snapshot["publisherInstance"] = publisher_instance
+    if calibrations is not None:
+        snapshot["calibrations"] = calibrations
     _validate_snapshot(snapshot)
     return snapshot
 

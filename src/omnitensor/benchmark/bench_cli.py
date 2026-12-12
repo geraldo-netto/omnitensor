@@ -30,6 +30,7 @@ from .harness import (
     Run,
     asyncio_run,
     case_line,
+    lease_file,
     loaded_model,
     run_cases,
 )
@@ -121,7 +122,11 @@ def run_model(
             say(f"skipping {workload}: this provider does not run it")
             continue
         with loaded_model(
-            path, device, lease_root=lease_root, workload=workload, say=say
+            path,
+            device,
+            lease=lease_file(lease_root, device.device_id),
+            workload=workload,
+            say=say,
         ) as loaded:
             cases = case_files.load(workload, case_root)
             say(f"{model_id} · {workload}: {len(cases)} cases")

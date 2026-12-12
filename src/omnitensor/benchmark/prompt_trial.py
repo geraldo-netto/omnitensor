@@ -44,6 +44,7 @@ from .harness import (
     SilentProgress,
     asyncio_run,
     case_line,
+    lease_file,
     loaded_model,
     run_cases,
 )
@@ -128,7 +129,7 @@ def trial(
     with loaded_model(
         model_path(artifact_root, model_id, library),
         device,
-        lease_root=lease_root,
+        lease=lease_file(lease_root, device.device_id),
         workload=workload,
         say=say,
     ) as loaded:

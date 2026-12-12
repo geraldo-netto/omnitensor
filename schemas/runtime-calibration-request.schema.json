@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/omnitensor/runtime-calibration-request.schema.json",
+  "title": "Start or cancel one workload's model calibration (OMNI-0706)",
+  "description": "The request of start-calibration and cancel-calibration. Calibration runs the workload's evaluation corpus on every installed model the workload can select, one model at a time on the workload's chosen GPU, in a child process the runtime starts the way it starts a plugin worker. One workload calibrates at a time; a second start while one runs is queued.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "workloadId"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "workloadId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    }
+  }
+}

@@ -209,6 +209,31 @@ class InstalledPluginRuntime:
         return False
 
     @property
+    def python_executable(self) -> str:
+        """The interpreter every sandboxed child of this runtime runs."""
+        return self._python_executable
+
+    @property
+    def worker_import_paths(self) -> tuple[str, ...]:
+        return self._worker_import_paths
+
+    @property
+    def worker_state_root(self) -> Path | None:
+        """Where worker state and the accelerator leases live."""
+        return self._worker_state_root
+
+    def selectable_models(self, plugin_id: str) -> tuple[str, ...]:
+        """The artifacts a person may choose as this workload's model (OMNI-0706)."""
+        plugin = self._plugin(plugin_id)
+        if plugin is None:
+            return ()
+        return tuple(
+            artifact["id"]
+            for artifact in plugin.manifest["plugin"]["artifacts"]
+            if artifact.get("selectable") is True
+        )
+
+    @property
     def snapshot(self) -> InstalledPluginSnapshot:
         return InstalledPluginSnapshot(self._snapshot.catalog, self._supervisor.statuses())
 

@@ -119,3 +119,23 @@ announced version nobody enforces is worse than no announcement.
 
 The method is quota-guarded like every other, with the smallest allowance of
 any of them, because a handshake is issued once per client per connection.
+
+## Model calibration (`calibrations`, OMNI-0706)
+
+`start-calibration` runs one workload's evaluation corpus on every installed
+model the workload can select, one model at a time on the workload's chosen
+GPU. No model is loaded in the service: the runtime starts
+`omnitensor.benchmark.calibration_worker` in the sandbox a plugin worker gets,
+with only the workload's render node mounted and the runtime's GPU lease held,
+so a GPU fault ends the child and never the service. One workload calibrates at
+a time; a second request is queued, not refused. `cancel-calibration` withdraws
+a queued workload, stops the running one after the case in hand, and stops the
+child at once when asked again. There is no per-case timeout and no output cap.
+
+The snapshot's optional `calibrations` block carries the running calibration
+(`active`: workload, model, model n of m, cases done of the corpus), the queue,
+and per workload each model's last measurement: correct cases, rules score,
+seconds per case, the corpus digest and when it was measured, or why the model
+could not be measured. Results are kept in `calibrations.json` beside the
+snapshot as each model finishes, so a cancelled calibration keeps every model
+it measured.

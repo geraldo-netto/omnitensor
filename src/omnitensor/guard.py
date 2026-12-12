@@ -115,6 +115,10 @@ DEFAULT_QUOTAS: Mapping[str, MethodQuota] = {
     "resolve-alert": MethodQuota(max_bytes=1024, max_calls=120, max_concurrent=4),
     "describe-capabilities": MethodQuota(max_bytes=1, max_calls=20, max_concurrent=4),
     "describe-contract": MethodQuota(max_bytes=1, max_calls=20, max_concurrent=4),
+    # A calibration is started or cancelled by a person's click; the request
+    # names one workload, and a second start is queued rather than refused.
+    "start-calibration": MethodQuota(max_bytes=1024, max_calls=60, max_concurrent=4),
+    "cancel-calibration": MethodQuota(max_bytes=1024, max_calls=60, max_concurrent=4),
 }
 
 

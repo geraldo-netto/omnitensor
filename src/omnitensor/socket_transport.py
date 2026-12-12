@@ -169,6 +169,8 @@ def _dispatch_table(handler: RuntimeHandler) -> dict[str, Callable[[str], Awaita
         RuntimeMethod.DESCRIBE_PLUGINS: describe_plugins,
         RuntimeMethod.DESCRIBE_CONTRACT: describe_contract,
         RuntimeMethod.DESCRIBE_CAPABILITIES: describe_capabilities,
+        RuntimeMethod.START_CALIBRATION: handler.start_calibration_text,
+        RuntimeMethod.CANCEL_CALIBRATION: handler.cancel_calibration_text,
     }
     if set(table) != set(RUNTIME_METHODS):
         raise RuntimeError(

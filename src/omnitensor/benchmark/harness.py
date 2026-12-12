@@ -270,15 +270,15 @@ def loaded_model(
     model_path: Path,
     device,
     *,
-    lease_root: Path,
+    lease: Path,
     workload: str,
     say: Callable[[str], None] = lambda _line: None,
 ) -> Iterator[LoadedModel]:
     """Load one model on one card, and give the card back however this ends.
 
     Both benchmark entry points need exactly this - the visible-device
-    variable set before the runtime initialises Vulkan, the lease taken per
-    card, the load timed, the physical device confirmed against the one asked
+    variable set before the runtime initialises Vulkan, the card's lease held,
+    the load timed, the physical device confirmed against the one asked
     for, and `terminate` in a `finally` so a raising caller does not leave a
     model holding the VRAM. It was written twice, and the copies had already
     begun to differ.
@@ -299,7 +299,7 @@ def loaded_model(
     store = MemoryFragmentStore()
     runtime = LlamaVulkanRuntime(
         store,
-        lease_file(lease_root, device.device_id),
+        lease,
         card=lambda: device,
         prompting=workload_prompting(workload),
     )

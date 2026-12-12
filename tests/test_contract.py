@@ -27,6 +27,7 @@ def dispatched_control_methods() -> set[str]:
 
         resolve_alert_text = apply_command_text
         submit_job_text = cancel_job_text = job_result_text = apply_command_text
+        start_calibration_text = cancel_calibration_text = apply_command_text
 
         def describe_plugins_text(self):
             raise NotImplementedError
@@ -103,6 +104,8 @@ def test_the_runtime_schema_prefix_surface_is_exact_and_sorted():
         "control-request.schema.json",
         "plugin-inventory.schema.json",
         "runtime-acknowledgement.schema.json",
+        "runtime-calibration-reply.schema.json",
+        "runtime-calibration-request.schema.json",
         "runtime-capabilities.schema.json",
         "runtime-command.schema.json",
         "runtime-contract.schema.json",

@@ -55,6 +55,12 @@ class RecordingHandler:
     async def job_result_text(self, text):
         return await self._answer("get-job-result", text)
 
+    async def start_calibration_text(self, text):
+        return await self._answer("start-calibration", text)
+
+    async def cancel_calibration_text(self, text):
+        return await self._answer("cancel-calibration", text)
+
     def describe_plugins_text(self):
         self.calls.append(("describe-plugins", ""))
         self.senders.append(current_sender())

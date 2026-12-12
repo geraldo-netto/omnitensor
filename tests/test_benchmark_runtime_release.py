@@ -188,7 +188,7 @@ def test_omni_0692_the_runtime_is_handed_the_card_the_benchmark_confirmed(
     monkeypatch.setenv("GGML_VK_VISIBLE_DEVICES", "set-by-the-test")
 
     with harness.loaded_model(
-        tmp_path / "model.gguf", DEVICE, lease_root=tmp_path, workload="event-extraction"
+        tmp_path / "model.gguf", DEVICE, lease=tmp_path / "card.lease", workload="event-extraction"
     ):
         pass
 

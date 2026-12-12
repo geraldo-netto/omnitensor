@@ -600,6 +600,167 @@
           }
         }
       }
+    },
+    "calibrations": {
+      "description": "Model calibration (OMNI-0706): which workload is calibrating now and how far it is, which wait behind it, and every model's last measurement per workload, kept in the runtime state across restarts. Absent when this runtime cannot calibrate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active",
+        "queued",
+        "results"
+      ],
+      "properties": {
+        "active": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "workloadId",
+                "state",
+                "modelId",
+                "modelIndex",
+                "modelCount",
+                "casesDone",
+                "caseCount"
+              ],
+              "properties": {
+                "workloadId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "state": {
+                  "description": "running, cancelling (stops after the case in hand) or stopping (the child is being stopped at once).",
+                  "enum": [
+                    "running",
+                    "cancelling",
+                    "stopping"
+                  ]
+                },
+                "modelId": {
+                  "description": "The model being measured; null before the first model starts.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "modelIndex": {
+                  "description": "Which model of modelCount this is, from 1; 0 before the first starts.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "modelCount": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "casesDone": {
+                  "description": "Cases of the corpus finished on the current model.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "caseCount": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "queued": {
+          "description": "Workloads waiting to calibrate, in the order they will run.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        "results": {
+          "description": "Per workload, the last measurement of each model, in model id order.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "modelId",
+                "correctCases",
+                "caseCount",
+                "rulesScore",
+                "secondsPerCase",
+                "corpusSha256",
+                "measuredAt",
+                "failure"
+              ],
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "correctCases": {
+                  "description": "Cases this model answered correctly.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "caseCount": {
+                  "description": "Cases in the corpus this model was measured on.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rulesScore": {
+                  "description": "The share of the corpus's scoring rules this model's answers met, from 0 to 1.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "secondsPerCase": {
+                  "description": "Mean seconds one case took on this model.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "corpusSha256": {
+                  "description": "The digest of the evaluation corpus measured, so a result from an older corpus can be told apart.",
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "measuredAt": {
+                  "description": "When the measurement finished, in Unix milliseconds.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "failure": {
+                  "description": "Why this model produced no measurement, for example a load the GPU refused; null when it was measured.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

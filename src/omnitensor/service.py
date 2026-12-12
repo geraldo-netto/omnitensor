@@ -91,6 +91,7 @@ from .plugins.telemetry import PluginTelemetryRegistry
 from .ports import (
     AcceleratorReloadableRuntime,
     AcceleratorUsers,
+    CalibrationControl,
     DeviceChangeSource,
     InputAccess,
     PluginIdentitySource,
@@ -180,10 +181,16 @@ class OmniTensorService:
         build_dispatcher: Callable[..., JobDispatcher],
         input_access: InputAccess,
         storage_changes: StorageChanges | None = None,
+        calibrations: CalibrationControl | None = None,
         publish_interval_s: float = PUBLISH_INTERVAL_S,
         discovery_interval_s: float = DISCOVERY_INTERVAL_S,
     ):
         self._storage_changes = storage_changes
+        # Model calibration (OMNI-0706), or None on a runtime that cannot run
+        # it: the methods then answer "unavailable" and the snapshot omits it.
+        self._calibrations = calibrations
+        if calibrations is not None:
+            calibrations.bind_changes(lambda: self.request_publish())
         self._callers = CallerIdentityResolver()
         self._discovery = host.discovery
         self._publisher_port = host.publisher
@@ -281,6 +288,7 @@ class OmniTensorService:
             self._describe_plugins,
             self._callers,
             resolve_alert=self._resolve_alert,
+            calibrations=calibrations,
         )
         self.result_summaries = result_summaries
         self._summary_observer = observation.ResultSummaryObserver(
@@ -663,6 +671,7 @@ class OmniTensorService:
             kernel_telemetry_source=self._kernel_telemetry_source,
             profile_statuses_of=self._profile_statuses,
             publisher_instance=self.runtime_api.publisher_instance,
+            calibrations=None if self._calibrations is None else self._calibrations.document(),
         )
 
     def _profile_statuses(
@@ -927,6 +936,7 @@ class OmniTensorService:
             # tasks spawned and every queued job's future unresolved.
             notify_stopping()
             self._stopping.set()
+            await self._stop_calibrations()
             await self._scheduler.stop()
             await self.jobs.stop()
             reload_task = self._plugins.cancel_reload()
@@ -944,6 +954,11 @@ class OmniTensorService:
             # nothing, saying nothing about why.
             self._publish.bind(None)
             self._stopping.clear()
+
+    async def _stop_calibrations(self) -> None:
+        """A running calibration child dies with the service, never outlives it."""
+        if self._calibrations is not None:
+            await self._calibrations.stop()
 
     async def _start_plugin_runtime(self) -> None:
         plugin_snapshot = await self._plugins.start()

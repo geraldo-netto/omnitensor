@@ -18,6 +18,8 @@ class RuntimeMethod(StrEnum):
     DESCRIBE_PLUGINS = "describe-plugins"
     DESCRIBE_CONTRACT = "describe-contract"
     DESCRIBE_CAPABILITIES = "describe-capabilities"
+    START_CALIBRATION = "start-calibration"
+    CANCEL_CALIBRATION = "cancel-calibration"
 
 
 def cinnamon_module():

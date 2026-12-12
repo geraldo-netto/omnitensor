@@ -263,6 +263,7 @@ def runtime_snapshot(
     kernel_telemetry_source,
     publisher_instance=None,
     profile_statuses_of=None,
+    calibrations: dict | None = None,
 ) -> dict:
     # Building a snapshot only reads. `tick()` folds busy time into the load
     # EMA and resets it, so calling it here made a "build" mutate the live
@@ -294,6 +295,7 @@ def runtime_snapshot(
         selected_files=selected_files_document(selected_file_roots),
         kernel_telemetry=kernel_telemetry_source.read().document(),
         policy=policy.snapshot_document(),
+        calibrations=calibrations,
     )
 
 

@@ -23,6 +23,7 @@ from .guard import ControlGuard, guarded
 from .inspection import PLUGIN_INVENTORY_VERSION
 from .jobs import JobSubmissionService
 from .plugins.summaries import SummaryError
+from .ports import CalibrationControl
 from .registry import validate_document
 
 
@@ -46,9 +47,11 @@ class RuntimeAPI:
         guard: ControlGuard | None = None,
         *,
         resolve_alert: Callable[[str], None] | None = None,
+        calibrations: CalibrationControl | None = None,
     ) -> None:
         self.begin_invocation()
         self._resolve_alert = resolve_alert
+        self._calibrations = calibrations
         self._control = control
         self._jobs = jobs
         self._inspector = inspector or no_inventory
@@ -121,6 +124,34 @@ class RuntimeAPI:
         with guarded(self._guard, "describe-capabilities", self._callers.owner_token()):
             return capabilities_document_text(self.publisher_instance)
 
+    async def start_calibration_text(self, text: str) -> str:
+        return await self._guarded("start-calibration", text, self._calibration(start=True))
+
+    async def cancel_calibration_text(self, text: str) -> str:
+        return await self._guarded("cancel-calibration", text, self._calibration(start=False))
+
+    def _calibration(self, *, start: bool):
+        """One calibration call: the request read, the service asked, the
+        reply validated against its own schema (OMNI-0706)."""
+
+        async def call(text: str) -> str:
+            try:
+                request = json.loads(text)
+            except (ValueError, RecursionError):
+                request = None
+            if request is None or validate_document(CALIBRATION_REQUEST_SCHEMA, request):
+                return _calibration_reply("request-invalid")
+            workload_id = request["workloadId"]
+            if self._calibrations is None:
+                return _calibration_reply("unavailable", workload_id)
+            if start:
+                status, detail = self._calibrations.request(workload_id)
+            else:
+                status, detail = self._calibrations.cancel(workload_id), None
+            return _calibration_reply(status, workload_id, detail)
+
+        return call
+
     async def _guarded(
         self,
         method: str,
@@ -132,6 +163,22 @@ class RuntimeAPI:
         resolved = owner if owner is not None else self._callers.owner_token()
         with guarded(self._guard, method, resolved, text):
             return await call(text)
+
+
+CALIBRATION_REQUEST_SCHEMA = "runtime-calibration-request.schema.json"
+CALIBRATION_REPLY_SCHEMA = "runtime-calibration-reply.schema.json"
+
+
+def _calibration_reply(status: str, workload_id: str | None = None, detail: str | None = None):
+    reply: dict = {"version": 1, "status": status}
+    if workload_id is not None:
+        reply["workloadId"] = workload_id
+    if detail:
+        reply["detail"] = detail
+    violations = validate_document(CALIBRATION_REPLY_SCHEMA, reply)
+    if violations:
+        raise ValueError(f"calibration reply violates contract: {violations[0]}")
+    return json.dumps(reply, separators=(",", ":"))
 
 
 __all__ = ["RuntimeAPI", "no_inventory"]

@@ -12,6 +12,10 @@ from typing import Any, TypeVar
 
 from . import dispatch_routing, paths
 from .artifact_readiness import ArtifactResolver, plugin_accelerator_devices
+from .benchmark.bench_cli import model_path
+from .calibration import CalibrationService, CalibrationStore
+from .calibration_planner import RuntimeCalibrationPlanner
+from .calibration_process import ChildProcessCalibrationRunner, WorkerLaunch
 from .client_contract import SNAPSHOT_ENVIRONMENT
 from .control import ControlService
 from .device_registry import DeviceRegistry
@@ -22,10 +26,11 @@ from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
 from .plugins.job_results import JobResultStore
 from .plugins.loading import InstalledPluginRuntime
+from .plugins.loading_accelerator import accelerator_lease_path
 from .plugins.settings import PluginSettingsStore
 from .plugins.summaries import ResultSummaryRegistry
 from .plugins.telemetry import PluginTelemetryRegistry
-from .ports import InputAccess, PluginIdentitySource
+from .ports import CalibrationHost, InputAccess, PluginIdentitySource
 from .registry import bundled_workloads_path, load_workload_catalog
 from .snapshot import MAX_PUBLISHED_INPUT_ROOTS
 from .state import ACCELERATOR_KINDS, PolicyStore
@@ -201,6 +206,43 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
     return runtime, control
 
 
+def _calibration_service(options, *, runtime, control, devices, artifact_root, state_root):
+    """Model calibration over the installed runtime (OMNI-0706), or None.
+
+    Only a plugin runtime that knows how to start a sandboxed child and
+    which models a workload may select can calibrate; anything else cannot, and
+    says so with "unavailable" rather than pretending.
+    """
+    if not isinstance(runtime, CalibrationHost) or artifact_root is None:
+        return options.pop("calibrations", None)
+
+    def build():
+        gpu = frozenset({"accelerator:gpu"})
+
+        def render_node(workload_id):
+            chosen = {
+                kind: control.state.device_for(workload_id, kind) for kind in ACCELERATOR_KINDS
+            }
+            return plugin_accelerator_devices(devices.devices, chosen).get("gpu")
+
+        planner = RuntimeCalibrationPlanner(
+            selectable_models=runtime.selectable_models,
+            model_file=lambda model_id: model_path(Path(artifact_root), model_id, None),
+            render_node=render_node,
+            # The lease every GPU worker of this runtime holds, so a
+            # calibration and a job never load onto the card at once.
+            lease=lambda: accelerator_lease_path(runtime.worker_state_root, gpu, gpu),
+        )
+        runner = ChildProcessCalibrationRunner(
+            lambda: WorkerLaunch(runtime.python_executable, runtime.worker_import_paths)
+        )
+        return CalibrationService(
+            planner, runner, CalibrationStore(state_root / "calibrations.json")
+        )
+
+    return _provided(options, "calibrations", build)
+
+
 def _storage_adapters(options):
     workloads_path = options.pop("workloads_path")
     bindings = options.pop("model_bindings_path", None)
@@ -254,6 +296,7 @@ def build_service(
             options.get("grants_path", DEFAULT_GRANTS_PATH), options.get("artifact_root")
         ),
     )
+    artifact_root = options.get("artifact_root")
     workloads, artifacts, grants = _storage_adapters(options)
     devices = _provided(options, "devices", DeviceRegistry)
     jobs = None
@@ -270,6 +313,14 @@ def build_service(
         devices=devices,
         state_root=snapshot.parent,
         progress=report_progress,
+    )
+    calibrations = _calibration_service(
+        options,
+        runtime=runtime,
+        control=control,
+        devices=devices,
+        artifact_root=artifact_root,
+        state_root=snapshot.parent,
     )
     journal = _provided(
         options, "cancellation_journal_path", lambda: snapshot.parent / "cancellations.json"
@@ -288,6 +339,7 @@ def build_service(
         build_dispatcher=_dispatcher_factory(options.pop("job_dispatcher", None)),
         cancellations=JobCancellationRegistry(journal),
         storage_changes=storage_changes,
+        calibrations=calibrations,
         job_results=_provided(options, "job_results", JobResultStore),
         plugin_telemetry=_provided(options, "plugin_telemetry", PluginTelemetryRegistry),
         result_summaries=_provided(
