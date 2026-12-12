@@ -361,6 +361,16 @@ def test_plan_fails_closed_on_identity_evidence_and_path_drift(tmp_path, mutatio
     assert captured.value.code == code
 
 
+def test_omni_0668_review_plan_preserves_long_reason_and_relative_folder(tmp_path):
+    selected, spans, answer = plan_fixture(tmp_path, contents=("one",))
+    folder = "/".join(["a" * 200, "b" * 100])
+    reason = "é" * 2049
+    answer["suggestions"][0].update(proposedFolder=folder, reason=reason)
+    plan = review_only_plan(answer, "job-1", selected, spans, provider_id="test", accelerator="gpu")
+    assert plan["plan"][0]["proposedFolder"] == folder
+    assert plan["plan"][0]["reason"] == reason
+
+
 def test_plan_result_is_exact_and_duplicate_group_order_is_deterministic(tmp_path):
     selected, spans, document = plan_fixture(tmp_path, contents=("same", "same"))
     result = review_only_plan(
@@ -440,8 +450,9 @@ def test_safe_name_accepts_exact_length_boundaries():
         "a/./b",
         "a/../b",
         "a\nb",
-        "x" * 241,
-        f"a/{'x' * 121}",
+        "",
+        "x" * 256,
+        f"a/{'x' * 256}",
         1,
     ],
 )
@@ -457,11 +468,10 @@ def test_unsafe_proposed_folders_are_rejected(value):
 
 
 def test_safe_folder_accepts_exact_length_boundaries():
-    component = "a" * 120
+    component = "a" * 255
     assert _safe_folder(component) == component
-    maximum = f"{'a' * 119}/{'b' * 120}"
-    assert len(maximum) == 240
-    assert _safe_folder(maximum) == maximum
+    folder = f"{component}/{component}"
+    assert _safe_folder(folder) == folder
 
 
 def test_metadata_and_duplicate_helpers_expose_only_basenames_and_exact_digests(tmp_path):

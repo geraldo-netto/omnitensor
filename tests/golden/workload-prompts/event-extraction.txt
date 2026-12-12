@@ -537,7 +537,6 @@ Trusted eligibility preflight found a fragment containing an explicit calendar d
         },
         "text": {
           "description": "The phrase the rule was read from, so a person can check it without reconstructing RFC 5545 in their head.",
-          "maxLength": 300,
           "minLength": 1,
           "type": "string"
         },
@@ -574,7 +573,6 @@ Trusted eligibility preflight found a fragment containing an explicit calendar d
           "$ref": "#/$defs/source"
         },
         "text": {
-          "maxLength": 500,
           "minLength": 1,
           "type": "string"
         }
@@ -775,7 +773,6 @@ Trusted eligibility preflight found a fragment containing an explicit calendar d
       ]
     },
     "detail": {
-      "maxLength": 500,
       "type": "string"
     },
     "duplicatePolicy": {

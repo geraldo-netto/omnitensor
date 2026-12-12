@@ -115,6 +115,9 @@ class ResultSummaryObserver:
         if forecast is not None:
             (publish_forecast or self.publish_forecast)(job_id, profile_id, forecast)
             return
+        self._publish_classification(job_id, profile_id, reading)
+
+    def _publish_classification(self, job_id: str, profile_id: str, reading: dict) -> None:
         top = reading.get("top") or []
         if not top:
             return
@@ -124,7 +127,7 @@ class ResultSummaryObserver:
         try:
             self._summaries().publish(
                 plugin_id=profile_id,
-                title=str(named)[:120],
+                title=str(named),
                 summary=(
                     f"{len(top)} candidates, best {score:.3f}"
                     if isinstance(score, (int, float))

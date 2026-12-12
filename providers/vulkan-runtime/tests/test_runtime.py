@@ -116,6 +116,14 @@ def _receipt():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _measured_event_receipt():
+    document = _receipt()
+    records = document["workloads"]["event-extraction"]["models"]
+    for model in records:
+        records[model] = {"result": "passed", "taskSha256": "a" * 64}
+    return document
+
+
 def _load_receipt(monkeypatch, tmp_path, document):
     path = tmp_path / "qualification.json"
     path.write_text(json.dumps(document), encoding="utf-8")
@@ -577,7 +585,7 @@ def test_receipt_refuses_identity_and_shape_tampering(tmp_path, monkeypatch, mut
     when nobody chose one. Both refuse a receipt that has been tampered with,
     and this asserts through whichever one owns the field the case mutates.
     """
-    document = _receipt()
+    document = _measured_event_receipt()
     mutate(document)
     _load_receipt(monkeypatch, tmp_path, document)
 
@@ -607,6 +615,16 @@ def _passed_models(document, plugin_id):
     return tuple(model for model, record in models.items() if record["result"] == "passed")
 
 
+@pytest.mark.parametrize(("workload", "superseded_digest"), [
+    ("event-extraction", "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"),
+    ("file-organizer", "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"),
+])
+def test_omni_0668_receipt_retires_measurements_of_the_capped_schema(workload, superseded_digest):
+    records = _receipt()["workloads"][workload]["models"]
+    assert records
+    assert all(record.get("taskSha256") != superseded_digest for record in records.values())
+
+
 def test_selected_text_pairs_are_unmeasured_after_inline_ask_changes_the_task():
     records = _receipt()["workloads"]["selected-text-tools"]["models"]
 
@@ -633,7 +651,7 @@ def test_a_second_model_that_passed_is_offered_and_runs(tmp_path, monkeypatch):
     reached at all."""
     digest = qualification.task_sha256(event_generation_task())
     document = _with_second_model(
-        _receipt(), "qwen3-4b-q4-k-m", {"result": "passed", "taskSha256": digest}
+        _measured_event_receipt(), "qwen3-4b-q4-k-m", {"result": "passed", "taskSha256": digest}
     )
     _load_receipt(monkeypatch, tmp_path, document)
 
@@ -659,7 +677,7 @@ def test_a_pair_that_failed_is_not_offered_but_may_still_be_chosen(tmp_path, mon
     """
     digest = qualification.task_sha256(event_generation_task())
     document = _with_second_model(
-        _receipt(),
+        _measured_event_receipt(),
         "qwen3-4b-q4-k-m",
         {"result": "failed", "taskSha256": digest, "reason": "drops half the events"},
     )

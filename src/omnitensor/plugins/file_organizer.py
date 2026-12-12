@@ -13,7 +13,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from ..registry import load_schema, validate_document
 from ..sdk import (
@@ -325,17 +325,12 @@ def _safe_folder(value: object) -> str | None:
         return None
     if (
         not isinstance(value, str)
-        or not 1 <= len(value) <= 240
         or value.startswith(("/", "\\", "~"))
         or "\\" in value
         or _CONTROL.search(value) is not None
     ):
         raise FileOrganizerError("plan-invalid", "suggested folder is unsafe")
-    raw_parts = value.split("/")
-    parts = PurePosixPath(value).parts
-    if not parts or any(part in {"", ".", ".."} or len(part) > 120 for part in parts):
-        raise FileOrganizerError("plan-invalid", "suggested folder is unsafe")
-    if len(raw_parts) != len(parts):
+    if any(part in {"", ".", ".."} or len(part) > 255 for part in value.split("/")):
         raise FileOrganizerError("plan-invalid", "suggested folder is unsafe")
     return value
 

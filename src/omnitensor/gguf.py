@@ -155,7 +155,7 @@ def read_shape(path: Path | str) -> ModelShape:
     swa_key = _integer(meta.get("attention.key_length_swa", key), "key_length_swa")
     swa_value = _integer(meta.get("attention.value_length_swa", value), "value_length_swa")
     return ModelShape(
-        name=str(metadata.get("general.name", path.stem))[:120],
+        name=str(metadata.get("general.name", path.stem)),
         architecture=architecture,
         file_bytes=path.stat().st_size,
         full_elements_per_token=full * (key + value),

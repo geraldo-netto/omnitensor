@@ -50,12 +50,10 @@
    "default": "qwen3-5-9b-iq4-xs",
    "models": {
     "qwen3-5-9b-iq4-xs": {
-     "result": "passed",
-     "taskSha256": "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"
+     "result": "unmeasured"
     },
     "qwen3-8b-q4-k-m": {
-     "result": "passed",
-     "taskSha256": "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"
+     "result": "unmeasured"
     }
    }
   },
@@ -63,12 +61,10 @@
    "default": "qwen3-5-9b-iq4-xs",
    "models": {
     "qwen3-5-9b-iq4-xs": {
-     "result": "passed",
-     "taskSha256": "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"
+     "result": "unmeasured"
     },
     "qwen3-8b-q4-k-m": {
-     "result": "passed",
-     "taskSha256": "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"
+     "result": "unmeasured"
     }
    }
   },

@@ -81,7 +81,6 @@ Metadata fragments identify ordered file IDs and original basenames; remaining f
           "type": "string"
         },
         "proposedFolder": {
-          "maxLength": 240,
           "minLength": 1,
           "type": [
             "string",
@@ -97,7 +96,6 @@ Metadata fragments identify ordered file IDs and original basenames; remaining f
           ]
         },
         "reason": {
-          "maxLength": 2048,
           "minLength": 1,
           "type": "string"
         },

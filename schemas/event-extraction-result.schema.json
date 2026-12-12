@@ -11,7 +11,7 @@
     "requestId": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,120}$"},
     "outcome": {"enum": ["succeeded", "partial", "refused"]},
     "code": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
-    "detail": {"type": "string", "maxLength": 500},
+    "detail": {"type": "string"},
     "duplicatePolicy": {"const": "keep-first-label-date-time-place"},
     "confirmationState": {"enum": ["pending", "confirmed", "mixed", "refused"]},
     "events": {"type": "array", "items": {"$ref": "#/$defs/event"}}
@@ -27,7 +27,7 @@
       "additionalProperties": false,
       "required": ["text", "source"],
       "properties": {
-        "text": {"type": "string", "minLength": 1, "maxLength": 500},
+        "text": {"type": "string", "minLength": 1},
         "source": {"$ref": "#/$defs/source"}
       }
     },
@@ -92,8 +92,7 @@
         "text": {
           "description": "The phrase the rule was read from, so a person can check it without reconstructing RFC 5545 in their head.",
           "type": "string",
-          "minLength": 1,
-          "maxLength": 300
+          "minLength": 1
         },
         "source": {
           "description": "Only ever stated. A rule nobody wrote down is not deduced from two dates a week apart.",

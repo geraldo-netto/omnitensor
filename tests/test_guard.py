@@ -30,6 +30,12 @@ def guard(quotas=None, **changes):
     return ControlGuard(quotas, clock=clock, **changes), clock
 
 
+def test_omni_0668_complete_refusal_message():
+    detail = "é" * 501
+    refusal = GuardRefusedError("payload-invalid", detail, method="apply-command")
+    assert json.loads(refusal.text())["message"] == detail
+
+
 def test_a_call_within_quota_is_admitted():
     subject, _clock = guard()
     subject.admit("submit-job", "uid:1000", "{}")

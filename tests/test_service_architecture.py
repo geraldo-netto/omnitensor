@@ -478,6 +478,22 @@ def test_telemetry_observers_resolve_live_state_and_preserve_forecast_routing():
     assert calls[1][0] == "forecast"
 
 
+def test_omni_0668_classifier_publishes_the_complete_label():
+    from omnitensor.plugins.summaries import ResultSummaryRegistry
+
+    summaries = ResultSummaryRegistry(alert_id_factory=lambda: "alert-1")
+    label = "分類結果" * 50
+    observer = telemetry_observation.ResultSummaryObserver(lambda: summaries, clock_ms=lambda: 7)
+    observer.summarize(
+        "job-1",
+        {
+            "profileId": "visual-library",
+            "reading": {"top": [{"label": label, "score": 0.8}]},
+        },
+    )
+    assert summaries.documents()[0]["title"] == label
+
+
 def test_invalid_plugin_runtime_returns_empty_inventory_without_reading_clock():
     def forbidden_clock():
         raise AssertionError("fail-closed inventory must not read the clock")

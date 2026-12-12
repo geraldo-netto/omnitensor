@@ -379,6 +379,19 @@ class TestReadingAModelsOwnHeader:
 
         assert self.written(tmp_path, entries).cache_elements(1) == 36 * 32 * 256
 
+    def test_omni_0668_complete_model_name(self, tmp_path):
+        name = "long model name " * 12
+        model = self.written(tmp_path, self.qwen(**{"general.name": (8, name)}))
+        assert estimate(model, 1).model == name
+
+    def test_omni_0668_unnamed_model_uses_the_complete_filename_stem(self, tmp_path):
+        entries = self.qwen()
+        del entries["general.name"]
+        stem = "unnamed-model-" * 12
+        path = tmp_path / (stem + ".gguf")
+        path.write_bytes(self.build(entries))
+        assert gguf.read_shape(path).name == stem
+
     def test_weights_are_the_whole_file(self, tmp_path):
         """Nothing here runs a model partly on the CPU, so every byte lands on
         the card."""

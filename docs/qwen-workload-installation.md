@@ -53,6 +53,9 @@ completed in 16.7 seconds with one pending candidate, exact title, start, end,
 timezone, location, and canonical full-fragment evidence hashes. Its public job
 result contained no raw fragment field or absolute source path.
 
+The current event-extraction and file-organizer output schemas accept longer answers.
+Both Qwen models await workload measurements against these schemas.
+
 ## Package and model layout
 
 The provider is six wheels rather than one wheel with four entry points. An

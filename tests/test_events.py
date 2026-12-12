@@ -101,6 +101,21 @@ def result_document(*events, outcome="succeeded", state="pending") -> dict:
     }
 
 
+@given(st.integers(min_value=501, max_value=2048))
+def test_omni_0668_event_label_and_detail_round_trip(length):
+    text = "é" * length
+    document = result_document(
+        candidate(
+            title=text,
+            repeats={"freq": "WEEKLY", "text": text, "source": "stated"},
+        )
+    )
+    document["detail"] = text
+    parsed = parse_grounded_event_result(document)
+    assert parsed.events[0].label.text == parsed.detail == text
+    assert parsed.events[0].repeats.text == text
+
+
 def test_grounded_result_preserves_source_evidence_and_resolved_times():
     document = result_document(candidate())
     assert validate_document("event-extraction-result.schema.json", document) == []
