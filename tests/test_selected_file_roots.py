@@ -117,9 +117,9 @@ def test_the_service_options_carry_the_roots_to_the_runtime(tmp_path):
 
 
 def test_a_service_publishes_the_roots_it_was_given(fake_nodes, tmp_path):
-    from omnitensor.service import OmniTensorService
+    from omnitensor import composition
 
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=tmp_path / "workloads",

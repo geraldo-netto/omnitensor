@@ -17,6 +17,7 @@ from conftest import (
     write_workload,
 )
 
+from omnitensor import composition
 from omnitensor.control import CONTROL_VERSION
 from omnitensor.discovery import Device
 from omnitensor.dispatch_routing import PluginAwareDispatcher, admit_plugin_job
@@ -27,7 +28,6 @@ from omnitensor.registry import bundled_workloads_path, validate_document
 from omnitensor.service import (
     GRANT_REFRESH_INTERVAL_S,
     FileSnapshotPublisher,
-    OmniTensorService,
     SysfsDeviceDiscovery,
 )
 
@@ -233,7 +233,7 @@ def build_service(tmp_path, manifests=(), **kwargs):
             entry_points_provider=lambda **_kwargs: (),
         ),
     )
-    return OmniTensorService(
+    return composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,

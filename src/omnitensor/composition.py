@@ -8,14 +8,16 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
-from . import paths
+from . import dispatch_routing, paths
 from .artifact_readiness import ArtifactResolver, plugin_accelerator_devices
 from .control import ControlService
 from .device_registry import DeviceRegistry
+from .host import build_host_ports
 from .plugin_admission import DEFAULT_MAX_CONCURRENT, MAX_CONCURRENT_LIMIT
 from .plugins.artifact_installation import ArtifactInstaller
+from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
 from .plugins.job_results import JobResultStore
 from .plugins.kernel_telemetry import UnixSocketAggregateSource
@@ -23,6 +25,7 @@ from .plugins.loading import InstalledPluginRuntime
 from .plugins.settings import PluginSettingsStore
 from .plugins.summaries import ResultSummaryRegistry
 from .plugins.telemetry import PluginTelemetryRegistry
+from .ports import InputAccess, PluginIdentitySource
 from .registry import bundled_workloads_path, load_workload_catalog
 from .snapshot import MAX_PUBLISHED_INPUT_ROOTS
 from .state import PolicyStore
@@ -163,125 +166,160 @@ def _alert_id() -> str:
     return f"alert-{secrets.token_hex(16)}"
 
 
-def build_adapters(options: Mapping[str, Any]) -> dict[str, Any]:
-    """The production adapters the runtime used to construct for itself.
+T = TypeVar("T")
 
-    Each of these is chosen, not derived: a different composition root may
-    hold grants in memory, drop result summaries, or aggregate kernel
-    telemetry over something other than a unix socket. The runtime only needs
-    the port, so the choice belongs here and the runtime takes what it is
-    given.
-    """
-    snapshot_path = Path(options["snapshot_path"])
-    # The workload catalog and the artifact resolver need only the paths and
-    # each other, so they are built here rather than by a constructor reading
-    # its own arguments. The resolver is told where plugins come from by
-    # whoever owns the plugin runtime, which is later than this.
-    grants = GrantLedger(options["grants_path"])
-    workloads = load_workload_catalog(
-        options["workloads_path"],
-        model_bindings_root=options.get("model_bindings_path"),
-    )
-    artifact_root = options.get("artifact_root")
-    artifacts = ArtifactResolver(
-        artifact_root,
-        ArtifactInstaller(artifact_root) if artifact_root else None,
-        workloads_of=lambda: workloads,
-    )
-    settings = PluginSettingsStore(snapshot_path.parent / "plugin-settings")
-    devices = DeviceRegistry()
-    # The two-way dependency the service used to hold inside its constructor,
-    # broken where a composition root is allowed to break it: `control` is a
-    # local this function assigns four lines down, and every closure below is
-    # called long after that — when a worker is built, not while one is.
-    control: ControlService | None = None
-    # The same late-binding shape, for the same reason: a plugin's progress is
-    # reported to the job service, and the job service is built from what this
-    # function returns. Without this the production runtime was constructed
-    # with no sink at all — `service.py` wires one, but only on the path where
-    # nobody injected a runtime, which is tests — so every plugin job ran to
-    # completion while the person watching was told "Job accepted and queued"
-    # at 0% from the first second to the last.
-    reports_to: dict[str, object] = {}
 
-    def report_progress(progress) -> None:
-        jobs = reports_to.get("jobs")
-        if jobs is not None:
-            jobs.note_progress(progress.job_id, progress.stage, progress.fraction, progress.detail)
+def _provided(options: dict[str, Any], name: str, create: Callable[[], T]) -> T:
+    """Choose one owner before building any adapter that depends on it."""
+    value = options.pop(name, None)
+    return create() if value is None else value
 
-    plugin_runtime = InstalledPluginRuntime(
-        bundled_workloads_path(),
-        grant_source=grants,
-        selected_files_root=snapshot_path.parent / "plugin-inputs",
-        worker_state_root=snapshot_path.parent / "plugin-state",
-        resolve_artifact=artifacts.resolve_plugin,
-        accelerator_devices=lambda profile_id=None: plugin_accelerator_devices(
-            devices.devices,
-            None if profile_id is None else control.state.device_choices.get(profile_id),
-        ),
-        profile_accelerator_devices=lambda profile_id=None: plugin_accelerator_devices(
-            devices.devices,
-            None if profile_id is None else control.state.device_choices.get(profile_id),
-        ),
-        profile_model_choice=lambda profile_id: control.state.model_choices.get(profile_id),
-        settings_store=settings,
-        progress_sink=report_progress,
+
+def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_root, progress):
+    settings = _provided(
+        options, "plugin_settings", lambda: PluginSettingsStore(state_root / "plugin-settings")
     )
-    artifacts.reads_plugins_from(lambda: plugin_runtime.snapshot.catalog.plugins)
-    control = ControlService(
-        PolicyStore(
-            options["policy_path"],
-            {workload_id: workload.default_policy() for workload_id, workload in workloads.items()},
+
+    def accelerator_devices(profile_id=None):
+        selected = None if profile_id is None else control.state.device_choices.get(profile_id)
+        return plugin_accelerator_devices(devices.devices, selected)
+
+    runtime = _provided(
+        options,
+        "plugin_runtime",
+        lambda: InstalledPluginRuntime(
+            bundled_workloads_path(),
+            grant_source=grants,
+            selected_files_root=state_root / "plugin-inputs",
+            worker_state_root=state_root / "plugin-state",
+            resolve_artifact=artifacts.resolve_plugin,
+            accelerator_devices=accelerator_devices,
+            profile_accelerator_devices=accelerator_devices,
+            profile_model_choice=lambda profile_id: control.state.model_choices.get(profile_id),
+            settings_store=settings,
+            progress_sink=progress,
         ),
-        profile_exists=lambda profile_id: (
-            profile_id in workloads or profile_id in plugin_runtime.plugin_ids()
-        ),
-        gpu_device_ids=devices.gpu_ids,
-        profile_models=plugin_runtime.declared_artifacts,
-        profile_configuration=plugin_runtime.configuration_spec,
-        settings_store=settings,
     )
-    return {
-        "workloads": workloads,
-        "devices": devices,
-        "artifacts": artifacts,
-        "plugin_settings": settings,
-        "plugin_runtime": plugin_runtime,
-        "plugin_progress_binding": reports_to,
-        "control": control,
-        "grants": grants,
-        "job_results": JobResultStore(),
-        "plugin_telemetry": PluginTelemetryRegistry(),
-        "result_summaries": ResultSummaryRegistry(alert_id_factory=_alert_id),
-        "kernel_telemetry_source": UnixSocketAggregateSource(),
-        "cancellation_journal_path": snapshot_path.parent / "cancellations.json",
-    }
+    artifacts.reads_plugins_from(lambda: runtime.snapshot.catalog.plugins)
+
+    def profile_exists(profile_id):
+        return profile_id in workloads or (
+            isinstance(runtime, PluginIdentitySource) and profile_id in runtime.plugin_ids()
+        )
+
+    policy_path = options.pop("policy_path")
+    storage = options.pop("policy_storage", None)
+
+    def make_control():
+        store = (
+            storage
+            if storage is not None
+            else PolicyStore(
+                policy_path, {key: workload.default_policy() for key, workload in workloads.items()}
+            )
+        )
+        return ControlService(
+            store,
+            profile_exists=profile_exists,
+            gpu_device_ids=devices.gpu_ids,
+            profile_models=getattr(runtime, "declared_artifacts", None),
+            profile_configuration=getattr(runtime, "configuration_spec", None),
+            settings_store=settings,
+        )
+
+    control = _provided(options, "control", make_control)
+    return runtime, control
+
+
+def _storage_adapters(options):
+    workloads_path = options.pop("workloads_path")
+    bindings = options.pop("model_bindings_path", None)
+    workloads = _provided(
+        options,
+        "workloads",
+        lambda: load_workload_catalog(workloads_path, model_bindings_root=bindings),
+    )
+    root = options.pop("artifact_root", None)
+    artifacts = _provided(
+        options,
+        "artifacts",
+        lambda: ArtifactResolver(
+            root,
+            ArtifactInstaller(root) if root is not None else None,
+            workloads_of=lambda: workloads,
+        ),
+    )
+    grants_path = options.pop("grants_path", DEFAULT_GRANTS_PATH)
+    grants = _provided(options, "grants", lambda: GrantLedger(grants_path))
+    return workloads, artifacts, grants
+
+
+def _dispatcher_factory(dispatcher):
+    if dispatcher is None:
+        return dispatch_routing.default_dispatcher
+    return lambda *_args, **_kwargs: dispatcher
 
 
 def build_service(
     service_factory: Callable[..., object] | None = None,
     **options: Any,
 ):
-    """Construct the production adapters, then the runtime that uses them.
-
-    Callers pass the path/device options :meth:`ServiceEnvironment.service_options`
-    produces; anything else given here overrides an adapter this root would
-    otherwise choose, which is how a test substitutes one without reaching
-    into the constructor's ``or ...`` defaults.
-    """
+    """Wire storage, host and plugin adapters around the caller's selected owners."""
     if service_factory is None:
         service_factory = import_module(".service", __package__).OmniTensorService
-    adapters = build_adapters(options)
-    adapters.update(options)
-    # Popped rather than passed on: it is this root's own wiring, not a
-    # constructor argument. The plugin runtime reports a job's progress to the
-    # job service, and the job service does not exist until the line below.
-    binding = adapters.pop("plugin_progress_binding", None)
-    service = service_factory(**adapters)
-    if binding is not None:
-        jobs = getattr(service, "jobs", None)
+    snapshot = Path(options.pop("snapshot_path"))
+    host = build_host_ports(
+        snapshot_path=snapshot,
+        discovery_paths=options.pop("discovery_paths", None),
+        accelerator_device_ids=options.pop("accelerator_device_ids", None),
+        discovery=options.pop("discovery", None),
+        publisher=options.pop("publisher", None),
+        transport=options.pop("transport", None),
+    )
+    workloads, artifacts, grants = _storage_adapters(options)
+    devices = _provided(options, "devices", DeviceRegistry)
+    jobs = None
+
+    def report_progress(progress):
         if jobs is not None:
-            binding["jobs"] = jobs
+            jobs.note_progress(progress.job_id, progress.stage, progress.fraction, progress.detail)
+
+    runtime, control = _plugin_adapters(
+        options,
+        workloads=workloads,
+        artifacts=artifacts,
+        grants=grants,
+        devices=devices,
+        state_root=snapshot.parent,
+        progress=report_progress,
+    )
+    journal = _provided(
+        options, "cancellation_journal_path", lambda: snapshot.parent / "cancellations.json"
+    )
+    service = service_factory(
+        host=host,
+        input_access=InputAccess(
+            tuple(options.pop("input_roots", ())), tuple(options.pop("selected_file_roots", ()))
+        ),
+        workloads=workloads,
+        artifacts=artifacts,
+        grants=grants,
+        devices=devices,
+        plugin_runtime=runtime,
+        control=control,
+        build_dispatcher=_dispatcher_factory(options.pop("job_dispatcher", None)),
+        cancellations=JobCancellationRegistry(journal),
+        job_results=_provided(options, "job_results", JobResultStore),
+        plugin_telemetry=_provided(options, "plugin_telemetry", PluginTelemetryRegistry),
+        result_summaries=_provided(
+            options, "result_summaries", lambda: ResultSummaryRegistry(alert_id_factory=_alert_id)
+        ),
+        kernel_telemetry_source=_provided(
+            options, "kernel_telemetry_source", UnixSocketAggregateSource
+        ),
+        **options,
+    )
+    jobs = getattr(service, "jobs", None)
     return service
 
 

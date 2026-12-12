@@ -26,10 +26,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import secrets
 import time
-from collections.abc import Mapping, Sequence
-from pathlib import Path
+from collections.abc import Callable, Mapping
 
 from . import artifact_readiness as artifacts
 from . import dispatch_routing as routing
@@ -38,9 +36,6 @@ from .artifact_readiness import ArtifactResolver
 from .callers import CallerIdentityResolver
 from .composition import (
     DEFAULT_ARTIFACT_ROOT as DEFAULT_ARTIFACT_ROOT,
-)
-from .composition import (
-    DEFAULT_GRANTS_PATH,
 )
 from .composition import (
     DEFAULT_MODEL_BINDINGS_PATH as DEFAULT_MODEL_BINDINGS_PATH,
@@ -63,12 +58,11 @@ from .contract import (
 from .control import ControlService
 from .device_lanes import DeviceLanes
 from .device_registry import DeviceRegistry
-from .discovery import DiscoveryPaths
 from .execution import build_executors as build_executors
 from .execution import close_executors
 from .host import FileSnapshotPublisher as FileSnapshotPublisher
+from .host import HostPorts
 from .host import SysfsDeviceDiscovery as SysfsDeviceDiscovery
-from .host import build_host_ports
 from .host_pressure import read_pressure
 from .job_ports import JobAdmission, JobDispatcher
 from .jobs import (
@@ -79,31 +73,25 @@ from .plugin_admission import DEFAULT_MAX_CONCURRENT, PluginAdmissionQueue
 from .plugin_lifecycle import DEVICE_RELOAD_RETRY_ATTEMPTS as _DEVICE_RELOAD_RETRY_ATTEMPTS
 from .plugin_lifecycle import DEVICE_RELOAD_RETRY_DELAY_S as _DEVICE_RELOAD_RETRY_DELAY_S
 from .plugin_lifecycle import PluginLifecycle
-from .plugins.artifact_installation import ArtifactInstaller
 from .plugins.artifacts import ArtifactReference, ArtifactResolution
 from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
 from .plugins.job_results import JobResultStore
-from .plugins.kernel_telemetry import UnixSocketAggregateSource
-from .plugins.loading import InstalledPluginRuntime
+from .plugins.kernel_telemetry import KernelAggregateSource
 from .plugins.offloop import run_off_loop
 from .plugins.orchestration import (
     RunnerBackedDispatcher,
     RunnerSet,
     with_recovery,
 )
-from .plugins.settings import PluginSettingsStore
 from .plugins.summaries import ResultSummaryRegistry
 from .plugins.telemetry import PluginTelemetryRegistry
 from .ports import (
     AcceleratorReloadableRuntime,
-    ControlTransport,
     DeviceChangeSource,
-    DeviceDiscovery,
+    InputAccess,
     PluginIdentitySource,
     PluginRuntime,
-    PolicyStorage,
-    SnapshotPublisher,
 )
 from .profile_selection import (
     ARTIFACT_UNAVAILABLE as ARTIFACT_UNAVAILABLE,
@@ -139,11 +127,10 @@ from .publish_loop import IDLE_PUBLISH_INTERVAL_S as _IDLE_PUBLISH_INTERVAL_S
 from .publish_loop import SNAPSHOT_HEARTBEAT_INTERVAL_S as _SNAPSHOT_HEARTBEAT_INTERVAL_S
 from .publish_loop import SnapshotPublishLoop
 from .readiness import notify_ready, notify_stopping
-from .registry import Workload, bundled_workloads_path, load_workload_catalog
+from .registry import Workload
 from .runtime_api import RuntimeAPI as RuntimeAPI
 from .scheduler import Scheduler
 from .scheduler_observation import SchedulerObservation
-from .state import PolicyStore
 from .telemetry_observation import TelemetryJobObserver as TelemetryJobObserver
 
 LOGGER = logging.getLogger(__name__)
@@ -178,128 +165,45 @@ DEVICE_RELOAD_RETRY_DELAY_S = _DEVICE_RELOAD_RETRY_DELAY_S
 class OmniTensorService:
     def __init__(
         self,
-        snapshot_path: Path,
-        policy_path: Path,
-        workloads_path: Path,
-        discovery_paths: DiscoveryPaths | None = None,
         *,
-        discovery: DeviceDiscovery | None = None,
-        publisher: SnapshotPublisher | None = None,
-        policy_storage: PolicyStorage | None = None,
-        plugin_runtime: PluginRuntime | None = None,
-        job_dispatcher: JobDispatcher | None = None,
-        artifact_root: Path | None = None,
-        model_bindings_path: Path | None = None,
-        grants_path: Path | str = DEFAULT_GRANTS_PATH,
-        grants: GrantLedger | None = None,
-        result_summaries: ResultSummaryRegistry | None = None,
-        job_results: JobResultStore | None = None,
-        plugin_telemetry: PluginTelemetryRegistry | None = None,
-        kernel_telemetry_source=None,
-        transport: ControlTransport | None = None,
-        cancellation_journal_path: Path | None = None,
-        input_roots: Sequence[Path | str] = (),
-        selected_file_roots: Sequence[Path | str] = (),
+        host: HostPorts,
+        workloads: Mapping[str, Workload],
+        artifacts: ArtifactResolver,
+        devices: DeviceRegistry,
+        control: ControlService,
+        plugin_runtime: PluginRuntime,
+        grants: GrantLedger,
+        result_summaries: ResultSummaryRegistry,
+        job_results: JobResultStore,
+        cancellations: JobCancellationRegistry,
+        plugin_telemetry: PluginTelemetryRegistry,
+        kernel_telemetry_source: KernelAggregateSource,
+        build_dispatcher: Callable[..., JobDispatcher],
+        input_access: InputAccess,
         publish_interval_s: float = PUBLISH_INTERVAL_S,
         discovery_interval_s: float = DISCOVERY_INTERVAL_S,
-        accelerator_device_ids: dict[str, str] | None = None,
         plugin_slots: int = DEFAULT_MAX_CONCURRENT,
-        workloads: Mapping[str, Workload] | None = None,
-        artifacts: ArtifactResolver | None = None,
-        plugin_settings: PluginSettingsStore | None = None,
-        devices: DeviceRegistry | None = None,
-        control: ControlService | None = None,
     ):
         self._callers = CallerIdentityResolver()
-        host = build_host_ports(
-            snapshot_path=snapshot_path,
-            discovery_paths=discovery_paths,
-            accelerator_device_ids=accelerator_device_ids,
-            discovery=discovery,
-            publisher=publisher,
-            transport=transport,
-        )
         self._discovery = host.discovery
         self._publisher_port = host.publisher
         self._transport = host.transport
-        self._input_roots = tuple(input_roots)
-        # Where this service can reach a file somebody selected, which is not
-        # where a caller may stage one: the unit's own sandbox decides it, so
-        # it is configured rather than discovered.
-        self._selected_file_roots = tuple(selected_file_roots)
-        self._kernel_telemetry_source = kernel_telemetry_source or UnixSocketAggregateSource()
-        # Consent has a home now.  The ledger was written, tested, and never
-        # constructed, so `active_permissions` came from a deny-all stub: every
-        # declared permission read as ungranted and nothing could change that.
-        self._grants = grants if grants is not None else GrantLedger(grants_path)
-        # The catalog and the resolver need only paths and each other, so the
-        # composition root builds both; what is left here is the wiring a
-        # caller who built neither still needs.
-        self._workloads = (
-            load_workload_catalog(workloads_path, model_bindings_root=model_bindings_path)
-            if workloads is None
-            else workloads
-        )
-        self._artifacts = artifacts or ArtifactResolver(
-            artifact_root,
-            ArtifactInstaller(artifact_root) if artifact_root else None,
-            workloads_of=lambda: self._workloads,
-        )
-        # Beside the policy store rather than in it: a workload's tuning is
-        # validated against that workload's own schema, and a policy document
-        # holding documents no schema here describes could not be validated.
-        # Built before the plugin runtime, which reads it.
-        self._plugin_settings = plugin_settings or PluginSettingsStore(
-            snapshot_path.parent / "plugin-settings"
-        )
-        self._plugin_runtime = plugin_runtime or InstalledPluginRuntime(
-            bundled_workloads_path(),
-            grant_source=self._grants,
-            selected_files_root=snapshot_path.parent / "plugin-inputs",
-            worker_state_root=snapshot_path.parent / "plugin-state",
-            resolve_artifact=self._artifacts.resolve_plugin,
-            accelerator_devices=self._plugin_accelerator_devices,
-            profile_accelerator_devices=self._plugin_accelerator_devices,
-            profile_model_choice=self._plugin_model_choice,
-            settings_store=self._plugin_settings,
-            progress_sink=lambda progress: self._note_job_progress(
-                progress.job_id,
-                progress.stage,
-                progress.fraction,
-                progress.detail,
-            ),
-        )
-        # Whoever owns the plugin runtime names it to the resolver: a resolver
-        # built before it would report every plugin artifact as undeclared.
-        self._artifacts.reads_plugins_from(lambda: self._plugin_runtime.snapshot.catalog.plugins)
+        self._input_roots = input_access.input_roots
+        self._selected_file_roots = input_access.selected_file_roots
+        self._kernel_telemetry_source = kernel_telemetry_source
+        self._grants = grants
+        self._workloads = workloads
+        self._artifacts = artifacts
+        self._plugin_runtime = plugin_runtime
         self._publish_interval_s = publish_interval_s
         self._discovery_interval_s = discovery_interval_s
-        storage = policy_storage or PolicyStore(
-            policy_path,
-            {
-                workload_id: workload.default_policy()
-                for workload_id, workload in self._workloads.items()
-            },
-        )
-        self.control = control or ControlService(
-            storage,
-            profile_exists=self._profile_exists,
-            gpu_device_ids=self._gpu_device_ids,
-            # The plugin runtime's own bound methods, not delegates through
-            # this class: both answer from the manifests it owns, and a
-            # runtime that has neither is one the control service tolerates.
-            profile_models=getattr(self._plugin_runtime, "declared_artifacts", None),
-            profile_configuration=getattr(self._plugin_runtime, "configuration_spec", None),
-            settings_store=self._plugin_settings,
-        )
-        # Named here whether this built the control service or was handed one:
-        # both listeners reach the scheduler, the publisher and the plugin
-        # lifecycle, none of which exists before now.
+        self.control = control
+        # The runtime owns the listeners that schedule work and publish state.
         self.control.notifies(
             applied=self._policy_changed,
             configuration_applied=self._configuration_changed,
         )
-        self._devices = devices if devices is not None else DeviceRegistry()
+        self._devices = devices
         if not self._devices:
             self._devices.replace(self._discovery.detect())
         self._executors = build_executors(self._devices.devices)
@@ -336,19 +240,14 @@ class OmniTensorService:
             pressure=read_pressure,
         )
         self._job_dispatcher = routing.PluginAwareDispatcher(
-            job_dispatcher or self._default_dispatcher(),
+            self._build_dispatcher(build_dispatcher),
             self._plugin_runtime,
             self._plugin_queue,
         )
-        # Constructed here because submission answers with an acceptance: if no
-        # store outlives the call, the outcome has nowhere to be kept and a
-        # caller can never learn what happened to the job it submitted.
-        self.job_results = job_results or JobResultStore()
-        self._cancellations = JobCancellationRegistry(
-            cancellation_journal_path or (snapshot_path.parent / "cancellations.json")
-        )
+        self.job_results = job_results
+        self._cancellations = cancellations
         self.runners = self._build_runners()
-        self.plugin_telemetry = plugin_telemetry or PluginTelemetryRegistry()
+        self.plugin_telemetry = plugin_telemetry
         # Every profile, not only version-two manifests.  Gating on the
         # manifest version meant no bundled profile was ever registered, so the
         # snapshot carried an empty telemetry list on every host and a user
@@ -375,9 +274,7 @@ class OmniTensorService:
         self.runtime_api = RuntimeAPI(
             self.control, self.jobs, self._describe_plugins, self._callers
         )
-        self.result_summaries = result_summaries or ResultSummaryRegistry(
-            alert_id_factory=lambda: f"alert-{secrets.token_hex(16)}"
-        )
+        self.result_summaries = result_summaries
         self._summary_observer = observation.ResultSummaryObserver(
             lambda: self.result_summaries,
             clock_ms=lambda: max(1, int(time.time() * 1000)),
@@ -493,21 +390,6 @@ class OmniTensorService:
     def _schedule_plugin_reload(self, profile_ids: set[str] | frozenset[str] | None = None) -> None:
         self._plugins.schedule_reload(profile_ids)
 
-    def _profile_exists(self, profile_id: str) -> bool:
-        return profile_id in self._workloads or profile_id in self._plugin_ids()
-
-    def _plugin_model_choice(self, profile_id: str) -> str | None:
-        """The model this workload was told to run, or nothing.
-
-        Asked of the policy store each time a worker is built rather than
-        cached, for the same reason the device choice is: a worker started
-        after a change must get the change.
-        """
-        return self.control.state.model_choices.get(profile_id)
-
-    def _gpu_device_ids(self) -> tuple[str, ...]:
-        return self._devices.gpu_ids()
-
     def _gpu_device_choice(self, profile_id: str) -> str | None:
         return self.control.state.device_choices.get(profile_id)
 
@@ -523,8 +405,8 @@ class OmniTensorService:
     def _executor_for_device(self, backend: str, device_id: str):
         return self._lanes.executor_for(backend, device_id)
 
-    def _default_dispatcher(self) -> JobDispatcher:
-        return routing.default_dispatcher(
+    def _build_dispatcher(self, build: Callable[..., JobDispatcher]) -> JobDispatcher:
+        return build(
             self._workloads,
             self._scheduler,
             lambda: self._executors,
@@ -640,12 +522,6 @@ class OmniTensorService:
 
     def _resolve_artifact(self, artifact_id: str) -> ArtifactResolution:
         return self._artifacts.resolve(artifact_id)
-
-    def _plugin_accelerator_devices(self, profile_id: str | None = None) -> dict[str, Path]:
-        return artifacts.plugin_accelerator_devices(
-            self._devices.devices,
-            self._gpu_device_choice(profile_id) if profile_id is not None else None,
-        )
 
     def _cached_resolution(
         self,

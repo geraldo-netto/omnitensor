@@ -67,6 +67,7 @@ from omnitensor.ports import (
     PluginSnapshotSource,
     RuntimeHandler,
 )
+from omnitensor.registry import bundled_workloads_path
 from omnitensor.scheduler_observation import SchedulerObservation
 from omnitensor.socket_transport import SocketControlTransport, default_socket_path
 from omnitensor.state import PolicyStore
@@ -341,10 +342,9 @@ def test_service_builders_forward_live_runtime_owners(monkeypatch):
         assert options["progress"].__self__ is subject
         return runners_result
 
-    monkeypatch.setattr(service.routing, "default_dispatcher", default_dispatcher)
     monkeypatch.setattr(service.routing, "build_runners", build_runners)
 
-    assert subject._default_dispatcher() is dispatcher_result
+    assert subject._build_dispatcher(default_dispatcher) is dispatcher_result
     assert subject._build_runners() is runners_result
 
 
@@ -791,9 +791,13 @@ def test_environment_composition_passes_exact_options_to_the_service_factory(tmp
     assert build_service_from_env(factory, environment) == "service"
     options = ServiceEnvironment.read(environment).service_options()
     assert len(calls) == 1
-    assert {name: calls[0][name] for name in options} == options
-    assert calls[0]["input_roots"] == (tmp_path / "audio", tmp_path / "תמונה")
-    assert calls[0]["accelerator_device_ids"] == {"gpu": "gpu-renderD130"}
+    passed = calls[0]
+    assert set(options).intersection(passed) == {"plugin_slots"}
+    assert passed["host"].publisher._path == options["snapshot_path"]
+    assert passed["host"].discovery._discovery._selected_ids == {"gpu": "gpu-renderD130"}
+    assert passed["input_access"].input_roots == (tmp_path / "audio", tmp_path / "תמונה")
+    assert passed["input_access"].selected_file_roots == ()
+    assert passed["plugin_slots"] == options["plugin_slots"]
 
 
 def test_the_composition_root_constructs_the_adapters_the_runtime_used_to_build(tmp_path):
@@ -818,7 +822,7 @@ def test_the_composition_root_constructs_the_adapters_the_runtime_used_to_build(
     assert isinstance(passed["plugin_telemetry"], PluginTelemetryRegistry)
     assert isinstance(passed["result_summaries"], ResultSummaryRegistry)
     assert isinstance(passed["kernel_telemetry_source"], UnixSocketAggregateSource)
-    assert passed["cancellation_journal_path"] == tmp_path / "state" / "cancellations.json"
+    assert passed["cancellations"]._journal._path == tmp_path / "state" / "cancellations.json"
     assert passed["result_summaries"]._alert_id_factory().startswith("alert-")
 
 
@@ -832,7 +836,7 @@ def test_the_root_builds_the_catalog_and_the_resolver_the_constructor_used_to(tm
     options = ServiceEnvironment.read(
         {
             "OMNITENSOR_STATE_PATH": str(tmp_path / "state" / "snapshot.json"),
-            "OMNITENSOR_WORKLOADS": str(service.bundled_workloads_path()),
+            "OMNITENSOR_WORKLOADS": str(bundled_workloads_path()),
             "OMNITENSOR_ARTIFACT_ROOT": str(tmp_path / "artifacts"),
         }
     ).service_options()
@@ -857,7 +861,7 @@ def test_the_root_builds_the_policy_store_from_the_catalog_it_holds(tmp_path):
     options = ServiceEnvironment.read(
         {
             "OMNITENSOR_STATE_PATH": str(tmp_path / "state" / "snapshot.json"),
-            "OMNITENSOR_WORKLOADS": str(service.bundled_workloads_path()),
+            "OMNITENSOR_WORKLOADS": str(bundled_workloads_path()),
             "OMNITENSOR_POLICY_PATH": str(tmp_path / "state" / "policy.json"),
         }
     ).service_options()
@@ -867,9 +871,11 @@ def test_the_root_builds_the_policy_store_from_the_catalog_it_holds(tmp_path):
 
     passed = calls[0]
     assert isinstance(passed["control"]._store, PolicyStore)
-    assert isinstance(passed["plugin_settings"], PluginSettingsStore)
+    settings = passed["control"]._settings_store
+    assert settings is passed["plugin_runtime"]._settings_store
+    assert isinstance(settings, PluginSettingsStore)
     assert "hardware-health" in passed["control"].state.profiles
-    assert passed["plugin_settings"]._root == tmp_path / "state" / "plugin-settings"
+    assert settings._root == tmp_path / "state" / "plugin-settings"
 
 
 def test_the_root_builds_the_runtime_and_the_control_service_around_each_other(tmp_path):
@@ -884,7 +890,7 @@ def test_the_root_builds_the_runtime_and_the_control_service_around_each_other(t
     options = ServiceEnvironment.read(
         {
             "OMNITENSOR_STATE_PATH": str(tmp_path / "state" / "snapshot.json"),
-            "OMNITENSOR_WORKLOADS": str(service.bundled_workloads_path()),
+            "OMNITENSOR_WORKLOADS": str(bundled_workloads_path()),
         }
     ).service_options()
     calls = []
@@ -911,7 +917,7 @@ def test_a_service_given_a_catalog_and_a_resolver_builds_neither(fake_nodes, tmp
     resolver = ArtifactResolver(None, None, workloads_of=dict)
     workloads = {}
 
-    built = service.OmniTensorService(
+    built = build_service(
         snapshot_path=tmp_path / "state/snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=tmp_path / "unread",
@@ -925,6 +931,45 @@ def test_a_service_given_a_catalog_and_a_resolver_builds_neither(fake_nodes, tmp
     # And the runtime that owns the plugins named them to the resolver it was
     # handed, rather than the resolver having to know where they live.
     assert resolver._plugins_of() == built._plugin_runtime.snapshot.catalog.plugins
+
+
+def test_omni_0552_preserves_explicit_falsey_host_ports(tmp_path):
+    class EmptyPort:
+        def __bool__(self):
+            return False
+
+    supplied = EmptyPort()
+    options = ServiceEnvironment.read({"OMNITENSOR_STATE_PATH": str(tmp_path / "snapshot.json")})
+    host = build_service(
+        dict,
+        **options.service_options(),
+        discovery=supplied,
+        publisher=supplied,
+        transport=supplied,
+    )["host"]
+    assert host.discovery is supplied
+    assert host.publisher is supplied
+    assert host.transport is supplied
+
+
+def test_omni_0552_overrides_reach_the_adapters_that_use_them(tmp_path):
+    options = ServiceEnvironment.read({"OMNITENSOR_STATE_PATH": str(tmp_path / "state.json")})
+    grants = GrantLedger(tmp_path / "grants.json")
+    devices = DeviceRegistry()
+    settings = PluginSettingsStore(tmp_path / "settings")
+    dispatcher = object()
+    built = build_service(
+        dict,
+        **options.service_options(),
+        grants=grants,
+        devices=devices,
+        plugin_settings=settings,
+        job_dispatcher=dispatcher,
+    )
+    assert built["build_dispatcher"]() is dispatcher
+    assert built["plugin_runtime"]._grant_source is grants
+    assert built["plugin_runtime"]._settings_store is settings
+    assert built["control"]._gpu_device_ids == devices.gpu_ids
 
 
 def test_an_adapter_a_caller_supplies_wins_over_the_root_default(tmp_path):

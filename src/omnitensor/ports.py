@@ -10,6 +10,8 @@ implementation modules.
 from __future__ import annotations
 
 from collections.abc import Collection
+from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from .job_ports import JobAdmission, JobDispatcher
@@ -17,6 +19,14 @@ from .job_ports import JobAdmission, JobDispatcher
 if TYPE_CHECKING:
     from .discovery import Device
     from .state import PolicyState
+
+
+@dataclass(frozen=True)
+class InputAccess:
+    """Input roots published by the runtime and roots for user-selected files."""
+
+    input_roots: tuple[Path | str, ...]
+    selected_file_roots: tuple[Path | str, ...]
 
 
 class DeviceDiscovery(Protocol):

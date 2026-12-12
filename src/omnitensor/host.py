@@ -110,11 +110,12 @@ def build_host_ports(
     transport: ControlTransport | None = None,
 ) -> HostPorts:
     """Compose production adapters while preserving explicitly injected ports."""
-    return HostPorts(
-        discovery=discovery
-        or EventDrivenDeviceDiscovery(
+    if discovery is None:
+        discovery = EventDrivenDeviceDiscovery(
             SysfsDeviceDiscovery(discovery_paths, accelerator_device_ids)
-        ),
-        publisher=publisher or FileSnapshotPublisher(snapshot_path),
-        transport=transport or SocketControlTransport(),
+        )
+    return HostPorts(
+        discovery=discovery,
+        publisher=FileSnapshotPublisher(snapshot_path) if publisher is None else publisher,
+        transport=SocketControlTransport() if transport is None else transport,
     )

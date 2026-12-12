@@ -10,6 +10,7 @@ from conftest import add_gpu, add_npu, add_pcie_tpu, sample_manifest, write_work
 from hypothesis import given
 from hypothesis import strategies as st
 
+from omnitensor import composition
 from omnitensor import service as service_module
 from omnitensor.artifact_readiness import plugin_accelerator_devices
 from omnitensor.control import CONTROL_VERSION
@@ -24,22 +25,22 @@ from omnitensor.profile_selection import profile_status
 from omnitensor.registry import _schema_path, validate_document
 from omnitensor.scheduler import select_backend
 from omnitensor.service import (
-    OmniTensorService,
     build_executors,
     profile_statuses,
 )
 
 
-def build_service(fake_nodes, tmp_path, manifests=()):
+def build_service(fake_nodes, tmp_path, manifests=(), **options):
     workloads_root = tmp_path / "workloads"
     workloads_root.mkdir(exist_ok=True)
     for manifest in manifests:
         write_workload(workloads_root, manifest)
-    return OmniTensorService(
+    return composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,
         discovery_paths=fake_nodes,
+        **options,
     )
 
 
@@ -79,7 +80,7 @@ def test_publish_once_reads_kernel_telemetry_into_the_applet_contract(fake_nodes
     add_pcie_tpu(fake_nodes)
     workloads_root = tmp_path / "workloads"
     workloads_root.mkdir()
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,
@@ -140,7 +141,7 @@ def test_plugin_accelerator_devices_exposes_only_supported_device_nodes(fake_nod
         ]
     )
 
-    assert service._plugin_accelerator_devices() == {
+    assert service._plugin_runtime._accelerator_devices() == {
         "tpu": Path("/dev/apex_0"),
         "gpu": Path("/dev/dri/renderD128"),
         "npu": Path("/dev/accel/accel0"),
@@ -184,7 +185,7 @@ def test_profile_gpu_choice_routes_executor_worker_lease_and_published_identitie
         is (service._executors.device_executors["gpu-renderD129"])
     )
     assert service._scheduler_lane("sample-workload", "gpu") == "gpu-renderD129"
-    assert service._plugin_accelerator_devices("sample-workload")["gpu"] == Path(
+    assert service._plugin_runtime._accelerator_devices("sample-workload")["gpu"] == Path(
         "/dev/dri/renderD129"
     )
     assert service._plugins.pending == set()
@@ -193,7 +194,6 @@ def test_profile_gpu_choice_routes_executor_worker_lease_and_published_identitie
 def test_external_plugin_choice_blocks_new_jobs_until_exact_lease_is_reloaded(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
     add_gpu(fake_nodes, node=129)
-    service = build_service(fake_nodes, tmp_path)
     started = asyncio.Event()
     release = asyncio.Event()
 
@@ -206,7 +206,7 @@ def test_external_plugin_choice_blocks_new_jobs_until_exact_lease_is_reloaded(fa
             await release.wait()
             return object()
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, plugin_runtime=Plugins())
 
     async def scenario():
         reply = json.loads(
@@ -244,7 +244,6 @@ def test_failed_accelerator_reload_never_wedges_admission_silently(
     """A reload that keeps failing must publish why, not leave a 'Ready' profile."""
     add_gpu(fake_nodes, node=128)
     add_gpu(fake_nodes, node=129)
-    service = build_service(fake_nodes, tmp_path)
     attempts = []
 
     class Plugins:
@@ -255,7 +254,7 @@ def test_failed_accelerator_reload_never_wedges_admission_silently(
             attempts.append(1)
             raise RuntimeError("lease is still held")
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, plugin_runtime=Plugins())
 
     async def no_delay(_seconds):
         return None
@@ -292,7 +291,6 @@ def test_failed_accelerator_reload_never_wedges_admission_silently(
 def test_recovered_accelerator_reload_clears_the_unavailable_profile(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
     add_gpu(fake_nodes, node=129)
-    service = build_service(fake_nodes, tmp_path)
 
     class Plugins:
         def plugin_ids(self):
@@ -301,7 +299,7 @@ def test_recovered_accelerator_reload_clears_the_unavailable_profile(fake_nodes,
         async def reload_accelerator_devices(self):
             return object()
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, plugin_runtime=Plugins())
     service._plugins.unavailable.add("external-plugin")
 
     async def scenario():
@@ -340,22 +338,21 @@ def test_saved_gpu_choice_fails_closed_when_that_device_disappears(fake_nodes, t
     assert unavailable.available is False
     assert unavailable.code == "device-absent"
     assert "gpu-renderD129" in unavailable.reason
-    assert "gpu" not in service._plugin_accelerator_devices("sample-workload")
+    assert "gpu" not in service._plugin_runtime._accelerator_devices("sample-workload")
     assert service.control.state.device_choices == {"sample-workload": "gpu-renderD129"}
 
 
 def test_profile_identity_includes_installed_plugins_for_device_selection(fake_nodes, tmp_path):
-    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
 
     class Plugins:
         def plugin_ids(self):
             return frozenset({"external-plugin"})
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()], plugin_runtime=Plugins())
 
-    assert service._profile_exists("sample-workload") is True
-    assert service._profile_exists("external-plugin") is True
-    assert service._profile_exists("missing") is False
+    assert service.control._profile_exists("sample-workload") is True
+    assert service.control._profile_exists("external-plugin") is True
+    assert service.control._profile_exists("missing") is False
 
 
 @given(index=st.integers(min_value=0, max_value=999_999))
@@ -382,9 +379,9 @@ def test_default_plugin_runtime_receives_exact_host_owned_resources(
         observed.update(path=path, **options)
         return runtime
 
-    monkeypatch.setattr(service_module, "InstalledPluginRuntime", make_runtime)
+    monkeypatch.setattr(composition, "InstalledPluginRuntime", make_runtime)
     snapshot = tmp_path / "state/runtime-snapshot.json"
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=snapshot,
         policy_path=tmp_path / "state/policy.json",
         workloads_path=tmp_path / "workloads",
@@ -393,15 +390,15 @@ def test_default_plugin_runtime_receives_exact_host_owned_resources(
     )
 
     assert service._plugin_runtime is runtime
-    assert observed["path"] == service_module.bundled_workloads_path()
+    assert observed["path"] == composition.bundled_workloads_path()
     assert observed["grant_source"] is service._grants
     assert observed["selected_files_root"] == snapshot.parent / "plugin-inputs"
     assert observed["worker_state_root"] == snapshot.parent / "plugin-state"
     assert observed["resolve_artifact"] == service._artifacts.resolve_plugin
-    assert observed["accelerator_devices"] == service._plugin_accelerator_devices
+    assert observed["accelerator_devices"]() == {}
     progress = SimpleNamespace(job_id="job", stage="load", fraction=0.5, detail="working")
     calls = []
-    service._note_job_progress = lambda *arguments: calls.append(arguments)
+    service.jobs.note_progress = lambda *arguments: calls.append(arguments)
     observed["progress_sink"](progress)
     assert calls == [("job", "load", 0.5, "working")]
 
@@ -656,7 +653,7 @@ def test_a_profile_serves_once_its_artifact_is_installed_and_the_job_is_admitted
     workloads_root = tmp_path / "workloads"
     workloads_root.mkdir(exist_ok=True)
     write_workload(workloads_root, sample_manifest_with_model())
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,
@@ -889,7 +886,7 @@ def test_a_resolution_is_not_recomputed_until_the_artifact_moves(fake_nodes, tmp
     workloads_root = tmp_path / "workloads"
     workloads_root.mkdir(exist_ok=True)
     write_workload(workloads_root, sample_manifest_with_model())
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,
@@ -921,13 +918,12 @@ def test_a_resolution_is_not_recomputed_until_the_artifact_moves(fake_nodes, tmp
 def test_a_discovered_plugin_becomes_a_profile_policy_can_actually_set(fake_nodes, tmp_path):
     """F4/F5: policy was seeded from the catalog only, so plugins had none."""
     add_gpu(fake_nodes, node=128)
-    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
 
     class Plugins:
         def plugin_ids(self):
             return frozenset({"file-organizer"})
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()], plugin_runtime=Plugins())
 
     refused = json.loads(
         asyncio.run(
@@ -979,13 +975,12 @@ def test_a_discovered_plugin_becomes_a_profile_policy_can_actually_set(fake_node
 
 def test_a_plugin_weight_reaches_the_pool_that_orders_plugin_jobs(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
-    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
 
     class Plugins:
         def plugin_ids(self):
             return frozenset({"file-organizer"})
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()], plugin_runtime=Plugins())
     asyncio.run(service._adopt_plugin_profiles())
     service.control.state.profiles["file-organizer"].weight = 4
 
@@ -995,13 +990,12 @@ def test_a_plugin_weight_reaches_the_pool_that_orders_plugin_jobs(fake_nodes, tm
 
 def test_unpersistable_plugin_adoption_is_retried_on_the_next_publish(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
-    service = build_service(fake_nodes, tmp_path, [sample_manifest()])
 
     class Plugins:
         def plugin_ids(self):
             return frozenset({"file-organizer"})
 
-    service._plugin_runtime = Plugins()
+    service = build_service(fake_nodes, tmp_path, [sample_manifest()], plugin_runtime=Plugins())
     saved = service.control._store.save
 
     def refuse(_state):
@@ -1065,7 +1059,7 @@ def test_a_runtime_that_answers_neither_is_still_accepted(fake_nodes, tmp_path):
             return frozenset()
 
     service = build_service(fake_nodes, tmp_path)
-    replaced = service_module.OmniTensorService(
+    replaced = composition.build_service(
         snapshot_path=tmp_path / "other/snapshot.json",
         policy_path=tmp_path / "other/policy.json",
         workloads_path=tmp_path / "workloads",

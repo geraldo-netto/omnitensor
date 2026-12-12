@@ -20,9 +20,9 @@ import json
 import pytest
 from conftest import add_npu, add_pcie_tpu, sample_manifest, snapshot_blocks, write_workload
 
+from omnitensor import composition
 from omnitensor.discovery import Device
 from omnitensor.registry import validate_document
-from omnitensor.service import OmniTensorService
 from omnitensor.snapshot import build_snapshot
 from omnitensor.state import PolicyState, ProfilePolicy
 
@@ -37,7 +37,7 @@ def service(fake_nodes, tmp_path):
     workloads_root = tmp_path / "workloads"
     workloads_root.mkdir(exist_ok=True)
     write_workload(workloads_root, sample_manifest())
-    return OmniTensorService(
+    return composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,
@@ -366,8 +366,8 @@ class TestAChangedModelReplacesTheWorker:
     def test_the_worker_is_built_with_whatever_policy_says_now(self, fake_nodes, tmp_path):
         """Asked each time rather than cached, so a worker started after a
         change gets the change."""
-        built = self.service_with(fake_nodes, tmp_path)
+        built = service(fake_nodes, tmp_path)
 
-        assert built._plugin_model_choice(PROFILE) is None
+        assert built._plugin_runtime._profile_model_choice(PROFILE) is None
         built.control.state.model_choices[PROFILE] = "dictalm2-hebrew-q4-k-m"
-        assert built._plugin_model_choice(PROFILE) == "dictalm2-hebrew-q4-k-m"
+        assert built._plugin_runtime._profile_model_choice(PROFILE) == "dictalm2-hebrew-q4-k-m"

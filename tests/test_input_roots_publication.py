@@ -104,11 +104,11 @@ def test_the_service_publishes_the_roots_it_was_configured_with(tmp_path):
     not honour — or honouring one it does not publish — is a construction bug
     rather than a drift between two lists.
     """
-    from omnitensor.service import OmniTensorService
+    from omnitensor import composition
 
     root = tmp_path / "inputs"
     root.mkdir()
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state.json",
         policy_path=tmp_path / "policy.json",
         workloads_path=tmp_path / "workloads",

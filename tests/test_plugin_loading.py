@@ -20,7 +20,7 @@ from conftest import sample_plugin_manifest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omnitensor import registry
+from omnitensor import composition, registry
 from omnitensor.discovery import Device
 from omnitensor.plugins import (
     DEFAULT_MAX_FRAME_BYTES,
@@ -73,7 +73,6 @@ from omnitensor.plugins.worker import (
     serve_worker_requests,
 )
 from omnitensor.sdk import CancellationController, cancelled_result, succeeded_result
-from omnitensor.service import OmniTensorService
 
 
 def test_worker_parser_exposes_the_exact_trusted_bootstrap_contract():
@@ -2799,10 +2798,10 @@ def test_installed_wheel_is_discovered_and_loaded_after_service_restart(tmp_path
         )
         assert runtime.snapshot.catalog.plugins == ()
         assert runtime.snapshot.workers == ()
-        service = OmniTensorService(
-            tmp_path / f"snapshot-{index}.json",
-            tmp_path / f"policy-{index}.json",
-            workloads,
+        service = composition.build_service(
+            snapshot_path=tmp_path / f"snapshot-{index}.json",
+            policy_path=tmp_path / f"policy-{index}.json",
+            workloads_path=workloads,
             discovery=_Discovery(),
             publisher=_Publisher(),
             transport=_Transport(),

@@ -136,10 +136,10 @@ def test_the_declaration_is_read_from_the_manifest_not_from_the_plugin():
 
 def test_the_service_consults_the_ledger_rather_than_a_deny_all_stub(tmp_path):
     """The gate refused everything because nothing was ever wired to it."""
-    from omnitensor.service import OmniTensorService
+    from omnitensor import composition
 
     grants = tmp_path / "grants.json"
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state.json",
         policy_path=tmp_path / "policy.json",
         workloads_path=tmp_path / "workloads",
@@ -157,12 +157,12 @@ def test_the_service_consults_the_ledger_rather_than_a_deny_all_stub(tmp_path):
 
 def test_a_withdrawn_grant_stops_a_job_already_queued(tmp_path, monkeypatch):
     """Enforcement re-reads before it decides, so revoking means revoking now."""
+    from omnitensor import composition
     from omnitensor.registry import Workload
-    from omnitensor.service import OmniTensorService
 
     grants = tmp_path / "grants.json"
     ledger = GrantLedger(grants)
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state.json",
         policy_path=tmp_path / "policy.json",
         workloads_path=tmp_path / "workloads",
@@ -209,11 +209,11 @@ def test_consent_given_to_one_profile_does_not_authorise_another(tmp_path):
     satisfied the gate of anything else that asked for `files:read`, which is
     the opposite of what granting one thing means.
     """
+    from omnitensor import composition
     from omnitensor.registry import Workload
-    from omnitensor.service import OmniTensorService
 
     ledger = GrantLedger(tmp_path / "grants.json")
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state.json",
         policy_path=tmp_path / "policy.json",
         workloads_path=tmp_path / "workloads",
@@ -239,10 +239,10 @@ def test_consent_given_to_one_profile_does_not_authorise_another(tmp_path):
 
 def test_a_permission_a_profile_never_declared_is_never_permitted(tmp_path):
     """The manifest bounds what consent can be given for."""
+    from omnitensor import composition
     from omnitensor.registry import Workload
-    from omnitensor.service import OmniTensorService
 
-    service = OmniTensorService(
+    service = composition.build_service(
         snapshot_path=tmp_path / "state.json",
         policy_path=tmp_path / "policy.json",
         workloads_path=tmp_path / "workloads",

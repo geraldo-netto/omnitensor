@@ -10,7 +10,7 @@ import socket
 
 import pytest
 
-from omnitensor import device_events
+from omnitensor import composition, device_events
 from omnitensor.device_events import (
     UDEV_UEVENT_GROUP,
     UEVENT_GROUPS,
@@ -22,7 +22,6 @@ from omnitensor.discovery import Device
 from omnitensor.host import EventDrivenDeviceDiscovery, SysfsDeviceDiscovery, build_host_ports
 from omnitensor.plugins.loading import InstalledPluginRuntime
 from omnitensor.ports import DeviceChangeSource
-from omnitensor.service import OmniTensorService
 
 
 def uevent(action: str = "add", subsystem: str = "drm", devpath: str = "/devices/pci/drm/card0"):
@@ -395,7 +394,7 @@ def build_service(tmp_path, **kwargs):
         "plugin_runtime",
         InstalledPluginRuntime(workloads_root, entry_points_provider=lambda **_k: ()),
     )
-    return OmniTensorService(
+    return composition.build_service(
         snapshot_path=tmp_path / "state/runtime-snapshot.json",
         policy_path=tmp_path / "state/policy.json",
         workloads_path=workloads_root,
