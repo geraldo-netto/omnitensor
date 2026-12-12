@@ -90,100 +90,16 @@ def _write_manifest(tmp_path: Path, document: object) -> Path:
 def test_tracked_manifest_is_exact_complete_and_source_current():
     manifest = load_mutation_manifest(MANIFEST, source_root=ROOT / "src")
 
-    assert manifest.shard_names() == (
-        "acceptance",
-        "document-binding",
-        "event-workload",
-        "executors",
-        "grounded-answer",
-        "mutation-launcher",
-        "runtime-contract",
-        "scheduler",
-        "snapshot-forecast",
-        "tensor-output",
-    )
-    # event-workload grew by version 2's serializers, the pass planner, and the
-    # confirmation gate and calendar renderer split out of `events`. The private
-    # fragment store moved to `fragments`, which no workload owns, and its
-    # selectors moved with it — the shard is a batch, not an owner. The pass
-    # merger's dedup key went the other way: it was a copy of the parser's and
-    # was removed rather than kept in sync. `grounded-answer` gained the pass
-    # planner that replaced the top-eight span cut, which is arithmetic over
-    # the context window and worth mutating.
-    #
-    # The counts moved again when the shape those callables had was collapsed:
-    # four `…Errorǁ__init__` selectors were the same three lines, and mutating
-    # them four times measured one behaviour four times, so `runtime-contract`
-    # tracks `StableError.__init__` once instead. `grounded-answer` follows
-    # `document_qa`'s split into the span index and the answer contract, then
-    # grew the shared-operation parameter validator and language route when
-    # selected-file ask became one member of the file operation enum.
-    # `scheduler` follows `_BackendQueue`'s arithmetic into `stride`, where the
-    # weighting and the held-out clamp actually live now.
-    #
-    # `acceptance` moved 43 -> 49 when the ten per-module bound-check wrappers
-    # became one `BoundChecks` in the kit: four `document_acceptance` wrappers
-    # that were pure delegation are gone, and the ten methods that now hold the
-    # behaviour are tracked instead — in one place rather than in each workload
-    # that qualifies.
-    #
-    # `snapshot-forecast` moved 13 -> 14 with `selected_files_document`: where
-    # this service can read a file somebody selected is a different answer from
-    # where a caller may stage one, and publishing the wrong one refuses valid
-    # sources (`../xpuwlm` F2).
-    #
-    # `event-workload` moved 56 -> 57 when the recovery journal stopped
-    # answering "nothing was interrupted" for a document it could not read
-    # (OMNI-0548): the discard is a statement now, and a statement is
-    # behaviour. It moved 57 -> 63 when the event preflight and the one
-    # reconsidered refusal left the GPU adapter for the workload they are
-    # about (OMNI-0519) — the same six callables, now in a module this
-    # manifest covers.
-    #
-    # The fourth shard moved 34 -> 33 when `CompositeGpuExecutor.run`, the
-    # filename-guessing route kept for format-less callers, was deleted.
-    assert [len(shard.selectors) for shard in manifest.shards] == [
-        49,
-        3,
-        63,
-        33,
-        20,
-        2,
-        6,
-        31,
-        # snapshot-forecast grew _roots_document when OMNI-0606 merged the
-        # two root-document bodies into it.
-        15,
-        12,
-    ]
-    assert sum(len(shard.selectors) for shard in manifest.shards) == 234
-    modules = {
-        selector.split(".x", 1)[0] for shard in manifest.shards for selector in shard.selectors
+    expected_hotspots = {
+        "artifact-io": {"omnitensor.atomicio"},
+        "job-codec": {"omnitensor.job_codec"},
+        "registry": {"omnitensor.registry"},
+        "runtime-contract": {"omnitensor.contract"},
+        "snapshot": {"omnitensor.snapshot"},
+        "tensor-output": {"omnitensor.tensorcontract", "omnitensor.outputcontract"},
     }
-    assert modules == {
-        "omnitensor.contract",
-        "omnitensor.executors.base",
-        "omnitensor.executors.gpu",
-        "omnitensor.forecastresult",
-        "omnitensor.mutation_engine",
-        "omnitensor.outputcontract",
-        "omnitensor.plugins.acceptance_kit",
-        "omnitensor.plugins.document_acceptance",
-        "omnitensor.plugins.document_answer",
-        "omnitensor.plugins.document_qa",
-        "omnitensor.plugins.document_spans",
-        "omnitensor.plugins.event_calendar",
-        "omnitensor.plugins.event_confirmation",
-        "omnitensor.plugins.event_passes",
-        "omnitensor.plugins.event_workload",
-        "omnitensor.plugins.fragments",
-        "omnitensor.scheduler",
-        "omnitensor.snapshot",
-        "omnitensor.stable_error",
-        "omnitensor.stride",
-        "omnitensor.tensorcontract",
-        "omnitensor.training.binding",
-    }
+    assert manifest.shard_names() == tuple(expected_hotspots)
+    modules = set().union(*expected_hotspots.values())
     assert manifest.scope.status == "partial"
     assert manifest.scope.blocked_by == "OMNI-0297"
     assert manifest.scope.expansion_priority == (
@@ -195,26 +111,6 @@ def test_tracked_manifest_is_exact_complete_and_source_current():
     assert manifest.scope.only_mutate == tuple(
         sorted(f"src/{module.replace('.', '/')}.py" for module in modules)
     )
-    expected_hotspots = {
-        "acceptance": {
-            "omnitensor.plugins.acceptance_kit",
-            "omnitensor.plugins.document_acceptance",
-        },
-        "document-binding": {"omnitensor.training.binding"},
-        "event-workload": {
-            "omnitensor.plugins.event_calendar",
-            "omnitensor.plugins.event_confirmation",
-            "omnitensor.plugins.event_passes",
-            "omnitensor.plugins.event_workload",
-            "omnitensor.plugins.fragments",
-        },
-        "grounded-answer": {
-            "omnitensor.plugins.document_answer",
-            "omnitensor.plugins.document_qa",
-            "omnitensor.plugins.document_spans",
-        },
-        "mutation-launcher": {"omnitensor.mutation_engine"},
-    }
     for name, modules in expected_hotspots.items():
         shard = manifest.shard(name)
         assert {selector.split(".x", 1)[0] for selector in shard.selectors} == modules
@@ -590,15 +486,11 @@ def test_campaign_cli_control_flow_without_expanding_selector_inventory(
 def test_campaign_cli_lists_manifest_shards_without_running_mutmut(capsys):
     assert mutation_campaign.main([str(MANIFEST), "--list-shards"]) == 0
     assert json.loads(capsys.readouterr().out) == [
-        "acceptance",
-        "document-binding",
-        "event-workload",
-        "executors",
-        "grounded-answer",
-        "mutation-launcher",
+        "artifact-io",
+        "job-codec",
+        "registry",
         "runtime-contract",
-        "scheduler",
-        "snapshot-forecast",
+        "snapshot",
         "tensor-output",
     ]
     assert (
@@ -720,8 +612,8 @@ def test_ci_matrix_is_derived_from_manifest_and_runs_the_same_campaign():
     project_document = tomllib.loads(project)
     assert "scripts/" in project_document["tool"]["mutmut"]["also_copy"]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "--selector-file mutation-selectors.json --shard scheduler" in readme
-    for shard in ("acceptance", "document-binding", "event-workload", "grounded-answer"):
+    assert "--selector-file mutation-selectors.json --shard runtime-contract" in readme
+    for shard in ("artifact-io", "job-codec", "registry", "snapshot", "tensor-output"):
         assert f"--shard {shard} --report /tmp/omnitensor-mutmut-{shard}.txt" in readme
 
 

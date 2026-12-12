@@ -277,13 +277,7 @@ schemas, and `selected_text.py:41` — plus xpuwlm's dropdown (§2).
   digests (:415–416), Dicta contract tests for both workloads (:1294–1477, doc-translation general
   route :1375–1432).
 
-**mutation-selectors scope** (`OT/mutation-selectors.json`): `scope.onlyMutate` includes
-`document_answer.py`, `document_qa.py`, `document_spans.py`, `fragments.py` — **not**
-`selected_text.py`, `document_translation.py`, or a future operations-core module. Shard
-`grounded-answer` = selectors over document_spans/document_answer/document_qa. Moving/renaming
-those modules breaks the selector paths. (Per user memory: never write/run mutation tests; but the
-selectors file itself must stay path-consistent.) Baselines in `OT/mutation-baselines/`,
-launcher pinned by `OT/tests/test_mutation_campaign.py`.
+**Mutation scope.** OMNI-0296 moved document workflow orchestration to the separate repository-wide campaign. The current routine mutation modules and shards are listed in `mutation-selectors.json`.
 
 ### 1.8 Where each unification concern lives today (summary table)
 
@@ -359,9 +353,8 @@ and the file-side "every operation works on scans" promise rides on OCR fragment
 sha256/span provenance like text fragments.
 
 ### Stage 0 — extract the operations core, zero contract movement
-New module `OT/src/omnitensor/plugins/operations.py` (name free; **do not move**
-document_spans/document_qa/document_answer/fragments — they are in `mutation-selectors.json
-scope.onlyMutate` and the `grounded-answer` shard):
+New module `OT/src/omnitensor/plugins/operations.py` (proposed name). Keep the existing document and fragment owners in place for this stage.
+
 - `OPERATIONS`, `RESTATEMENT_IS_A_NON_ANSWER`, `_operation_instruction` table, the echo-re-ask
   logic, and a single `validated_translation_routes`/`validated_language` pair (today duplicated at
   `selected_text.py:214,223` and `document_translation.py:313,323`; `target_language.py` is the

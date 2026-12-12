@@ -145,24 +145,17 @@ the shards, then reproduce any one locally with the same runner CI uses:
 .venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json \
   --list-shards
 .venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json \
-  --shard scheduler --report /tmp/omnitensor-mutmut-scheduler.txt
+  --shard runtime-contract --report /tmp/omnitensor-mutmut-runtime-contract.txt
 ```
 
-The manifest currently records a partial scope blocked on OMNI-0297. Mutmut's
-`only_mutate` list is the same closed set of modules named by the selector
-shards, so an interim corpus cannot generate ungated mutants. Expand training,
-Qwen, and document-acceptance callables in the manifest first when OMNI-0297
-resumes; regenerate `mutants/` only after that reviewed expansion or when the
-reorganized mutation campaign is re-enabled.
-
-The post-split operational-acceptance shards use the same fail-closed runner;
-each shard contains every mutation-bearing callable in its named owner modules:
+The routine campaign covers seven modules in six shards. They validate runtime and tensor contracts, registry inputs, snapshots and job messages, and exercise atomic file ownership. Scheduler and executor orchestration, acceptance tooling, training and document/event workflows remain in the separate repository-wide campaign (OMNI-0297). Each selected module includes every mutation-bearing callable recognized by the pinned runner.
 
 ```sh
-.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard acceptance --report /tmp/omnitensor-mutmut-acceptance.txt
-.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard document-binding --report /tmp/omnitensor-mutmut-document-binding.txt
-.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard event-workload --report /tmp/omnitensor-mutmut-event-workload.txt
-.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard grounded-answer --report /tmp/omnitensor-mutmut-grounded-answer.txt
+.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard artifact-io --report /tmp/omnitensor-mutmut-artifact-io.txt
+.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard job-codec --report /tmp/omnitensor-mutmut-job-codec.txt
+.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard registry --report /tmp/omnitensor-mutmut-registry.txt
+.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard snapshot --report /tmp/omnitensor-mutmut-snapshot.txt
+.venv/bin/python -m omnitensor.mutation_campaign mutation-selectors.json --shard tensor-output --report /tmp/omnitensor-mutmut-tensor-output.txt
 ```
 
 The runner passes every `__mutmut_*` pattern directly as an argument, never
@@ -177,8 +170,8 @@ same manifest and shard:
 
 ```sh
 .venv/bin/python -m omnitensor.mutation_quality \
-  /tmp/omnitensor-mutmut-scheduler.txt \
-  --selector-file mutation-selectors.json --shard scheduler
+  /tmp/omnitensor-mutmut-runtime-contract.txt \
+  --selector-file mutation-selectors.json --shard runtime-contract
 ```
 
 The same gate is installed as `omnitensor-check-mutation-coverage` and takes
