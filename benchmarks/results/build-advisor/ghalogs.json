@@ -1,0 +1,81 @@
+{
+  "source": "https://zenodo.org/records/10154920",
+  "dataset": "GHALogs",
+  "license": "CC BY-SA 4.0",
+  "archiveMd5": "d6c83b48b14351b16766ca1f01290e87",
+  "procedure": "One sample per project and head SHA. Use first-parent changed filenames only, from reachable Git objects. Group first-attempt push and pull-request workflow results; exclude conflicting results for the same workflow and commit. Durations and outcomes are labels only. Per-project chronological evaluation. The most frequent check in the historical prefix is mandatory for this offline experiment; deployment policy is unchanged.",
+  "projects": {
+    "pytables/pytables": {
+      "licenseAtProject": "BSD-3-Clause",
+      "uniqueCommitLabels": 6,
+      "excluded": {},
+      "resolvedSamples": 6,
+      "eligibleForPolicy": 5,
+      "failures": 2,
+      "mandatoryPilotWorkflow": "wheels.yml",
+      "optionalPilotWorkflows": 2,
+      "decision": "class-imbalance: training build risk needs at least 8 positive and negative examples"
+    },
+    "tencent/ncnn": {
+      "licenseAtProject": "BSD-3-Clause",
+      "uniqueCommitLabels": 13,
+      "excluded": {
+        "unreachableParentOrCommit": 7
+      },
+      "resolvedSamples": 6,
+      "eligibleForPolicy": 5,
+      "failures": 0,
+      "mandatoryPilotWorkflow": "sync-wiki.yml",
+      "optionalPilotWorkflows": 2,
+      "decision": "check-catalog-mismatch: unlisted executed check: elf-riscv64-cpu-gcc.yml"
+    },
+    "bioconvert/bioconvert": {
+      "licenseAtProject": "GPL-3.0",
+      "uniqueCommitLabels": 3,
+      "excluded": {
+        "conflictingRuns": 1
+      },
+      "resolvedSamples": 2,
+      "eligibleForPolicy": 2,
+      "failures": 0,
+      "mandatoryPilotWorkflow": "main.yml",
+      "optionalPilotWorkflows": 0,
+      "decision": "Insufficient co-executed optional workflows"
+    },
+    "xabaril/aspnetcore.diagnostics.healthchecks": {
+      "licenseAtProject": "Apache-2.0",
+      "uniqueCommitLabels": 35,
+      "excluded": {
+        "unreachableParentOrCommit": 19
+      },
+      "resolvedSamples": 16,
+      "eligibleForPolicy": 3,
+      "failures": 3,
+      "mandatoryPilotWorkflow": "healthchecks_clickhouse_ci.yml",
+      "optionalPilotWorkflows": 62,
+      "decision": "class-imbalance: training build risk needs at least 8 positive and negative examples"
+    },
+    "microsoft/promptflow": {
+      "licenseAtProject": "MIT",
+      "uniqueCommitLabels": 145,
+      "excluded": {
+        "unreachableParentOrCommit": 117
+      },
+      "resolvedSamples": 28,
+      "eligibleForPolicy": 5,
+      "failures": 5,
+      "mandatoryPilotWorkflow": "tools_pre_manual_release.yml",
+      "optionalPilotWorkflows": 45,
+      "decision": "class-imbalance: training build risk needs at least 8 positive and negative examples"
+    }
+  },
+  "attribution": [
+    "Moriconi, Florent",
+    "Durieux, Thomas",
+    "Falleri, Jean-R\u00e9my",
+    "Troncy, Raphael",
+    "Francillon, Aur\u00e9lien"
+  ],
+  "sourceLicense": "cc-by-sa-4.0",
+  "fixtureUse": "Only aggregate evaluation metadata retained. No CI logs, repository content or model exported."
+}
