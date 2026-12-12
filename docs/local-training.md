@@ -607,6 +607,8 @@ Run the following command as the desktop user with the training environment acti
 python -m omnitensor.training.scheduler_observation --directory "$HOME/.local/state/omnitensor/scheduler-observation"
 ```
 
+At the original deadline the observer writes `report.json` in the same directory. To print the report during collection, use the same command with `--report`. The report counts observed minutes and valid kernel intervals separately. Latency percentiles are ranges in microseconds. Any suggested placement change needs a controlled replay.
+
 The samples table contains queue depth, running profile count, cumulative successes and failures across workers, policy revision, helper status and interval deltas for the 27 run-queue and block-I/O latency buckets. Counter resets, reboots, stale snapshots and missing helpers leave gaps. Workload names, command lines, paths, prompts and job IDs are excluded. Compare busy and idle intervals, check coverage and resets, and replay alternative policies before changing weights. Per-workload wait time and starvation require separate labeled evaluation.
 
 Collection is opt-in. To sample every minute, create these user units (change

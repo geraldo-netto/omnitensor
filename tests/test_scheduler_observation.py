@@ -87,3 +87,41 @@ def test_repeated_kernel_timestamp_is_not_counted_twice():
         assert obs.save_histograms(db, "boot", kernel) == (None, None, None)
     finally:
         db.close()
+
+
+def test_report_distinguishes_kernel_coverage_and_sampled_queue(tmp_path, monkeypatch, capsys):
+    import argparse
+    from contextlib import closing
+
+    directory = tmp_path / "observer"
+    directory.mkdir(mode=0o700)
+    args = argparse.Namespace(directory=directory, once=False, snapshot=None)
+    with closing(sqlite3.connect(directory / "scheduler.sqlite3")) as db:
+        with db:
+            end = obs.initialize(db, 1000)
+            obs.save_snapshot(db, 1000, snapshot(1000, 0), "boot")
+            obs.save_snapshot(db, 61000, snapshot(61000, 1), "boot")
+        monkeypatch.setattr(obs.time, "time_ns", lambda: end * 1_000_000)
+        obs.run_campaign(db, args)
+        report = json.loads((directory / "report.json").read_text())
+        assert report["complete"] and report["kernelIntervals"] == 1
+        assert report["kernelStates"] == {"ready": 2}
+        assert report["queuedSamples"] == report["busySamples"] == report["schedulerSamples"] == 2
+        assert report["peakQueue"] == 3 and "Replay" in report["recommendation"]
+        assert report["latency"]["runq_latency_us"] == {
+            "events": 27,
+            "p50": {"minUs": 8192, "maxUs": 16383},
+            "p95": {"minUs": 33554432, "maxUs": 67108863},
+        }
+        db.execute("UPDATE samples SET queue=0, running=0")
+        assert "Keep" in obs.campaign_report(db, end)["recommendation"]
+    assert obs.main(["--directory", str(directory), "--report"]) == 0
+    assert json.loads(capsys.readouterr().out) == report
+
+
+def test_percentile_range_includes_zero_and_overflow():
+    from omnitensor.training.scheduler_report import percentile_bucket
+
+    assert percentile_bucket([0] * 27, 95) is None
+    assert percentile_bucket([4] + [0] * 26, 50) == {"minUs": 0, "maxUs": 1}
+    assert percentile_bucket([0] * 26 + [4], 95) == {"minUs": 1 << 26, "maxUs": None}

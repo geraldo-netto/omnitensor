@@ -9,12 +9,12 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+from ..atomicio import write_json_atomic
 from ..paths import SNAPSHOT_PATH
+from .scheduler_report import BUCKETS, SERIES, campaign_report
 from .snapshot_recording import load_runtime_snapshot
 
 DAY_MS = 86_400_000
-SERIES = ("runq_latency_us", "block_latency_us")
-BUCKETS = 27
 
 
 def cumulative_buckets(kernel: dict) -> tuple[tuple[int, ...], ...] | None:
@@ -127,6 +127,17 @@ def capture(db, now_ms, snapshot_path, boot):
         return True
 
 
+def run_campaign(db, args):
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    while capture(db, time.time_ns() // 1_000_000, args.snapshot, boot):
+        if args.once:
+            return
+        time.sleep(60)
+    with db:
+        report = campaign_report(db, time.time_ns() // 1_000_000)
+    write_json_atomic(args.directory / "report.json", report, ".summary-")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -134,16 +145,21 @@ def main(argv=None):
     )
     parser.add_argument("--snapshot", type=Path, default=Path(SNAPSHOT_PATH).expanduser())
     parser.add_argument("--once", action="store_true", help="take one observation and exit")
+    parser.add_argument("--report", action="store_true", help="print the campaign so far")
     args = parser.parse_args(argv)
     args.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.directory.stat().st_mode & 0o077:
         parser.error("observation directory must be private (mode 0700)")
-    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
-    with closing(sqlite3.connect(args.directory / "scheduler.sqlite3")) as db:
-        while capture(db, time.time_ns() // 1_000_000, args.snapshot, boot):
-            if args.once:
-                break
-            time.sleep(60)
+    database = args.directory / "scheduler.sqlite3"
+    if args.report and not database.is_file():
+        parser.error("observation campaign has not started")
+    with closing(sqlite3.connect(database)) as db:
+        if args.report:
+            db.execute("BEGIN")
+            print(json.dumps(campaign_report(db, time.time_ns() // 1_000_000)))
+        else:
+            run_campaign(db, args)
+
     return 0
 
 
