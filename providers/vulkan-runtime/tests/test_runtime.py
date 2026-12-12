@@ -1446,8 +1446,7 @@ def test_hebrew_runtime_uses_one_user_message_and_builds_closed_grounded_json(tm
     assert observed["messages"] == [
         {
             "role": "user",
-            "content": hebrew._TRANSLATION_PROMPT
-            + json.dumps({"text": source.text}, ensure_ascii=False, separators=(",", ":")),
+            "content": hebrew._TRANSLATION_PROMPT + source.text,
         }
     ]
     assert {key: observed[key] for key in observed if key != "messages"} == {
@@ -3874,3 +3873,31 @@ def test_file_operation_task_normalization_clears_only_unasked_tasks():
     assert extracted["tasks"] == ["One"]
     assert summarized["tasks"] == []
     assert "tasks" not in asked
+
+
+def test_hebrew_prompt_carries_paragraph_breaks_unescaped(tmp_path):
+    """OMNI-0716: a JSON-wrapped selection came back with literal backslash-n."""
+    adapter = _hebrew_runtime(tmp_path)
+    control_text = json.dumps({"language": "hebrew", "operation": "translate"})
+    control = SourceFragment("private:job-1:control", "a" * 64, 1, control_text, "b" * 64)
+    text = 'One "quoted" line.\n\nSecond paragraph.\n\nThird.'
+    source = SourceFragment("private:job-1:selection", "c" * 64, 1, text, "d" * 64)
+    asyncio.run(adapter._store.publish("job-1", (control, source)))
+    observed = {}
+
+    class Llama:
+        def create_chat_completion(self, **kwargs):
+            observed.update(kwargs)
+            return iter(({"choices": [{"delta": {"content": "אחת.\n\nשתיים.\n\nשלוש."}}]},))
+
+    adapter._llama = Llama()
+    answer = adapter._generate_sync(
+        selected_text_task(),
+        GenerationRequest("job-1", "selected-text-tools", (control.reference, source.reference)),
+        CancellationController(),
+    )
+
+    sent = observed["messages"][0]["content"]
+    assert sent.endswith(text)
+    assert "\\n" not in sent
+    assert json.loads(answer)["result"] == "אחת.\n\nשתיים.\n\nשלוש."
