@@ -39,7 +39,6 @@ DEFAULT_SOCKET_PATH = "/run/omnitensor/bpf-aggregate.sock"
 DEFAULT_MAX_AGGREGATE_BYTES = 256 * 1024
 DEFAULT_TIMEOUT_SECONDS = 2.0
 AGGREGATE_VERSION = 1
-MAX_NAME_LENGTH = 64
 MAX_COUNT = 2**53 - 1
 # Scale from a histogram's declared unit to the microseconds the feature
 # names promise. A unit absent here cannot be converted and yields no feature.
@@ -168,8 +167,8 @@ def scheduler_features(aggregate: KernelAggregate) -> dict[str, float]:
     return features
 
 
-def _bounded_name(value: object) -> str:
-    if not isinstance(value, str) or not 1 <= len(value) <= MAX_NAME_LENGTH:
+def _series_name(value: object) -> str:
+    if not isinstance(value, str) or not value:
         raise KernelTelemetryError("aggregate-invalid", "series name is invalid")
     return value
 
@@ -242,8 +241,8 @@ def _histograms(raw: object) -> tuple[LatencyHistogram, ...]:
                 raise KernelTelemetryError("aggregate-invalid", "bucket counts must be counts")
         parsed.append(
             LatencyHistogram(
-                _bounded_name(item.get("name")),
-                _bounded_name(item.get("unit", "ns")),
+                _series_name(item.get("name")),
+                _series_name(item.get("unit", "ns")),
                 tuple(buckets),
             )
         )
@@ -260,7 +259,7 @@ def _counters(raw: object) -> tuple[KernelCounter, ...]:
         value = item.get("value")
         if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_COUNT:
             raise KernelTelemetryError("aggregate-invalid", "counter value must be a count")
-        parsed.append(KernelCounter(_bounded_name(item.get("name")), value))
+        parsed.append(KernelCounter(_series_name(item.get("name")), value))
     return tuple(parsed)
 
 

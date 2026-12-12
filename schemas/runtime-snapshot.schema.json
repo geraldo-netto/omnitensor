@@ -322,13 +322,11 @@
             "properties": {
               "name": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 64
+                "minLength": 1
               },
               "unit": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 64
+                "minLength": 1
               },
               "buckets": {
                 "type": "array",
@@ -351,8 +349,7 @@
             "properties": {
               "name": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 64
+                "minLength": 1
               },
               "value": {
                 "$ref": "#/$defs/kernelCount"

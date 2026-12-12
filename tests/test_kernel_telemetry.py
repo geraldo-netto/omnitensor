@@ -883,3 +883,19 @@ def test_omni_0247_wrong_activation_socket_is_closed(tmp_path, monkeypatch):
         with pytest.raises(ValueError, match="unexpected"):
             helper.activated_listener()
         assert handle.fileno() == -1
+
+
+def test_a_series_name_of_any_length_is_read_whole():
+    """OMNI-0712: names of 64 characters or more were refused as invalid."""
+    name = "k" * 500
+
+    aggregate = parse_aggregate(
+        document(
+            histograms=[{"name": name, "unit": "u" * 300, "buckets": []}],
+            counters=[{"name": name, "value": 1}],
+        )
+    )
+
+    assert aggregate.histograms[0].name == name
+    assert aggregate.histograms[0].unit == "u" * 300
+    assert aggregate.counters[0].name == name

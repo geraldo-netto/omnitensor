@@ -209,8 +209,7 @@
                 "type": "boolean"
               },
               "reason": {
-                "type": "string",
-                "maxLength": 240
+                "type": "string"
               },
               "selectable": {
                 "description": "Whether a person may choose this artifact as the model this workload runs. A manifest pins every artifact a workload uses, and most use one nobody picks — the embedder behind a document question, the named model behind one target language, the transcriber behind a recording — so a dropdown built from this list without reading this field offers a model that ends at a worker which cannot do the work.",
@@ -269,8 +268,7 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 120
+            "minLength": 1
           }
         }
       }
