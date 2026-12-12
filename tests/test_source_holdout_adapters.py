@@ -215,9 +215,46 @@ def test_image_producers_keep_source_and_target_fixtures_separate(monkeypatch, t
         "pairs": [{"input": entries[i], "target": entries[i + 1]} for i in range(4)]
     }
     monkeypatch.setattr(images, "produce_retinexformer_source", lambda *args: args)
-    _, _, _, holdout, source, portable, targets = images.produce_retinex(None, None, None, request)
+    paths = (tmp_path / "recipe", tmp_path / "source", tmp_path / "output")
+    recipe, root, output, holdout, source, portable, targets = images.produce_retinex(
+        *paths, request
+    )
+    assert (recipe, root, output) == paths
+    assert isinstance(source.keywords["loader"], images.PinnedRetinexformerLoader)
+    assert isinstance(targets, images.ImageFixtures)
+    assert isinstance(source.keywords["fixtures"], images.ImageFixtures)
     assert source.keywords["clamp"]
     assert source.keywords["fixtures"] is portable.keywords["fixtures"]
     assert targets is not source.keywords["fixtures"]
     assert holdout.input_refs == ("0.png", "1.png", "2.png", "3.png")
     assert holdout.target_refs == ("1.png", "2.png", "3.png", "4.png")
+
+
+@pytest.mark.parametrize("factory", [forecasts.PortableForecastRunner, images.OnnxImageRunner])
+def test_source_comparison_requests_cpu_onnx_explicitly(factory, tmp_path, monkeypatch):
+    import onnxruntime
+
+    calls = []
+
+    def session(path, *, providers):
+        calls.append((path, providers))
+        return object()
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", session)
+    model = tmp_path / "portable.onnx"
+    kwargs = {"fixtures": object()} if factory is images.OnnxImageRunner else {}
+    factory(model, **kwargs)
+    assert calls == [(str(model), ["CPUExecutionProvider"])]
+
+
+def test_clip_crops_the_center_of_a_tall_image_before_normalizing():
+    # The red borders fall outside the central square, exposing a stretched
+    # whole-image resize or an off-centre crop despite a valid output shape.
+    pixels = np.full((896, 448, 3), (255, 0, 0), dtype=np.uint8)
+    pixels[224:672] = (0, 255, 0)
+    with Image.fromarray(pixels) as image:
+        result = images.clip_pixels(image)
+    assert result.dtype == np.float32
+    assert result.shape == (1, 3, 224, 224)
+    np.testing.assert_allclose(result[0, :, 10, 10], (-1.79226, 2.07488, -1.48022), atol=0.0001)
+    np.testing.assert_array_equal(result[0, :, 10, 10], result[0, :, 210, 210])

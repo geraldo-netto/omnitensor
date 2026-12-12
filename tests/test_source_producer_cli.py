@@ -105,3 +105,24 @@ def test_only_bge_queries_receive_the_search_prefix(monkeypatch, tmp_path, recip
     )
     assert holdout.queries == (expected,)
     assert holdout.documents == tuple(request(recipe)["holdout"]["documents"])
+
+
+@pytest.mark.parametrize("required", ["--source-root", "--output"])
+def test_source_cli_reports_the_missing_required_path(required, capsys):
+    other = "--output" if required == "--source-root" else "--source-root"
+    with pytest.raises(SystemExit) as failure:
+        source_cli.main(["request.json", other, "directory"])
+    assert failure.value.code == 2
+    assert f"required: {required}" in capsys.readouterr().err
+
+
+def test_source_cli_dispatches_paths_and_reports_the_error_to_stderr(monkeypatch, capsys):
+    def fail(request, source, output):
+        assert (request, source, output) == tuple(map(Path, ("request", "source", "out")))
+        raise ValueError("unqualified holdout")
+
+    monkeypatch.setattr(source_cli, "produce", fail)
+    assert source_cli.main(["request", "--source-root", "source", "--output", "out"]) == 1
+    streams = capsys.readouterr()
+    assert streams.err == "source production failed: unqualified holdout\n"
+    assert streams.out == ""
