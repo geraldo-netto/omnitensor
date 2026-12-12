@@ -209,6 +209,14 @@ def _recorded_companions(version_root: Path) -> tuple[dict, str]:
     return recorded, ""
 
 
+def _require_companion_digests(reference: ArtifactReference, staged: Mapping[str, str]) -> None:
+    for name, digest in reference.companions:
+        if staged.get(name) != digest:
+            raise ArtifactInstallationError(
+                "companion-mismatch", f"staged companion does not match the declared digest: {name}"
+            )
+
+
 class ArtifactInstaller:
     """Import verified files into an immutable version store."""
 
@@ -263,6 +271,7 @@ class ArtifactInstaller:
             staged_path = stage / artifact_filename(reference.format)
             self._copy_verified(Path(source), staged_path, reference.sha256)
             companion_digests = self._stage_companions(stage, supplied)
+            _require_companion_digests(reference, companion_digests)
             self._verify_trust(reference, provenance)
             if self._trust_verifier is not None:
                 write_json_atomic(

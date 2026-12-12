@@ -887,3 +887,28 @@ def test_omni_0669_installs_and_resolves_sparse_model_over_six_gib(tmp_path):
         store = ArtifactInstaller(Path(directory) / "store")
         installed = store.install(model, source)
         assert store.resolve(model) == ArtifactResolution(True, installed.path, "", size)
+
+
+@pytest.mark.parametrize("mutated", [None, b"wrong"])
+def test_declared_projector_must_match_staged_bytes_before_activation(tmp_path, mutated):
+    """OMNI-0613. The store verifies the bytes that will actually be activated."""
+    source = tmp_path / "weights.gguf"
+    source.write_bytes(b"model")
+    reference = ArtifactReference(
+        "small-vl",
+        "1.0.0",
+        "gguf",
+        hashlib.sha256(b"model").hexdigest(),
+        (("mmproj.gguf", hashlib.sha256(b"right").hexdigest()),),
+    )
+    installer = ArtifactInstaller(tmp_path / "store")
+    companions = {}
+    if mutated is not None:
+        projector = tmp_path / "projector.gguf"
+        projector.write_bytes(mutated)
+        companions["mmproj.gguf"] = projector
+    with pytest.raises(ArtifactInstallationError) as caught:
+        installer.install(reference, source, companions=companions)
+    assert caught.value.code == "companion-mismatch"
+    assert installer.activation(reference.id).active is None
+    assert not (tmp_path / "store" / reference.id / reference.version).exists()
