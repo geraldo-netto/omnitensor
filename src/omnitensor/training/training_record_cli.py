@@ -18,6 +18,7 @@ from .desktop_history import DESKTOP_REVOCATION_CONFIRMATION, revoke_desktop_his
 from .snapshot_recording import load_runtime_snapshot, record_runtime_snapshot
 
 DEFAULT_RECORDS_ROOT = paths.TELEMETRY_RECORDS_ROOT
+SAMPLE_DELETION_CONFIRMATION = "I-confirm-delete-training-samples"
 DEFAULT_SNAPSHOT_PATH = paths.SNAPSHOT_PATH
 
 
@@ -162,4 +163,38 @@ def desktop_revoke_main(
         print(f"desktop history revocation failed: {error}", file=sys.stderr)
         return 1
     print(json.dumps({"removed": removed}, indent=2))
+    return 0
+
+
+def delete_samples_main(
+    argv: list[str] | None = None,
+    *,
+    dependencies: RecordCliDependencies | None = None,
+    records_root_default: str = DEFAULT_RECORDS_ROOT,
+) -> int:
+    """Forget one profile's recorded samples (OMNI-0575)."""
+    deps = dependencies or RecordCliDependencies()
+    parser = argparse.ArgumentParser(
+        prog="omnitensor-delete-training-samples",
+        description="Delete every locally recorded training sample of one profile",
+    )
+    parser.add_argument("--profile", required=True)
+    parser.add_argument("--records-root", default=records_root_default)
+    parser.add_argument(
+        "--confirm-delete",
+        required=True,
+        help=f"pass exactly {SAMPLE_DELETION_CONFIRMATION}",
+    )
+    arguments = parser.parse_args(argv)
+    if arguments.confirm_delete != SAMPLE_DELETION_CONFIRMATION:
+        print("sample deletion refused: the confirmation phrase is wrong", file=sys.stderr)
+        return 1
+    try:
+        removed = deps.recorder_type(Path(arguments.records_root).expanduser()).delete(
+            arguments.profile
+        )
+    except (RecorderError, OSError, ValueError) as error:
+        print(f"sample deletion failed: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps({"profileId": arguments.profile, "removedRows": removed}, indent=2))
     return 0

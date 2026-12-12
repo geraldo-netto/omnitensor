@@ -613,6 +613,30 @@ timestamp is a no-op; an older timestamp is refused.
   --selector runningProfiles
 ```
 
+### Samples a collector keeps for its own profile
+
+Owner decision 2026-12-12 (OMNI-0575): a collector may persist training samples
+for its own profile. A collector that defines `sample_features` and is handed a
+`ProfileSamples` for its own profile id (a different profile is refused when it
+is built) keeps one row of numbers per collection, taken only from items that
+were allowlisted and granted. The rows go to the same place as every other
+recorded sample, under `~/.local/state/omnitensor/telemetry/<profile>/`, and
+nowhere else: they are never sent over a socket, never published in the runtime
+snapshot, and never read by another profile. A collector that defines no
+features keeps nothing, which is the default for every collector today.
+
+Delete one profile's samples, all of them, with:
+
+```sh
+"$TRAIN/omnitensor-delete-training-samples" \
+  --profile hardware-health \
+  --confirm-delete I-confirm-delete-training-samples
+```
+
+The command reports how many rows it removed and is idempotent. It does not
+remove a model already fitted from those samples; use the artifact removal
+workflow for that.
+
 ### Thirty-day scheduler observation
 
 Run the following command as the desktop user with the training environment active. It samples once per minute into a private SQLite database. Restarting with the same directory preserves the original 30-day deadline. Stop the process to pause collection. The database remains available for review.

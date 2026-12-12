@@ -26,6 +26,7 @@ model that cannot tell them from measurements.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -159,6 +160,25 @@ class TelemetryRecorder:
             target = rows[start + size + horizon - 1]
             pairs.append((history, target))
         return tuple(pairs)
+
+    def delete(self, profile_id: str) -> int:
+        """Remove every recorded row of one profile; the count removed.
+
+        A person may withdraw what a collector kept about their machine, so
+        this is the one way to forget a profile's history: its segments and its
+        directory go, nothing else is touched, and a profile with no history
+        answers ``0``.
+        """
+        directory = self._root / _segment_name(profile_id)
+        if not directory.is_dir():
+            return 0
+        with store_lock(self._root, ".telemetry.lock"):
+            removed = len(self.rows(profile_id))
+            for segment in directory.glob("segment-*.jsonl"):
+                segment.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):
+                directory.rmdir()
+        return removed
 
     def segment_count(self, profile_id: str) -> int:
         return len(self._segments(profile_id))

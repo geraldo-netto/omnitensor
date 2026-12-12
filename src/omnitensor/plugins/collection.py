@@ -17,12 +17,14 @@ to validate it, and how it becomes a document.
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Generic, Protocol, TypeVar, runtime_checkable
 
-from omnitensor.telemetry_types import STABLE_ID
+from omnitensor.profile_samples import ProfileSamples
+from omnitensor.telemetry_types import STABLE_ID, RecorderError
 
 from ..registry import validate_document
 from ..stable_error import StableError
@@ -31,6 +33,7 @@ from .triggers import CollectorReadiness, SourceStatus, Trigger
 
 MAX_COLLECTED_ITEMS = 1024
 COLLECTED_OUTPUT_SCHEMA = "collected-output.schema.json"
+LOGGER = logging.getLogger(__name__)
 
 Sample = TypeVar("Sample")
 
@@ -154,6 +157,7 @@ class BoundedCollector(Generic[Sample]):
         allowed_ids: Collection[str] = (),
         *,
         clock_ms: Callable[[], int] | None = None,
+        samples: ProfileSamples | None = None,
     ) -> None:
         if not isinstance(source, MetadataSource):
             raise TypeError("source must implement MetadataSource")
@@ -161,6 +165,10 @@ class BoundedCollector(Generic[Sample]):
             raise TypeError("permissions must implement CollectionPermissionGate")
         if clock_ms is not None and not callable(clock_ms):
             raise TypeError("clock_ms must be callable")
+        if samples is not None and samples.profile_id != self.plugin_id:
+            # A collector keeps samples for its own profile and no other.
+            raise ValueError("samples must belong to this collector's own profile")
+        self._samples = samples
         self._source = source
         self._permissions = permissions
         self._allowed_ids = validated_allowlist(allowed_ids)
@@ -184,6 +192,15 @@ class BoundedCollector(Generic[Sample]):
     def item_permission(self, identity: str) -> str | None:
         """A per-item grant this profile requires, or ``None`` for one gate."""
         return None
+
+    def sample_features(self, items: Sequence[Sample]) -> dict[str, float]:
+        """The numbers worth keeping from one collection, or nothing.
+
+        Only eligible items arrive here (allowlisted and granted), and only
+        numbers may come back. The default keeps nothing: which numbers a
+        profile records is the profile's decision.
+        """
+        return {}
 
     def identity_document(self, item: Sample) -> dict[str, object]:
         """The public churn identity for one eligible item."""
@@ -259,7 +276,23 @@ class BoundedCollector(Generic[Sample]):
         # Churn is transactional: invalid snapshots or output construction
         # failures must not replace the last successfully emitted state.
         self._previous = current
+        self._keep_samples(eligible, snapshot.observed_at_ms)
         return output
+
+    def _keep_samples(self, eligible: Sequence[Sample], observed_at_ms: int) -> None:
+        """Persist this collection's numbers for the profile, if it keeps any.
+
+        Never the collection's failure: a full disk or an out-of-order clock
+        costs a sample, not the answer a person asked for.
+        """
+        if self._samples is None:
+            return
+        try:
+            features = self.sample_features(eligible)
+            if features:
+                self._samples.record(features, observed_at_ms)
+        except (RecorderError, OSError) as error:
+            LOGGER.warning("%s: a training sample was not kept: %s", self.plugin_id, error)
 
     def _snapshot_items(self, snapshot: object) -> Sequence[Sample]:
         assert isinstance(snapshot, SourceSnapshot)

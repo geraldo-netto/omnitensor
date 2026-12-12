@@ -246,3 +246,17 @@ def test_an_unreadable_segment_is_skipped_rather_than_raising(tmp_path):
     segment.write_bytes(b"\xff\xfe not utf-8")
 
     assert subject.rows("resource-scheduler") == ()
+
+
+def test_deleting_a_profile_removes_only_its_own_history(tmp_path):
+    subject = recorder(tmp_path)
+    for index in range(3):
+        subject.record("mine", {"cpu": index}, 1_000 + index)
+    subject.record("neighbour", {"cpu": 1}, 1_000)
+
+    assert subject.delete("mine") == 3
+
+    assert subject.rows("mine") == ()
+    assert len(subject.rows("neighbour")) == 1
+    assert not (tmp_path / "telemetry" / "mine").exists()
+    assert subject.delete("mine") == 0

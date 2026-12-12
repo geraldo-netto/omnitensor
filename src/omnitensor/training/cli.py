@@ -31,6 +31,7 @@ from .storage import BackblazeDatasetBuilder, StorageTrainer
 from .training_install_cli import InstallCliDependencies, targets
 from .training_install_cli import install_main as _install_main
 from .training_record_cli import RecordCliDependencies, feature_values
+from .training_record_cli import delete_samples_main as _delete_samples_main
 from .training_record_cli import desktop_revoke_main as _desktop_revoke_main
 from .training_record_cli import record_main as _record_main
 from .training_record_cli import snapshot_record_main as _snapshot_record_main
@@ -134,6 +135,14 @@ def desktop_train_main(argv: list[str] | None = None) -> int:
 
 def desktop_revoke_main(argv: list[str] | None = None) -> int:
     return _desktop_revoke_main(argv, dependencies=_record_dependencies())
+
+
+def delete_samples_main(argv: list[str] | None = None) -> int:
+    return _delete_samples_main(
+        argv,
+        dependencies=_record_dependencies(),
+        records_root_default=DEFAULT_RECORDS_ROOT,
+    )
 
 
 def install_main(argv: list[str] | None = None) -> int:
