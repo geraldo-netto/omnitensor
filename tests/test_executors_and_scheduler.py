@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import sample_manifest
@@ -1105,6 +1106,17 @@ def test_backend_queue_initial_state_and_exact_bounded_stride():
     assert queue.passes == {"alpha": 0.2}
 
 
+@pytest.mark.parametrize(("interval", "busy_ms", "load"), [(0, 0.25, 25.0), (0.25, 75.0, 30.0)])
+def test_tick_reports_busy_fraction_in_wall_clock_milliseconds(monkeypatch, interval, busy_ms, load):
+    """OMNI-0297: report partial device load even when the clock hasn't advanced."""
+    ticks = iter((12.0, 12.0 + interval))
+    monkeypatch.setattr("omnitensor.scheduler.time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    scheduler = Scheduler({"gpu": SlowExecutor()}, lambda _profile: 1)
+    scheduler._queues["gpu"].busy_ms = busy_ms
+    scheduler.tick()
+    assert scheduler.stats()["loads"] == {"gpu": pytest.approx(load)}
+
+
 def test_a_profile_held_out_by_policy_does_not_burst_when_re_enabled():
     """Held out, a profile used to bank credit for service it was never
     eligible for, then monopolize the device catching up."""
@@ -1147,7 +1159,7 @@ def test_clamping_leaves_an_ordinary_unserved_profile_alone():
     assert served == ["a", "b", "a", "b"]
 
 
-def test_a_backend_failing_outside_execution_fails_its_queued_jobs():
+def test_a_backend_failing_outside_execution_fails_its_queued_jobs(caplog):
     """The worker task used to die silently, leaving futures pending forever."""
 
     async def scenario():
@@ -1156,12 +1168,14 @@ def test_a_backend_failing_outside_execution_fails_its_queued_jobs():
         first = scheduler.submit("tpu", "sample-workload", "job-1", [])
         second = scheduler.submit("tpu", "sample-workload", "job-2", [])
 
-        with pytest.raises(RuntimeError, match="tpu scheduling failed"):
+        with pytest.raises(RuntimeError, match="^tpu scheduling failed: ZeroDivisionError$"):
             await asyncio.wait_for(first, timeout=2)
-        with pytest.raises(RuntimeError, match="tpu scheduling failed"):
+        with pytest.raises(RuntimeError, match="^tpu scheduling failed: ZeroDivisionError$"):
             await asyncio.wait_for(second, timeout=2)
 
         assert scheduler.degraded_backends() == {"tpu": "ZeroDivisionError"}
+        assert any("Backend tpu failed outside job execution" in line for line in caplog.messages)
+        assert scheduler._queues["tpu"].passes == {}
         assert not scheduler._workers["tpu"].done(), "the worker task died"
         await scheduler.stop()
 

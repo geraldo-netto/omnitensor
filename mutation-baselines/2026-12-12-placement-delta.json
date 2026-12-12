@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "f1b68f8bb6e6cf29bfc4f6e30dc2374dcef350eb",
+  "baseline": "2026-12-12-profile-and-placement.json",
+  "baselineResultsSha256": "ac23420c4e25b9202bc02213b55fa95d78cc79aa38ddc5f86a1b90afb154ff5a",
+  "additionalTestFile": "tests/test_executors_and_scheduler.py",
+  "additionalTestFileSha256": "0dc7cf85036e20820d3828805dca6bacaa9c89765da4dabaa9e0531f40b91183",
+  "additionalResultsSha256": "f30511c7f86ae458f856d140656b36b7963b97d491d03a7c2467b9f86c1d5614",
+  "method": "Ran the targeted tests against both unmutated controls and each of twelve previously surviving mutmut-generated scheduler edits from the pinned five-module archive. Both controls passed. Retained all other outcomes from the full baseline.",
+  "newlyKilled": {
+    "omnitensor.scheduler.x\u01c1Scheduler\u01c1_degrade": [
+      2,
+      3,
+      4,
+      12,
+      14
+    ],
+    "omnitensor.scheduler.x\u01c1Scheduler\u01c1tick": [
+      7,
+      8,
+      9,
+      10,
+      18,
+      20
+    ]
+  },
+  "cumulativeOutcomes": {
+    "killed": 662,
+    "survived": 40,
+    "timeout": 17
+  },
+  "callablesAtThreshold": 55,
+  "callablesWithMutants": 56,
+  "belowThreshold": [
+    {
+      "selector": "omnitensor.state.x__sanitized_revision",
+      "killed": 4,
+      "mutants": 6,
+      "survivingMutationIds": [
+        4,
+        5
+      ],
+      "reason": "Both edits change only the branch taken for JSON integer zero. Its returned revision remains the integer zero in either branch. Counted as survivors."
+    }
+  ]
+}
