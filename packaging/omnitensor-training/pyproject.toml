@@ -38,7 +38,7 @@ train = ["onnx>=1.16"]
 # Producer-only neural-model export, separate from small deterministic numeric
 # fitting.
 numeric-producers = ["ncnn>=1.0.20260526", "numpy>=1.24", "onnxruntime>=1.17", "pnnx>=20260526", "vulkanocr>=0.1,<1"]
-model-producers = ["onnx>=1.16", "numpy>=1.24", "torch>=2.2", "onnxruntime>=1.17", "tokenizers>=0.22"]
+model-producers = ["onnx>=1.16", "numpy>=1.24", "torch>=2.2", "onnxruntime>=1.17", "tokenizers>=0.22", "pillow>=10"]
 # Explicit one-shot Document Intelligence production: reconstructs the pinned
 # BGE encoder, compiles it to ncnn, and runs source/native parity on a named
 # Vulkan device.
@@ -56,15 +56,21 @@ document-producers = [
 # Producer-only adapters for pinned foundation forecasters. The family-specific
 # loader remains explicit because Chronos and TTM use distinct reviewed APIs.
 foundation-producers = [
+    "onnxscript>=0.5",
+    "chronos-forecasting==3.0.0; python_version < '3.14'",
+    "granite-tsfm==0.3.12; python_version < '3.14'",
+    "onnxruntime>=1.17",
     "onnx>=1.16",
     "numpy>=1.24",
-    "torch>=2.2",
+    "torch>=2.11",
     "safetensors>=0.4",
     "transformers>=4.40",
 ]
 # Producer-only reconstruction of the verified upstream architecture and
 # checkpoint. `einops` is imported by that pinned architecture.
 retinexformer-producers = [
+    "pillow>=10",
+    "onnxruntime>=1.17",
     "onnx>=1.16",
     "numpy>=1.24",
     "torch>=2.2",

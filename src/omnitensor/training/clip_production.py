@@ -147,6 +147,38 @@ def evaluate_clip_gate(
     )
 
 
+def _map_traced_devices_to_cpu(graph) -> None:
+    for node in graph.findAllNodes("prim::Constant", recurse=True):
+        if node.output().type().kind() == "DeviceObjType" and node.kindOf("value") == "s":
+            node.s_("value", "cpu")
+
+
+def _normalized_visual(visual, torch):
+    class NormalizedImage(torch.nn.Module):
+        def __init__(self, visual):
+            super().__init__()
+            self.visual = visual
+
+        def forward(self, image):
+            embedded = self.visual(image.to(torch.float16)).float()
+            return torch.nn.functional.normalize(embedded, p=2.0, dim=1, eps=1e-12)
+
+    return NormalizedImage(visual).eval()
+
+
+def load_cpu_clip_visual(source: FetchedModelSource):
+    """Freeze only the pinned visual graph. Its traced CUDA constants need CPU placement."""
+    import torch  # noqa: PLC0415 - optional producer dependency
+
+    checkpoint = torch.jit.load(
+        str(source.root / source.recipe.model_source.filename), map_location="cpu"
+    )
+
+    encoder = torch.jit.freeze(torch.jit.script(_normalized_visual(checkpoint.visual, torch)))
+    _map_traced_devices_to_cpu(encoder.graph)
+    return encoder
+
+
 class TorchScriptClipOnnxExporter:
     """Load the pinned CLIP checkpoint and export only normalized image embeddings."""
 
@@ -164,22 +196,11 @@ class TorchScriptClipOnnxExporter:
             raise ModelRecipeError(
                 "producer-incompatible", "recipe is not the pinned CLIP image model"
             )
-        encoder = torch.jit.load(
-            str(source.root / recipe.model_source.filename), map_location="cpu"
-        ).eval()
-
-        class ImageOnlyWrapper(torch.nn.Module):
-            def __init__(self, model):
-                super().__init__()
-                self.model = model
-
-            def forward(self, image):
-                embedding = self.model.encode_image(image)
-                return torch.nn.functional.normalize(embedding, p=2, dim=1, eps=1e-12)
 
         def build_arguments() -> tuple[object, object]:
+            encoder = load_cpu_clip_visual(source)
             dummy = torch.zeros((1, 3, CLIP_IMAGE_SIZE, CLIP_IMAGE_SIZE), dtype=torch.float32)
-            return ImageOnlyWrapper(encoder).eval(), dummy
+            return encoder, dummy
 
         export_torch_onnx_atomic(
             destination,

@@ -34,14 +34,14 @@ def _portable_runner(path, source):
     return PortableBgeRunner(path, _tokenizer(source))
 
 
-def produce_embeddings(recipe: Path, source_root: Path, output: Path, request, digest: str):
-    data = request["holdout"]
-    prefix = QUERY_PREFIX if request["recipeId"] == "bge-small-en-v1-5" else ""
+def produce_embeddings(recipe: Path, source_root: Path, output: Path, request):
+    data = request.document["holdout"]
+    prefix = QUERY_PREFIX if request.document["recipeId"] == "bge-small-en-v1-5" else ""
     holdout = EmbeddingHoldout(
         tuple(prefix + text for text in data["queries"]),
         tuple(data["documents"]),
-        request["licenseId"],
-        digest,
+        request.document["licenseId"],
+        request.sha256,
     )
     return produce_sentence_embedding(
         recipe, source_root, output, holdout, SourceSentenceRunner, _portable_runner

@@ -183,41 +183,54 @@ def test_clip_gate_rejects_nonfinite_or_wrong_width():
         evaluate_clip_gate(_holdout(), BadRunner((float("nan"),) * 512), _ClipRunner())
 
 
+def test_omni_0259_traced_clip_submodule_exports_and_matches_onnx(tmp_path):
+    import numpy as np
+    import torch
+
+    fetched = _fetched(tmp_path)
+
+    class TinyClip(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.visual = torch.nn.Sequential(
+                torch.nn.AdaptiveAvgPool2d(1), torch.nn.Flatten(), torch.nn.Linear(3, 512)
+            )
+
+        def encode_image(self, image):
+            return self.visual(image)
+
+    source = TinyClip().eval().half()
+    pixels = torch.ones(1, 3, 224, 224)
+    torch.jit.trace_module(source, {"encode_image": pixels.half()}).save(
+        str(fetched.root / fetched.recipe.model_source.filename)
+    )
+    destination = tmp_path / "image.onnx"
+    TorchScriptClipOnnxExporter().export(fetched, destination)
+    import onnxruntime
+
+    session = onnxruntime.InferenceSession(str(destination), providers=["CPUExecutionProvider"])
+    original = torch.nn.functional.normalize(source.encode_image(pixels.half()).float()).detach()
+    exported = session.run(["embedding"], {"image": pixels.numpy()})[0]
+    assert exported.shape == (1, 512)
+    np.testing.assert_allclose(exported, original.numpy(), atol=1e-4)
+
+
 def test_torchscript_exporter_uses_fixed_image_only_contract(  # noqa: C901
     tmp_path, monkeypatch
 ):
     fetched = _fetched(tmp_path)
     calls = {}
 
-    class FakeModule:
-        def __init__(self):
-            pass
-
-        def eval(self):
-            return self
-
-    class FakeEncoder(FakeModule):
-        def encode_image(self, image):
-            return image
-
     def export(wrapper, dummy, destination, **kwargs):
         calls.update({"wrapper": wrapper, "dummy": dummy, **kwargs})
         onnx.save_model(_onnx_model(), destination)
 
-    def normalize(value, **kwargs):
-        calls["normalize"] = (value, kwargs)
-        return value
+    def image_encoder(source):
+        calls["source"] = source
+        return "normalized-image-module"
 
-    def load(path, map_location):
-        calls["load"] = (path, map_location)
-        return FakeEncoder()
-
+    monkeypatch.setattr("omnitensor.training.clip_production.load_cpu_clip_visual", image_encoder)
     fake_torch = SimpleNamespace(
-        jit=SimpleNamespace(load=load),
-        nn=SimpleNamespace(
-            Module=FakeModule,
-            functional=SimpleNamespace(normalize=normalize),
-        ),
         onnx=SimpleNamespace(export=export),
         zeros=lambda shape, dtype: (shape, dtype),
         float32="float32",
@@ -244,7 +257,7 @@ def test_torchscript_exporter_uses_fixed_image_only_contract(  # noqa: C901
     TorchScriptClipOnnxExporter().export(fetched, destination)
 
     assert destination.is_file()
-    assert calls["load"] == (str(fetched.root / "ViT-B-32.pt"), "cpu")
+    assert calls["source"] is fetched
     assert calls["dummy"] == ((1, 3, 224, 224), "float32")
     assert calls["input_names"] == ["image"]
     assert calls["output_names"] == ["embedding"]
@@ -254,8 +267,7 @@ def test_torchscript_exporter_uses_fixed_image_only_contract(  # noqa: C901
     assert calls["onnx_load"][1] is False
     assert calls["onnx_load"][0].parent == destination.parent
     assert calls["onnx_load"][0].name.startswith(".clip-image-")
-    assert calls["wrapper"].forward("pixels") == "pixels"
-    assert calls["normalize"] == ("pixels", {"p": 2, "dim": 1, "eps": 1e-12})
+    assert calls["wrapper"] == "normalized-image-module"
 
 
 def test_torchscript_exporter_refuses_wrong_recipe(tmp_path):
@@ -476,3 +488,31 @@ def test_produce_clip_source_cleans_rejected_graph(tmp_path, monkeypatch):
     assert caught.value.code == "portable-parity-failed"
     assert caught.value.detail == "CLIP portable-source gate failed"
     assert not list(output.iterdir())
+
+
+def test_omni_0259_frozen_clip_cuda_device_constant_runs_on_cpu():
+    import torch
+
+    from omnitensor.training.clip_production import _map_traced_devices_to_cpu
+
+    graph = torch._C.parse_ir("""graph():
+        %device : Device = prim::Constant[value="cuda:0"]()
+        return (%device)""")
+    _map_traced_devices_to_cpu(graph)
+    assert next(graph.nodes()).s("value") == "cpu"
+
+
+def test_clip_eager_visual_matches_the_frozen_normalization_contract():
+    import torch
+
+    from omnitensor.training.clip_production import _normalized_visual
+
+    class TestEncoder(torch.nn.Module):
+        def forward(self, image):
+            assert image.dtype == torch.float16
+            return image
+
+    visual = _normalized_visual(TestEncoder(), torch)
+    result = visual(torch.tensor([[3.0, 4.0], [0.0, 0.0]]))
+    assert result.dtype == torch.float32
+    torch.testing.assert_close(result, torch.tensor([[0.6, 0.8], [0.0, 0.0]]))

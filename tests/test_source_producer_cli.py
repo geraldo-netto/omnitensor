@@ -13,6 +13,7 @@ from tokenizers import Tokenizer, models
 from omnitensor.registry import validate_document
 from omnitensor.training import source_cli
 from omnitensor.training.recipe_fetch import fetch_model_sources
+from omnitensor.training.source_request import SourceRequest
 
 
 def request(recipe="all-minilm-l6-v2"):
@@ -100,7 +101,7 @@ def test_only_bge_queries_receive_the_search_prefix(monkeypatch, tmp_path, recip
 
     monkeypatch.setattr(source_embeddings, "produce_sentence_embedding", inspect)
     holdout = source_embeddings.produce_embeddings(
-        tmp_path, tmp_path, tmp_path, request(recipe), "a" * 64
+        tmp_path, tmp_path, tmp_path, SourceRequest(request(recipe), tmp_path, "a" * 64)
     )
     assert holdout.queries == (expected,)
     assert holdout.documents == tuple(request(recipe)["holdout"]["documents"])

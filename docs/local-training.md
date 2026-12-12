@@ -773,16 +773,35 @@ graph alone. It needs paired image data, fidelity/color metrics, bounded image
 decoding and delivery, and either a GPU/NPU recipe or a fully-int8 Edge TPU
 variant qualified on Coral hardware.
 
-### Produce a portable sentence encoder
+### Produce and evaluate a portable model
 
-Install the training distribution with the `model-producers` extra and use
-`omnitensor-fetch-model-source` to verify the pinned source recipe.
-`omnitensor-produce-source request.json --source-root SOURCE_STORE --output OUTPUT_DIR`
-exports MiniLM or BGE and compares the ONNX result with reference pooling of the
-original model. The output directory holds the graph and its parity report.
+Fetch the pinned recipe with `omnitensor-fetch-model-source`. Run the following
+command with a reviewed version 1 request. The producer validates the local
+source receipt, exports ONNX, and compares its output with the source model on
+the supplied holdout. A passing run writes the graph and its report. Failed
+gates remove that run's outputs. The report identifies the exact request by
+SHA-256. These offline comparisons run on CPU.
 
-The version 1 request contains `version`, `recipeId`, `licenseId` and `holdout`.
-For a sentence encoder the holdout contains `queries` and `documents` arrays of
-reviewed text. Supply at least one query and eleven documents. The producer
-applies BGE's search prefix to queries and records the SHA-256 of the request
-bytes, vector parity, and top-ten overlap. The corpus text stays out of the report.
+```sh
+omnitensor-produce-source request.json --source-root SOURCE_STORE --output OUTPUT_DIR
+```
+
+Each request has `version`, `recipeId`, `licenseId` and `holdout`. The
+[source producer schema](../schemas/source-producer-request.schema.json) defines
+the input contract.
+
+| Recipes | Training extra | Holdout |
+| --- | --- | --- |
+| MiniLM, BGE | `model-producers` | `queries` and `documents` contain reviewed text. Supply at least one query and eleven documents. The producer applies the BGE search prefix to queries and measures vector parity and top-ten overlap. |
+| CLIP ViT-B/32 image | `model-producers` | Supply 10–256 distinct `images` and at least two 512-component frozen text `labelEmbeddings`. The report gives minimum cosine similarity and top-choice agreement. |
+| Retinexformer LOL-v1 | `retinexformer-producers` | Supply 4–128 `pairs` with an `input` and a matched `target`. The gate checks source agreement, paired-target SSIM and output range. |
+| Chronos Bolt Tiny, Granite TTM-R2 | `foundation-producers` | Each entry in `samples` has `atMs` and `value`. Specify the measurement `unit` and zero-based `evaluationStart`. Use a fixed positive cadence, at least 512 observations before the split, and 32–512 evaluation targets. The local linear comparator trains only on the prefix. |
+
+An image reference is an object containing a request-relative `path` and the
+lowercase `sha256` of the encoded file. Keep the fixture files beneath the
+request directory. The image loader verifies the bytes before decoding them.
+The forecast loaders use the installed Chronos and Granite packages and the
+verified local safetensors. Both were exercised with Python 3.12. The pinned
+Granite library requires Python below 3.14.
+
+Public fixture measurements are in [source production results](../benchmarks/results/source-production).

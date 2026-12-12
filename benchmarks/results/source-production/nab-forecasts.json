@@ -1,0 +1,55 @@
+{
+  "source": "https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/data/realAWSCloudwatch/ec2_network_in_257a54.csv",
+  "license": "MIT",
+  "attribution": "Numenta Inc. and the NAB contributors",
+  "csvSha256": "39104b08f2e0a673b5137eb7681897fcadf0955fedf565740a6a94edc63a81a4",
+  "unit": "MB per five-minute interval",
+  "firstTimestampMs": 1397099940000,
+  "lastTimestampMs": 1397282040000,
+  "intervalMs": 300000,
+  "trainingPrefixCount": 576,
+  "evaluationCount": 32,
+  "method": "Use the contiguous 608-sample window, convert bytes to decimal MB. Fit the eight-lag linear comparator on the 576-sample prefix. Predict each next sample from the preceding 512 observed values. Local CPU source and ONNX Runtime. One network series.",
+  "results": [
+    {
+      "recipeId": "amazon-chronos-bolt-tiny",
+      "recipeSha256": "696ee5a903dcc06acb37a23c14a9edcd652b407680e5c5e9698f5da5df9776ce",
+      "sourceReceiptSha256": "99dd06abcb19d447f7a8c054bcf9077bf45e1af509961cf0c987d7bd8d3f4f7d",
+      "holdout": {
+        "corpusSha256": "f9b94051de562288667b4696ecec1a8159de447a7b375d76137bd93307434acd",
+        "sampleCount": 32,
+        "timeOrdered": true
+      },
+      "portableSourceGate": {
+        "candidateMae": 0.0636937023525238,
+        "sourceMae": 0.06369367255020142,
+        "repeatLastMae": 0.82529890625,
+        "localLinearMae": 0.552816578279455,
+        "repeatLastSkill": 0.9228234741738168,
+        "portableExportMaxError": 5.960464477539062e-07,
+        "accepted": true
+      },
+      "onnxSha256": "5dc9096e8ab64fd8ebecddb6dcbb0522ad710aaa4e49d81bfdd0bb347529751b"
+    },
+    {
+      "recipeId": "ibm-granite-ttm-r2",
+      "recipeSha256": "f610f1ff16a6bc62c43ce0dd65c3c7b0b20cc9cfe6dafa79fe8a930b000aa05a",
+      "sourceReceiptSha256": "36e7d0c23b458bfa56e34f0ebf40773c7ae32c8c4ca03982557b921ef320a29c",
+      "holdout": {
+        "corpusSha256": "320231724f27dacb5930455e7de88fd8869c63befe4eae3d4fb05087826d10d2",
+        "sampleCount": 32,
+        "timeOrdered": true
+      },
+      "portableSourceGate": {
+        "candidateMae": 0.39527003218960766,
+        "sourceMae": 0.39527001728844646,
+        "repeatLastMae": 0.82529890625,
+        "localLinearMae": 0.552816578279455,
+        "repeatLastSkill": 0.5210583351120155,
+        "portableExportMaxError": 4.172325134277344e-07,
+        "accepted": true
+      },
+      "onnxSha256": "077f054be4ac01df48be18967de1cfa52c7bffd28b773f445d8ad23ad6e3010b"
+    }
+  ]
+}

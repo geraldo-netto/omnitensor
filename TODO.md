@@ -5,7 +5,6 @@
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
 | OMNI-0672 | in_progress | medium | m | Measure the eight local-library models against the 9B IQ4_XS incumbent per workload. The 4B Q4_K_M is selectable for file questions and selected text following 10/10 correct schema-valid answers per workload. The 9B Q4_K_M is selectable independently for event extraction (10/16 correct) and organizer (10/10 correct with production metadata and grammar). Record actual layers, schema applicability, semantics and latency for each remaining model and workload. See `benchmarks/results/model-library/workload-comparison.json`. |
-| OMNI-0259 | in_progress | high | m | The version 1 source command exports and measures both pinned sentence encoders. Add the CLIP and paired Retinex image holdouts and the chronological forecast holdout, with real source/ONNX comparisons through the same command. Verify a passing export or a measured quality rejection for each family. |
 
 ## Blocked / Deferred
 

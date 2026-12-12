@@ -192,6 +192,7 @@ class TorchFoundationForecastOnnxExporter:
             validate=_validate_forecast_graph,
             torch=torch,
             onnx=onnx,
+            dynamo=True,
         )
 
 

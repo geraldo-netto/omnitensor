@@ -159,6 +159,7 @@ def export_torch_onnx_atomic(
     validate: Callable[[object], None],
     torch: object,
     onnx: object,
+    dynamo: bool = False,
 ) -> None:
     """Export and validate Torch ONNX through a private sibling file."""
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -169,15 +170,19 @@ def export_torch_onnx_atomic(
     staged = Path(staged_name)
     try:
         exportable, dummy = build_arguments()
+        graph_options = (
+            {"opset_version": 18, "external_data": False} if dynamo else {"opset_version": 17}
+        )
         torch.onnx.export(
             exportable,
             dummy,
             staged,
             input_names=list(input_names),
             output_names=list(output_names),
-            opset_version=17,
             do_constant_folding=True,
-            dynamo=False,
+            dynamo=dynamo,
+            verbose=False,
+            **graph_options,
         )
         graph = onnx.load(staged, load_external_data=False)
         onnx.checker.check_model(graph)

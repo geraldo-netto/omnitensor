@@ -269,9 +269,10 @@ def test_torch_exporter_uses_fixed_scalar_contract(  # noqa: C901
     assert calls["dummy"] == ((1, 512), "float32")
     assert calls["input_names"] == ["context"]
     assert calls["output_names"] == ["forecast"]
-    assert calls["opset_version"] == 17
+    assert calls["opset_version"] == 18
     assert calls["do_constant_folding"] is True
-    assert calls["dynamo"] is False
+    assert calls["dynamo"] is True
+    assert calls["external_data"] is False
     assert calls["onnx_load"][0].name.startswith(".foundation-forecast-")
     assert calls["onnx_load"][1] is False
     assert calls["wrapper"].forward("window") is tensor
@@ -514,3 +515,23 @@ def test_production_refuses_wrong_recipe_conflicts_and_failed_gates(tmp_path, mo
         "foundation forecast did not pass gates",
     )
     assert list(failed.iterdir()) == []
+
+
+def test_omni_0259_exports_nanmean_forecast_as_one_portable_graph(tmp_path):
+    import numpy as np
+    import onnxruntime
+    import torch
+
+    class MeanForecast(torch.nn.Module):
+        def forward(self, context):
+            mean = context.nanmean(dim=1).reshape(1, 1, 1)
+            return SimpleNamespace(quantile_preds=mean.expand(1, 9, 64))
+
+    source = _fetched(tmp_path, "amazon-chronos-bolt-tiny")
+    destination = tmp_path / "out" / "forecast.onnx"
+    TorchFoundationForecastOnnxExporter(lambda _: MeanForecast()).export(source, destination)
+    assert list(destination.parent.iterdir()) == [destination]
+    session = onnxruntime.InferenceSession(str(destination), providers=["CPUExecutionProvider"])
+    context = np.arange(512, dtype=np.float32).reshape(1, 512)
+    context[0, 0] = np.nan
+    assert session.run(None, {"context": context})[0].item() == pytest.approx(256.0)

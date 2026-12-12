@@ -15,42 +15,202 @@
       "const": 1
     },
     "recipeId": {
-      "enum": [
-        "all-minilm-l6-v2",
-        "bge-small-en-v1-5"
-      ]
+      "type": "string"
     },
     "licenseId": {
       "type": "string",
       "minLength": 1
     },
     "holdout": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "image": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "queries",
-        "documents"
+        "path",
+        "sha256"
       ],
       "properties": {
-        "queries": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 512,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+        "path": {
+          "type": "string",
+          "minLength": 1
         },
-        "documents": {
-          "type": "array",
-          "minItems": 11,
-          "maxItems": 512,
-          "items": {
-            "type": "string",
-            "minLength": 1
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "recipeId": {
+          "enum": [
+            "all-minilm-l6-v2",
+            "bge-small-en-v1-5"
+          ]
+        },
+        "holdout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "queries",
+            "documents"
+          ],
+          "properties": {
+            "queries": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 512,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "documents": {
+              "type": "array",
+              "minItems": 11,
+              "maxItems": 512,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "recipeId": {
+          "enum": [
+            "clip-vit-b-32-image"
+          ]
+        },
+        "holdout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "images",
+            "labelEmbeddings"
+          ],
+          "properties": {
+            "images": {
+              "type": "array",
+              "minItems": 10,
+              "maxItems": 256,
+              "items": {
+                "$ref": "#/$defs/image"
+              }
+            },
+            "labelEmbeddings": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "array",
+                "minItems": 512,
+                "maxItems": 512,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "recipeId": {
+          "enum": [
+            "retinexformer-lol-v1"
+          ]
+        },
+        "holdout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pairs"
+          ],
+          "properties": {
+            "pairs": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 128,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "input",
+                  "target"
+                ],
+                "properties": {
+                  "input": {
+                    "$ref": "#/$defs/image"
+                  },
+                  "target": {
+                    "$ref": "#/$defs/image"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "recipeId": {
+          "enum": [
+            "ibm-granite-ttm-r2",
+            "amazon-chronos-bolt-tiny"
+          ]
+        },
+        "holdout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "samples",
+            "evaluationStart",
+            "unit"
+          ],
+          "properties": {
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evaluationStart": {
+              "type": "integer",
+              "minimum": 512
+            },
+            "samples": {
+              "type": "array",
+              "minItems": 544,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "atMs",
+                  "value"
+                ],
+                "properties": {
+                  "atMs": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
           }
         }
       }
     }
-  }
+  ]
 }

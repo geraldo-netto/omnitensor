@@ -1,0 +1,107 @@
+{
+  "source": "https://www.metmuseum.org/hubs/open-access",
+  "catalog": "https://github.com/metmuseum/openaccess",
+  "license": "CC0-1.0",
+  "attribution": "The Metropolitan Museum of Art",
+  "scope": "Public-domain collection images only. CLIP compares frozen zero-shot class assignments on 21 images and five prompts. The four Retinex inputs are synthetically dimmed versions of their original targets. This does not qualify performance on camera low-light scenes.",
+  "clip": {
+    "recipeId": "clip-vit-b-32-image",
+    "recipeSha256": "5f07b2e5c9665e50bdf7772b8996f8ac94539941242ec9a350143d6f937c5a32",
+    "sourceReceiptSha256": "208d2576f1dd9e3ccd3a25896a8d03902faa3d9c77294fcb58f656678ccc78e1",
+    "holdout": {
+      "licenseId": "CC0-1.0",
+      "corpusSha256": "423d04d66b8ffb0fb6b40b93d96d1ebdaf09f7dc469bd5e1a738e8bfc31e585e",
+      "imageCount": 21,
+      "labelCount": 5
+    },
+    "portableSourceGate": {
+      "minimumCosineSimilarity": 0.9998702470348165,
+      "zeroShotTop1Agreement": 1.0,
+      "nonfiniteOutputRate": 0.0,
+      "accepted": true
+    },
+    "onnxSha256": "549360b2d88dd3d0309a76a1fb18c5ab1d4125d4835ad94de416014a1c7cdb8a",
+    "imageObjects": [
+      "met/35.jpg",
+      "met/807.jpg",
+      "met/825.jpg",
+      "met/827.jpg",
+      "met/1029.jpg",
+      "met/500905.jpg",
+      "met/501587.jpg",
+      "met/501965.jpg",
+      "met/503008.jpg",
+      "met/503010.jpg",
+      "met/501167.jpg",
+      "met/503446.jpg",
+      "met/504951.jpg",
+      "met/505169.jpg",
+      "met/505170.jpg",
+      "met/205.jpg",
+      "met/2138.jpg",
+      "met/2537.jpg",
+      "met/8327.jpg",
+      "met/8328.jpg",
+      "met/504686.jpg"
+    ]
+  },
+  "retinex": {
+    "recipeId": "retinexformer-lol-v1",
+    "recipeSha256": "e723e66bdc00ccbcd8fb537eab31743c8b1c8595c20296d40c4f51d73acfec92",
+    "sourceReceiptSha256": "8f9190e95ed4600a53b0176edaaf25ff27839ac47c8ea0163127c9caa575fefe",
+    "requestSha256": "a497de5ad7b66692804a9ebbc48a45781d65350a1674ac1660a1da2db26abd4e",
+    "pairs": [
+      {
+        "input": {
+          "path": "met/dark-0.png",
+          "sha256": "6c6ed715a4b0b98ffc6c981b31ab767c769000f33585c6d5577c0a196fb8a39d"
+        },
+        "target": {
+          "path": "met/35.jpg",
+          "sha256": "210a321c691aa8fca476be0b3142c6d20b4829c4fd71ee627c91bdb0116accf1"
+        }
+      },
+      {
+        "input": {
+          "path": "met/dark-1.png",
+          "sha256": "ffd71a52e0c32745d7323342db855898beb6fd8cbe06f5407a34c4bf7fe51b1c"
+        },
+        "target": {
+          "path": "met/807.jpg",
+          "sha256": "f8160de2aa6a335df9771574d982aa992fa275af5d6857776c5d3e3fe16386f7"
+        }
+      },
+      {
+        "input": {
+          "path": "met/dark-2.png",
+          "sha256": "4f9778fe6c867c75d38d921600ff7494d716971b9967d050921d04296785b2cd"
+        },
+        "target": {
+          "path": "met/825.jpg",
+          "sha256": "f76bec91c6f45a72eee721653f91a68f3d3c72670e09aae3664c321ac9bc7dec"
+        }
+      },
+      {
+        "input": {
+          "path": "met/dark-3.png",
+          "sha256": "e372f78ce49bcfc9f5d28be99121a9706c0545040198164e0b95ebbf020392fc"
+        },
+        "target": {
+          "path": "met/827.jpg",
+          "sha256": "72e6a7ccd2cb81aa0f214e24d9502e21fd304993ca9f77acc53778b2bd251848"
+        }
+      }
+    ],
+    "minimumRequiredPairedSsim": 0.8,
+    "requiredPortableSourceSsim": 0.999,
+    "measurements": {
+      "minimum_portable_source_ssim": 0.999999999999928,
+      "minimum_paired_holdout_ssim": 0.7776776208163055,
+      "output_range_violation_rate": 0.0,
+      "pair_count": 4,
+      "accepted": false
+    },
+    "exitCode": 1,
+    "outputsPublished": false
+  }
+}
