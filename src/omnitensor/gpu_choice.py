@@ -27,7 +27,14 @@ from pathlib import Path
 
 from . import paths
 from .discovery import Device, DiscoveryPaths, detect_gpus
-from .executors.vulkan import UNMATCHABLE_DEVICE_ID, VulkanDeviceRequest
+from .executors.vulkan import (
+    UNMATCHABLE_DEVICE_ID,
+    VulkanDevice,
+    VulkanDeviceRequest,
+    VulkanSelectionError,
+    hardware_vulkan_devices,
+    select_vulkan_device,
+)
 from .state import GPU_DEVICE_ID_PATTERN, PolicyStore
 
 
@@ -101,6 +108,41 @@ def vulkan_request(device: Device) -> VulkanDeviceRequest:
     return VulkanDeviceRequest(vendor_id, hardware_id, device.identity_index)
 
 
+def worker_vulkan_device(runtime) -> VulkanDevice:
+    """The hardware Vulkan device a model in this process loads on.
+
+    ``runtime`` is the imported ``ncnn`` module. The service mounts exactly
+    one render node into a plugin worker — the card the workload's pin or the
+    default names — so inside the sandbox a sole hardware device *is* the
+    choice, and the host's sysfs that would name it again is not mounted
+    there. Run outside the sandbox, with every card visible, the choice is
+    :func:`chosen_gpu`'s: the stored default, else a card that drives no
+    display. Never the first or the second in any ranking: on a host whose
+    monitor hangs off the integrated card, rank puts that card in reach.
+
+    Which devices exist is asked of `hardware_vulkan_devices`, which drops
+    software (CPU) devices; its count separates "only llvmpipe is present" —
+    the no-CPU rule refusing — from no Vulkan device at all.
+    """
+    try:
+        count, candidates = hardware_vulkan_devices(runtime)
+    except VulkanSelectionError as error:
+        raise GpuChoiceError(error.reason) from error
+    devices = [device for _preference, _index, device in candidates]
+    if not devices:
+        if count > 0:
+            raise GpuChoiceError(
+                "only a software (CPU) Vulkan device is present; CPU execution is not used"
+            )
+        raise GpuChoiceError("no Vulkan device is available")
+    if len(devices) == 1:
+        return devices[0]
+    try:
+        return select_vulkan_device(runtime, vulkan_request(chosen_gpu()))
+    except VulkanSelectionError as error:
+        raise GpuChoiceError(error.reason) from error
+
+
 def describe(device: Device) -> str:
     """One line naming the card, for a log read before a model loads on it."""
     role = "drives a display" if device.drives_display else "drives no display"
@@ -114,4 +156,5 @@ __all__ = [
     "gpu_for",
     "stored_default_device",
     "vulkan_request",
+    "worker_vulkan_device",
 ]

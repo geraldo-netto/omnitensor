@@ -22,6 +22,7 @@ import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+from ..gpu_choice import GpuChoiceError, worker_vulkan_device
 from .event_workload import EventWorkloadError
 from .extraction import AdapterKind, BlockKind, LayoutBlock, PageContent
 from .ingestion import IngestedFile
@@ -202,7 +203,7 @@ class VulkanOcrExtractionAdapter:
             ) from error
         # The port is named, not restated (OMNI-0622/VOCR-0061).
         models = models_for_port("avafly-v6", self._det_param, self._rec_param, self._dictionary)
-        self._engine = OcrEngine(models)
+        self._engine = OcrEngine(models, device=workload_device())
         return self._engine
 
     def close(self) -> None:
@@ -216,6 +217,28 @@ class VulkanOcrExtractionAdapter:
             engine, self._engine = self._engine, None
             if engine is not None:
                 engine.close()
+
+
+def workload_device():
+    """The card this workload was given, as the OCR engine's pin (OMNI-0685).
+
+    Never left to the engine: given no device, vulkanocr takes the most
+    capable card it can see, which is a ranking, not the workload's card.
+    The pin carries the card's identity with its index, so the engine refuses
+    rather than load on a different card under that index.
+    """
+    try:
+        import ncnn  # noqa: PLC0415 - arrives with the engine
+        from vulkanocr.device import VulkanDevice  # noqa: PLC0415
+    except ImportError as error:
+        raise EventWorkloadError(
+            "adapter-unavailable", "the vulkanocr engine is not installed"
+        ) from error
+    try:
+        chosen = worker_vulkan_device(ncnn)
+    except GpuChoiceError as error:
+        raise EventWorkloadError("ocr-no-device", str(error)) from error
+    return VulkanDevice(chosen.index, chosen.name, chosen.kind, chosen.vendor_id, chosen.device_id)
 
 
 __all__ = ["VulkanOcrExtractionAdapter"]

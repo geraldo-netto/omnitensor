@@ -11,12 +11,14 @@ its HDMI port.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from conftest import add_display, add_gpu
 from hypothesis import given
 from hypothesis import strategies as st
 
+from omnitensor import gpu_choice
 from omnitensor.discovery import Device, detect_gpus, drives_display
 from omnitensor.executors.vulkan import UNMATCHABLE_DEVICE_ID, VulkanDeviceRequest
 from omnitensor.gpu_choice import (
@@ -26,6 +28,7 @@ from omnitensor.gpu_choice import (
     gpu_for,
     stored_default_device,
     vulkan_request,
+    worker_vulkan_device,
 )
 
 DISCRETE = "0x73ff"
@@ -197,3 +200,60 @@ def test_the_rule_never_picks_a_display_card_while_another_exists(cards, named):
         picked = next(device for device in devices if device.id == chosen)
         quiet = [device for device in devices if not device.drives_display]
         assert picked == (quiet[0] if quiet else devices[0])
+
+
+def _ncnn(cards):
+    """A fake ncnn listing ``(name, kind, vendor, device)``; kind 3 is software."""
+    return SimpleNamespace(
+        get_gpu_count=lambda: len(cards),
+        get_gpu_info=lambda index: SimpleNamespace(
+            device_name=lambda: cards[index][0],
+            type=lambda: cards[index][1],
+            vendor_id=lambda: cards[index][2],
+            device_id=lambda: cards[index][3],
+        ),
+    )
+
+
+MONITOR_CARD = ("AMD Radeon 610M", 1, 0x1002, 0x164E)
+QUIET_CARD = ("AMD Radeon RX 6600 XT", 0, 0x1002, 0x73FF)
+
+
+class TestTheCardAWorkerLoadsOn:
+    """OMNI-0685: a worker took its card by rank. It takes the sandbox's sole
+    card, else the rule above, and never the first or second of a ranking."""
+
+    def test_inside_the_sandbox_the_sole_card_is_the_choice(self, monkeypatch):
+        monkeypatch.setattr(gpu_choice, "chosen_gpu", pytest.fail)
+
+        assert worker_vulkan_device(_ncnn((MONITOR_CARD,))).name == "AMD Radeon 610M"
+
+    def test_with_every_card_visible_the_chosen_card_is_matched_by_identity(
+        self, desk, monkeypatch
+    ):
+        monkeypatch.setattr(gpu_choice, "chosen_gpu", lambda: next(iter(detect_gpus(desk))))
+
+        chosen = worker_vulkan_device(_ncnn((MONITOR_CARD, QUIET_CARD)))
+
+        assert (chosen.index, chosen.name) == (1, "AMD Radeon RX 6600 XT")
+
+    def test_a_chosen_card_vulkan_does_not_list_is_refused(self, desk, monkeypatch):
+        monkeypatch.setattr(gpu_choice, "chosen_gpu", lambda: next(iter(detect_gpus(desk))))
+
+        with pytest.raises(GpuChoiceError, match="absent from the hardware Vulkan inventory"):
+            worker_vulkan_device(_ncnn((MONITOR_CARD, MONITOR_CARD)))
+
+    def test_a_software_device_alone_is_the_no_cpu_rule_refusing(self):
+        with pytest.raises(GpuChoiceError, match="CPU execution is not used"):
+            worker_vulkan_device(_ncnn((("llvmpipe", 3, 0x10005, 0),)))
+
+    def test_no_device_at_all_is_said_as_such(self):
+        with pytest.raises(GpuChoiceError, match="no Vulkan device is available"):
+            worker_vulkan_device(_ncnn(()))
+
+    def test_an_enumeration_failure_is_said(self):
+        def broken():
+            raise OSError("Vulkan loader failed")
+
+        with pytest.raises(GpuChoiceError, match="Vulkan loader failed"):
+            worker_vulkan_device(SimpleNamespace(get_gpu_count=broken, get_gpu_info=None))

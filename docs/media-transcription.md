@@ -175,14 +175,14 @@ The two lanes are complementary by measurement: OCR reads the 16 px Latin
 text exactly (including the accents a VLM normalises), the model reads the
 Hebrew the OCR dictionary cannot express at all.
 
-Placement, measured on this host (RX 6600 XT + Radeon 610M): with two
-hardware devices the OCR lane runs **in its own process**, resident on the
-second-ranked device — a thread was not enough, because the ncnn binding
-holds the GIL through `extract` and stalled the model's token loop ~2 s on a
-dense 46-line page even across devices. Process-isolated, the lane's median
-cost beside the model is **+64 ms** with answers byte-identical. With one
-device the engine is built per frame inside the lease-holding worker and
-given back, so its ~700 MiB never sits beside a loaded 9B.
+Placement: OCR runs on one card, the one the workload was given — the
+render node the service mounted into the worker, or, outside the sandbox,
+the stored default GPU else one that drives no display
+(`omnitensor.gpu_choice`). The engine is built per frame inside the
+lease-holding worker and given back, so its ~700 MiB never sits beside a
+loaded 9B. A resident OCR process on the second-ranked device used to start
+whenever two cards were visible; rank put it on the card driving the
+monitor, and it was removed (OMNI-0685).
 
 `scripts/measure-ocr-enrichment.py` reproduces all of it: per-frame wall
 clock model-alone vs enriched, the live always-runs check, and both lanes'
