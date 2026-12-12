@@ -673,3 +673,54 @@ def test_a_stored_plugin_slots_value_is_a_width_or_nothing(tmp_path_factory, val
         assert slots == value
     else:
         assert slots is None
+
+
+@given(
+    value=st.integers(-5, 40)
+    | st.sampled_from([2**31 - 1, 2**31])
+    | st.booleans()
+    | st.none()
+    | st.floats()
+    | st.text(max_size=3)
+)
+def test_a_stored_gpu_layer_budget_is_a_budget_or_nothing(tmp_path_factory, value):
+    """OMNI-0675: whatever the policy file holds, a load gets -1, 1.. or the runtime's own."""
+    from omnitensor.state import PolicyStore  # noqa: PLC0415
+
+    path = tmp_path_factory.mktemp("policy") / "policy.json"
+    path.write_text(json.dumps({"gpuLayers": value, "gpuLayerChoices": {"a": value}}))
+
+    state = PolicyStore(path, {}).load()
+
+    valid = type(value) is int and (value == -1 or 1 <= value <= 2**31 - 1)
+    assert state.gpu_layers == (value if valid else None)
+    assert state.gpu_layer_choices == ({"a": value} if valid else {})
+
+
+@given(
+    default=st.none() | st.sampled_from([-1, 1, 20]),
+    own=st.dictionaries(st.sampled_from(["a", "b", "c"]), st.sampled_from([-1, 8, 33])),
+    asked=st.none() | st.sampled_from(["a", "b", "c", "d"]),
+)
+def test_a_profile_loads_with_its_own_budget_then_the_global_one(default, own, asked):
+    state = PolicyState(gpu_layer_choices=dict(own), gpu_layers=default)
+
+    resolved = state.gpu_layers_for(asked)
+
+    assert resolved == own.get(asked, default)
+
+
+@given(
+    default=st.none() | st.sampled_from([-1, 20]),
+    own=st.dictionaries(st.sampled_from(["a", "b"]), st.sampled_from([-1, 8])),
+)
+def test_a_stored_gpu_layer_budget_survives_a_save_and_load(tmp_path_factory, default, own):
+    from omnitensor.state import PolicyStore  # noqa: PLC0415
+
+    store = PolicyStore(tmp_path_factory.mktemp("policy") / "policy.json", {})
+    store.save(PolicyState(gpu_layers=default, gpu_layer_choices=dict(own)))
+
+    loaded = store.load()
+
+    assert loaded.gpu_layers == default
+    assert loaded.gpu_layer_choices == own

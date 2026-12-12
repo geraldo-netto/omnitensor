@@ -49,7 +49,9 @@
         "deviceChoices",
         "modelChoices",
         "defaultDeviceId",
-        "pluginSlots"
+        "pluginSlots",
+        "gpuLayers",
+        "gpuLayerChoices"
       ],
       "properties": {
         "paused": {
@@ -126,6 +128,43 @@
               "type": "null"
             }
           ]
+        },
+        "gpuLayers": {
+          "description": "How many model layers every llama.cpp load places on the GPU unless its profile chose otherwise. Null means the runtime's own: every layer.",
+          "anyOf": [
+            {
+              "const": -1
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gpuLayerChoices": {
+          "description": "Each profile's own GPU layer budget, which outranks gpuLayers.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            ]
+          }
         }
       }
     }

@@ -636,10 +636,13 @@ def _passed_models(document, plugin_id):
     return tuple(model for model, record in models.items() if record["result"] == "passed")
 
 
-@pytest.mark.parametrize(("workload", "superseded_digest"), [
-    ("event-extraction", "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"),
-    ("file-organizer", "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"),
-])
+@pytest.mark.parametrize(
+    ("workload", "superseded_digest"),
+    [
+        ("event-extraction", "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"),
+        ("file-organizer", "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"),
+    ],
+)
 def test_omni_0668_receipt_retires_measurements_of_the_capped_schema(workload, superseded_digest):
     records = _receipt()["workloads"][workload]["models"]
     assert records
@@ -1114,7 +1117,7 @@ def test_runtime_native_load_accepts_a_declared_partial_offload(
     than VRAM with its experts in RAM is real work. The report carries the
     honest split, so nothing about the placement is silent. OMNI-0649 also
     verifies the service's 20-layer request reaches the native constructor."""
-    monkeypatch.setenv(runtime.GPU_LAYERS_VARIABLE, str(offloaded))
+    _chosen_gpu_layers(monkeypatch, offloaded)
     adapter = _runtime(tmp_path)
     adapter._model_path = tmp_path / "model.gguf"
     callbacks = {}
@@ -3582,20 +3585,41 @@ def test_an_answer_the_workload_rejects_is_asked_once_more(tmp_path):
     assert json.loads(generated)["result"] == "Mitochondria make the cell's energy."
 
 
-def test_a_mistyped_gpu_layer_budget_refuses_instead_of_maximising(monkeypatch):
-    """OMNI-0597: an unparseable budget silently became -1 — every layer —
-    which is the opposite of what the person asked for."""
-    from omnitensor_vulkan_runtime.runtime import GPU_LAYERS_VARIABLE, _gpu_layer_budget
+def _chosen_gpu_layers(monkeypatch, layers):
+    """This worker's bootstrap, as the host writes it when policy holds a budget."""
+    from omnitensor.sdk import PluginBootstrap  # noqa: PLC0415
+    from omnitensor.sdk import bootstrap as bootstrap_module  # noqa: PLC0415
 
-    monkeypatch.setenv(GPU_LAYERS_VARIABLE, "twenty")
-    with pytest.raises(ProviderGenerationError) as refusal:
-        _gpu_layer_budget()
-    assert "must be an integer" in refusal.value.detail
+    monkeypatch.setattr(
+        bootstrap_module, "_CURRENT", PluginBootstrap("text-tools", (), None, gpu_layers=layers)
+    )
 
-    monkeypatch.setenv(GPU_LAYERS_VARIABLE, "24")
-    assert _gpu_layer_budget() == 24
-    monkeypatch.delenv(GPU_LAYERS_VARIABLE)
-    assert _gpu_layer_budget() == -1
+
+def test_the_load_asks_the_bootstrap_for_its_gpu_layer_budget(monkeypatch, tmp_path):
+    """OMNI-0675: the budget is policy the host hands the worker, not a variable.
+
+    OMNITENSOR_GPU_LAYERS left in an environment changes nothing; with no
+    budget chosen the load asks for every layer (-1).
+    """
+    from omnitensor.sdk import bootstrap as bootstrap_module  # noqa: PLC0415
+
+    adapter = _runtime(tmp_path)
+    adapter._model_path = tmp_path / "model.gguf"
+    built = {}
+
+    def llama(**kwargs):
+        built.update(kwargs)
+
+    native = SimpleNamespace(GGML_TYPE_Q8_0=8)
+    monkeypatch.setenv("OMNITENSOR_GPU_LAYERS", "7")
+    monkeypatch.setattr(bootstrap_module, "_CURRENT", None)
+
+    adapter._load_llama(llama, native)
+    assert built["n_gpu_layers"] == -1
+
+    _chosen_gpu_layers(monkeypatch, 24)
+    adapter._load_llama(llama, native)
+    assert built["n_gpu_layers"] == 24
 
 
 def test_a_streaming_decode_beats_the_silence_clocks(tmp_path, monkeypatch):

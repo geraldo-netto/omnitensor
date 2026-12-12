@@ -297,6 +297,61 @@ def test_pinning_a_profile_to_the_card_it_already_followed_replaces_nothing(fake
     assert service._changed_choices() == {"follows"}
 
 
+def test_a_changed_global_gpu_layer_budget_replaces_the_workers_that_followed_it(
+    fake_nodes, tmp_path
+):
+    """OMNI-0675: llama.cpp places layers at load, so a new budget is a new worker.
+
+    The plugin with its own budget loads the same way before and after, so it
+    keeps its worker.
+    """
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"follows", "own"})
+    service.control.state.gpu_layer_choices["own"] = 12
+    service._last_gpu_layers = service._gpu_layer_policy()
+
+    service.control.state.gpu_layers = 20
+
+    assert service._changed_gpu_layers() == {"follows"}
+    # Asked again with nothing new, nothing is replaced twice.
+    assert service._changed_gpu_layers() == set()
+
+
+def test_a_profile_gpu_layer_budget_replaces_only_that_worker(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"follows", "own"})
+    service.control.state.gpu_layers = 20
+    service._last_gpu_layers = service._gpu_layer_policy()
+
+    # Choosing the value it already followed loads the same way.
+    service.control.state.gpu_layer_choices["own"] = 20
+
+    assert service._changed_gpu_layers() == set()
+
+    service.control.state.gpu_layer_choices["own"] = -1
+
+    assert service._changed_gpu_layers() == {"own"}
+
+    del service.control.state.gpu_layer_choices["own"]
+
+    assert service._changed_gpu_layers() == {"own"}
+
+
+def test_an_applied_gpu_layer_budget_schedules_the_reload(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"external-example"})
+    reloaded = []
+    service._schedule_plugin_reload = lambda profiles=None: reloaded.append(set(profiles))
+
+    service.control.state.gpu_layers = 16
+    service._policy_changed()
+
+    assert reloaded == [{"external-example"}]
+
+
 def test_external_plugin_choice_blocks_new_jobs_until_exact_lease_is_reloaded(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
     add_gpu(fake_nodes, node=129)

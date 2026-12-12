@@ -65,6 +65,8 @@ def acknowledgement(**changes):
             "modelChoices": {},
             "defaultDeviceId": None,
             "pluginSlots": None,
+            "gpuLayers": None,
+            "gpuLayerChoices": {},
         },
     }
     document.update(changes)

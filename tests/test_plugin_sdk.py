@@ -245,6 +245,23 @@ def test_plugin_bootstrap_returns_one_exact_artifact_and_is_identity_scoped(tmp_
     bootstrap_module.configure_plugin_bootstrap(bootstrap)
 
 
+@pytest.mark.parametrize(
+    ("bootstrap", "budget"),
+    [
+        (None, -1),
+        (sdk.PluginBootstrap("sample-plugin", (), None), -1),
+        (sdk.PluginBootstrap("sample-plugin", (), None, gpu_layers=20), 20),
+        (sdk.PluginBootstrap("sample-plugin", (), None, gpu_layers=-1), -1),
+    ],
+)
+def test_the_gpu_layer_budget_is_the_hosts_choice_else_every_layer(monkeypatch, bootstrap, budget):
+    """OMNI-0675: a loader asks the bootstrap, not the environment."""
+    monkeypatch.setattr(bootstrap_module, "_CURRENT", bootstrap)
+    monkeypatch.setenv("OMNITENSOR_GPU_LAYERS", "7")
+
+    assert sdk.gpu_layer_budget() == budget
+
+
 def test_plugin_bootstrap_rejects_absence_invalid_identity_duplicate_and_ambiguity(
     tmp_path, monkeypatch
 ):

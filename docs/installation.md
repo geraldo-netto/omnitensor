@@ -183,28 +183,29 @@ layer split is recorded. Historical native hashes are not an admission gate.
 
 ### GPU layer placement
 
-The shipped systemd unit leaves `OMNITENSOR_GPU_LAYERS` unset, so text and
-Qwen vision default to llama.cpp's `n_gpu_layers=-1` (all layers). An explicit
-override reaches both loaders and survives the sandbox's `--clearenv`.
-Remaining layers under a partial override run on the CPU with weights in RAM;
-this is declared partial placement, not a CPU-only backend.
+How many model layers a llama.cpp load places on the GPU is policy, set from a
+client like the default GPU. With none chosen, text and Qwen vision load with
+llama.cpp's `n_gpu_layers=-1` (every layer). Remaining layers under a smaller
+budget run on the CPU with weights in RAM; this is declared partial
+placement, not a CPU-only backend, and the real split is in the receipt.
+
+Send `set-gpu-layers` with a `null` profile ID to set the budget for every
+workload, or `set-profile-gpu-layers` with a profile ID to set one workload's
+own. The value is `-1` for every layer or a whole number of layers from 1;
+`null` hands the global budget back to the runtime, or makes a workload follow
+the global one. A workload's own budget outranks the global one. The
+acknowledgement carries `portfolio.gpuLayers` and `portfolio.gpuLayerChoices`;
+the snapshot publishes `policy.gpuLayers` and each profile's `gpuLayers` while
+one is chosen. The host hands each worker its resolved budget on its command
+line, and a changed budget replaces exactly the workers that load differently
+under it. The unit environment variable `OMNITENSOR_GPU_LAYERS` that used to
+carry one budget for every workload is gone and is ignored if set. A model
+loaded outside a worker, by a measurement tool, loads every layer.
 
 The [local 20/all-layer comparison](../benchmarks/results/gpu-layer-audit/README.md)
 found equal measured text/transcription quality and slower requests at 20
 layers, with less VRAM use. The 20-layer experiment was therefore reverted;
 it is not the service default.
-
-For an explicitly chosen partial placement, a user drop-in can set:
-
-```ini
-[Service]
-Environment=OMNITENSOR_GPU_LAYERS=20
-```
-
-Run `systemctl --user daemon-reload` and `systemctl --user restart
-omnitensor.service` afterwards. `-1` requests all layers. A process started
-outside systemd still defaults to `-1` when the variable is unset; exporting
-it in a terminal does not configure an already running user service.
 
 VulkanOCR and BGE use ncnn/Vulkan rather than llama.cpp and have no equivalent
 20-layer setting. Whisper's Vulkan backend is independent of this setting too.

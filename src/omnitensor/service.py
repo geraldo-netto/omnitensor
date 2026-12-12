@@ -214,6 +214,7 @@ class OmniTensorService:
         )
         self._last_devices = self._effective_devices()
         self._last_model_choices = dict(self.control.state.model_choices)
+        self._last_gpu_layers = self._gpu_layer_policy()
         # One owner for the rule that a worker's device mount is immutable:
         # the lock, the reloads in flight, and the profiles a failed reload
         # left unusable were three fields read from six methods spread across
@@ -335,7 +336,9 @@ class OmniTensorService:
         # running happens to finish.
         self._plugin_queue.set_max_concurrent(self._plugin_slots())
         self._plugin_queue.kick()
-        changed_profiles = self._changed_choices() | self._changed_models()
+        changed_profiles = (
+            self._changed_choices() | self._changed_models() | self._changed_gpu_layers()
+        )
         plugin_profiles = changed_profiles & self._plugin_ids()
         if plugin_profiles:
             self._schedule_plugin_reload(plugin_profiles)
@@ -411,6 +414,40 @@ class OmniTensorService:
         }
         self._last_model_choices = chosen
         return changed
+
+    def _gpu_layer_policy(self) -> tuple[int | None, dict[str, int]]:
+        state = self.control.state
+        return state.gpu_layers, dict(state.gpu_layer_choices)
+
+    def _changed_gpu_layers(self) -> set[str]:
+        """Which workloads now load with a different GPU layer budget.
+
+        A worker passes its budget to llama.cpp when it loads the model and
+        keeps that placement for as long as it lives, so a changed budget
+        replaces the worker — the profiles whose own value changed and, when
+        the global value changed, every plugin following it.
+        """
+        current = self._gpu_layer_policy()
+        previous = self._last_gpu_layers
+        if current == previous:
+            return set()
+        self._last_gpu_layers = current
+        default, choices = current
+        last_default, last_choices = previous
+        candidates = set(choices) | set(last_choices)
+        if default != last_default:
+            candidates |= self._plugin_ids()
+
+        def effective(own: dict[str, int], fallback: int | None, profile_id: str) -> int | None:
+            chosen = own.get(profile_id)
+            return chosen if chosen is not None else fallback
+
+        return {
+            profile_id
+            for profile_id in candidates
+            if effective(choices, default, profile_id)
+            != effective(last_choices, last_default, profile_id)
+        }
 
     def _plugin_ids(self) -> frozenset[str]:
         return (

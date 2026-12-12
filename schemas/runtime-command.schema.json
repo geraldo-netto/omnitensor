@@ -37,9 +37,11 @@
         "set-profile-weight",
         "set-profile-device",
         "set-profile-model",
+        "set-profile-gpu-layers",
         "set-profile-configuration",
         "set-default-device",
         "set-plugin-slots",
+        "set-gpu-layers",
         "set-paused",
         "apply-profiles"
       ]
@@ -188,6 +190,39 @@
       "if": {
         "properties": {
           "operation": {
+            "const": "set-profile-gpu-layers"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "string"
+          },
+          "value": {
+            "description": "How many model layers this profile's llama.cpp loads place on the GPU: -1 for every layer, or a whole number from 1. Null makes the profile follow the global value.",
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
             "const": "set-profile-configuration"
           }
         }
@@ -267,6 +302,39 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 32
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "set-gpu-layers"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "null"
+          },
+          "value": {
+            "description": "How many model layers every llama.cpp load places on the GPU unless its profile chose otherwise: -1 for every layer, or a whole number from 1. Null hands the budget back to the runtime, which places every layer.",
+            "anyOf": [
+              {
+                "const": -1
+              },
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
               },
               {
                 "type": "null"

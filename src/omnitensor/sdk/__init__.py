@@ -26,7 +26,12 @@ from ..plugins.protocol import (
 from ..plugins.settings import ConfigurationMigration, PluginConfigurationSpec
 from ..plugins.triggers import Collector, CollectorReadiness, SourceStatus, Trigger, TriggerKind
 from .base import ManagedPlugin
-from .bootstrap import BootstrapArtifact, PluginBootstrap, current_plugin_bootstrap
+from .bootstrap import (
+    BootstrapArtifact,
+    PluginBootstrap,
+    current_plugin_bootstrap,
+    gpu_layer_budget,
+)
 from .conformance import (
     DEFAULT_CONTRACT_TIMEOUT_SECONDS,
     DEFAULT_FUZZ_CASES,
@@ -132,6 +137,7 @@ __all__ = [
     "BootstrapArtifact",
     "PluginBootstrap",
     "current_plugin_bootstrap",
+    "gpu_layer_budget",
     "PermissionView",
     "PipelineHooks",
     "PluginCancelledError",

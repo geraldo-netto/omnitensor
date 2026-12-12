@@ -68,7 +68,7 @@ def test_an_answering_transport_is_reported_with_its_revision():
             '{"version":2,"commandId":"invalid","status":"rejected","revision":7,'
             '"appliedAt":1,"message":"Command does not match the version 2 contract",'
             '"portfolio":{"paused":false,"profiles":{},"deviceChoices":{},"modelChoices":{},'
-            '"defaultDeviceId":null,"pluginSlots":null}}'
+            '"defaultDeviceId":null,"pluginSlots":null,"gpuLayers":null,"gpuLayerChoices":{}}}'
         )
 
     check = check_bus(probe(call))

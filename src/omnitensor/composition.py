@@ -178,6 +178,7 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
             accelerator_devices=accelerator_devices,
             profile_accelerator_devices=accelerator_devices,
             profile_model_choice=lambda profile_id: control.state.model_choices.get(profile_id),
+            profile_gpu_layers=lambda profile_id: control.state.gpu_layers_for(profile_id),
             settings_store=settings,
             progress_sink=progress,
         ),

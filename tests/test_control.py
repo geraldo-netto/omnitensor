@@ -1081,3 +1081,100 @@ def test_a_width_the_schema_would_pass_is_still_checked_by_the_runtime():
     assert state.plugin_slots is None
     assert _set_plugin_slots(state, 32) is None
     assert state.plugin_slots == 32
+
+
+def test_the_global_gpu_layer_budget_is_validated_persisted_acknowledged_and_cleared():
+    """OMNI-0675: the budget is policy a client sets, not a unit variable."""
+    store = MemoryStore()
+    control = selectable_control(store)
+
+    chosen = apply(control, command("set-gpu-layers", None, 20))
+
+    assert chosen["status"] == "applied"
+    assert chosen["portfolio"]["gpuLayers"] == 20
+    assert chosen["portfolio"]["gpuLayerChoices"] == {}
+    assert store.saved[-1].gpu_layers == 20
+
+    every = apply(control, command("set-gpu-layers", None, -1, revision=1))
+
+    assert every["status"] == "applied"
+    assert store.saved[-1].gpu_layers == -1
+
+    cleared = apply(control, command("set-gpu-layers", None, None, revision=2))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["gpuLayers"] is None
+    assert store.saved[-1].gpu_layers is None
+
+
+def test_a_profile_gpu_layer_budget_outranks_the_global_one_and_clears_back_to_it():
+    store = MemoryStore()
+    control = selectable_control(store)
+    apply(control, command("set-gpu-layers", None, 20))
+
+    own = apply(control, command("set-profile-gpu-layers", "external-plugin", -1, revision=1))
+
+    assert own["status"] == "applied"
+    assert own["portfolio"]["gpuLayerChoices"] == {"external-plugin": -1}
+    assert control.state.gpu_layers_for("external-plugin") == -1
+    assert control.state.gpu_layers_for("visual-library") == 20
+
+    cleared = apply(control, command("set-profile-gpu-layers", "external-plugin", None, revision=2))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["gpuLayerChoices"] == {}
+    assert control.state.gpu_layers_for("external-plugin") == 20
+
+
+def test_a_gpu_layer_budget_for_an_unknown_profile_is_refused():
+    control = selectable_control()
+
+    refused = apply(control, command("set-profile-gpu-layers", "nobody", 12))
+
+    assert refused["status"] == "rejected"
+    assert refused["message"] == "Unknown workload profile: nobody"
+    assert control.state.gpu_layer_choices == {}
+
+
+@pytest.mark.parametrize(
+    ("operation", "profile_id", "value"),
+    [
+        ("set-gpu-layers", "visual-library", 20),
+        ("set-gpu-layers", None, 0),
+        ("set-gpu-layers", None, -2),
+        ("set-gpu-layers", None, 2**31),
+        ("set-gpu-layers", None, True),
+        ("set-gpu-layers", None, "20"),
+        ("set-gpu-layers", None, 2.5),
+        ("set-profile-gpu-layers", None, 20),
+        ("set-profile-gpu-layers", "visual-library", 0),
+        ("set-profile-gpu-layers", "visual-library", "all"),
+    ],
+)
+def test_the_gpu_layer_commands_are_closed_on_the_wire(operation, profile_id, value):
+    """-1 for every layer or a whole number from 1; zero is a CPU-only load."""
+    control = selectable_control()
+
+    refused = apply(control, command(operation, profile_id, value))
+
+    assert refused["status"] == "rejected"
+    assert control.state.gpu_layers is None
+    assert control.state.gpu_layer_choices == {}
+    assert control.state.revision == 0
+
+
+def test_a_budget_the_schema_would_pass_is_still_checked_by_the_runtime():
+    from omnitensor.control import (  # noqa: PLC0415
+        GPU_LAYERS_MESSAGE,
+        _set_gpu_layers,
+        _set_profile_gpu_layers,
+    )
+
+    state = PolicyState()
+
+    assert _set_gpu_layers(state, 0) == GPU_LAYERS_MESSAGE
+    assert _set_profile_gpu_layers(state, "visual-library", False) == GPU_LAYERS_MESSAGE
+    assert state.gpu_layers is None
+    assert state.gpu_layer_choices == {}
+    assert _set_gpu_layers(state, 2**31 - 1) is None
+    assert state.gpu_layers == 2**31 - 1

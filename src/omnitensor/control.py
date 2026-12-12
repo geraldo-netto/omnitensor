@@ -25,12 +25,14 @@ from .ports import PolicyStorage
 from .registry import validate_document
 from .state import (
     MAX_DEVICE_CHOICES,
+    MAX_GPU_LAYERS,
     MAX_MODEL_CHOICES,
     MAX_WEIGHT,
     MIN_WEIGHT,
     PolicyState,
     PolicyStore,
     ProfilePolicy,
+    gpu_layers_value,
     plugin_slots_value,
 )
 
@@ -42,6 +44,9 @@ CONFIGURATION_UNAVAILABLE_MESSAGE = "Workload configuration is not available on 
 REVISION_MISMATCH_MESSAGE = "Runtime policy revision changed; refresh and retry"
 PERSIST_FAILURE_MESSAGE = "Could not persist the policy; nothing was applied"
 INTERNAL_ERROR_MESSAGE = "Internal error while applying the command"
+GPU_LAYERS_MESSAGE = (
+    f"GPU layers must be -1 for every layer or a whole number from 1 to {MAX_GPU_LAYERS}"
+)
 COMMAND_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 
 
@@ -331,6 +336,8 @@ class ControlService:
             return self._set_default_device(state, command["value"])
         if operation == "set-plugin-slots":
             return _set_plugin_slots(state, command["value"])
+        if operation == "set-gpu-layers":
+            return _set_gpu_layers(state, command["value"])
         if operation == SET_PROFILE_CONFIGURATION:
             # Already stored, against the workload's schema rather than this
             # one's. The policy change is the revision and nothing else.
@@ -341,7 +348,7 @@ class ControlService:
         self, state: PolicyState, operation: str, profile_id: str, value
     ) -> str | None:
         """Apply a command that names one profile, after the ones that name none."""
-        if operation in ("set-profile-device", "set-profile-model"):
+        if operation in ("set-profile-device", "set-profile-model", "set-profile-gpu-layers"):
             return self._choose(state, operation, profile_id, value)
         policy = state.profiles.get(profile_id)
         if policy is None:
@@ -358,13 +365,16 @@ class ControlService:
     def _choose(self, state: PolicyState, operation: str, profile_id: str, value) -> str | None:
         """Apply a choice *about* a profile rather than a setting inside it.
 
-        Device and model are answerable for a profile that has no stored policy
-        yet, so they share one gate, before the policy lookup the rest need.
+        Device, model and GPU layers are answerable for a profile that has no
+        stored policy yet, so they share one gate, before the policy lookup
+        the rest need.
         """
         if not self._known_profile(state, profile_id):
             return f"Unknown workload profile: {profile_id}"
         if operation == "set-profile-device":
             return self._set_profile_device(state, profile_id, value)
+        if operation == "set-profile-gpu-layers":
+            return _set_profile_gpu_layers(state, profile_id, value)
         return self._set_profile_model(state, profile_id, value)
 
     def _apply_batch(self, state: PolicyState, changes: list) -> str | None:
@@ -431,6 +441,7 @@ class ControlService:
             profile_id in state.profiles
             or profile_id in state.device_choices
             or profile_id in state.model_choices
+            or profile_id in state.gpu_layer_choices
             or (self._profile_exists is not None and self._profile_exists(profile_id) is True)
         )
 
@@ -556,4 +567,28 @@ def _set_plugin_slots(state: PolicyState, value) -> str | None:
     if slots is None:
         return f"Plugin slots must be a whole number from 1 to {MAX_CONCURRENT_LIMIT}"
     state.plugin_slots = slots
+    return None
+
+
+def _set_gpu_layers(state: PolicyState, value) -> str | None:
+    """Choose every workload's GPU layer budget; None hands it back to the runtime."""
+    if value is None:
+        state.gpu_layers = None
+        return None
+    layers = gpu_layers_value(value)
+    if layers is None:
+        return GPU_LAYERS_MESSAGE
+    state.gpu_layers = layers
+    return None
+
+
+def _set_profile_gpu_layers(state: PolicyState, profile_id: str, value) -> str | None:
+    """Choose one workload's GPU layer budget; None makes it follow the global one."""
+    if value is None:
+        state.gpu_layer_choices.pop(profile_id, None)
+        return None
+    layers = gpu_layers_value(value)
+    if layers is None:
+        return GPU_LAYERS_MESSAGE
+    state.gpu_layer_choices[profile_id] = layers
     return None

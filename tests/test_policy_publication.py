@@ -155,6 +155,49 @@ class TestTheDocument:
         assert state.plugin_slots == 1
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
+    def test_a_chosen_gpu_layer_budget_is_published_globally_and_per_profile(self):
+        """OMNI-0675: the global budget beside the pause, a profile's own on it."""
+        state = PolicyState(
+            profiles={"a": ProfilePolicy(enabled=True, weight=1)},
+            gpu_layers=20,
+            gpu_layer_choices={"a": -1},
+            revision=4,
+        )
+
+        document = state.snapshot_document()
+
+        assert document["gpuLayers"] == 20
+        assert document["profiles"]["a"]["gpuLayers"] == -1
+        assert state.portfolio()["gpuLayers"] == 20
+        assert state.portfolio()["gpuLayerChoices"] == {"a": -1}
+
+    def test_no_gpu_layer_budget_publishes_no_key(self):
+        """Absent means the runtime's own: every layer."""
+        state = PolicyState(profiles={"a": ProfilePolicy(enabled=True, weight=1)})
+
+        assert "gpuLayers" not in state.snapshot_document()
+        assert "gpuLayers" not in state.snapshot_document()["profiles"]["a"]
+        assert state.portfolio()["gpuLayers"] is None
+        assert state.portfolio()["gpuLayerChoices"] == {}
+
+    def test_a_chosen_gpu_layer_budget_is_published_contract_valid(self, fake_nodes, tmp_path):
+        add_gpu(fake_nodes, node=128)
+        snapshot, state = published(fake_nodes, tmp_path, command("set-gpu-layers", value=-1))
+
+        assert snapshot["policy"]["gpuLayers"] == -1
+        assert state.gpu_layers == -1
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+    def test_a_profile_gpu_layer_budget_is_published_contract_valid(self, fake_nodes, tmp_path):
+        add_gpu(fake_nodes, node=128)
+        snapshot, state = published(
+            fake_nodes, tmp_path, command("set-profile-gpu-layers", PROFILE, 12)
+        )
+
+        assert snapshot["policy"]["profiles"][PROFILE]["gpuLayers"] == 12
+        assert state.gpu_layers_for(PROFILE) == 12
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
     def test_no_default_device_publishes_no_key(self):
         """Absent means the runtime chooses, the same as on a profile."""
         assert "defaultDeviceId" not in PolicyState().snapshot_document()
@@ -445,3 +488,15 @@ class TestAChangedModelReplacesTheWorker:
         assert built._plugin_runtime._profile_model_choice(PROFILE) is None
         built.control.state.model_choices[PROFILE] = "dictalm2-hebrew-q4-k-m"
         assert built._plugin_runtime._profile_model_choice(PROFILE) == "dictalm2-hebrew-q4-k-m"
+
+    def test_the_worker_is_built_with_the_gpu_layer_budget_policy_resolves(
+        self, fake_nodes, tmp_path
+    ):
+        """OMNI-0675: the profile's own budget, else the global one, asked each time."""
+        built = service(fake_nodes, tmp_path)
+
+        assert built._plugin_runtime._profile_gpu_layers(PROFILE) is None
+        built.control.state.gpu_layers = 20
+        assert built._plugin_runtime._profile_gpu_layers(PROFILE) == 20
+        built.control.state.gpu_layer_choices[PROFILE] = -1
+        assert built._plugin_runtime._profile_gpu_layers(PROFILE) == -1

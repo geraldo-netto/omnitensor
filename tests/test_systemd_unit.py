@@ -67,7 +67,11 @@ def test_unit_places_no_cgroup_or_resource_bound_on_the_service():
         assert bound not in service, bound
 
 
-def test_unit_leaves_gpu_layer_placement_to_operator_overrides():
-    """OMNI-0649: a slower 20-layer experiment must not replace the default."""
+def test_unit_sets_no_gpu_layer_budget():
+    """OMNI-0675: the budget is policy now, chosen per workload from a client.
+
+    OMNI-0649 kept a slower 20-layer experiment out of the unit; the variable
+    it would have set is gone, and naming it here would configure nothing.
+    """
     service = _load_unit()["Service"]
-    assert "OMNITENSOR_GPU_LAYERS" not in service.get("Environment", "")
+    assert "GPU_LAYERS" not in service.get("Environment", "")
