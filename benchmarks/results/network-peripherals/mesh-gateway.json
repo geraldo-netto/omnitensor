@@ -1,0 +1,56 @@
+{
+  "fixture": {
+    "url": "https://zenodo.org/records/6169917",
+    "author": "Llorenç Cerdà-Alabern",
+    "license": "CC BY 4.0",
+    "file": "dataset_meshmon.gz",
+    "md5": "3c5f42c9fda8c715645243c2f525c985"
+  },
+  "archiveObservations": 7931,
+  "firstTimestamp": "2021-03-16 00:00:00",
+  "lastTimestamp": "2021-04-16 00:00:00",
+  "scope": "Documented April 13 through April 16 inclusive (GMT). Node 24 only. Other archive dates excluded.",
+  "decisionRule": "Log1p on 12 nonnegative aggregate rates. Fit each channel median and IQR on April 13 before noon. Use max absolute deviation divided by max(IQR,1). Calibrate a strict upper 99% threshold (higher order statistic) on the rest of April 13. Evaluate every scheduled 5-minute timestamp on April 14 through April 16 00:00. Missing observations or channels abstain.",
+  "channels": [
+    "eth.txe.rate-24",
+    "eth.rxe.rate-24",
+    "eth.txb.rate-24",
+    "eth.rxb.rate-24",
+    "eth.txp.rate-24",
+    "eth.rxp.rate-24",
+    "wifi.txe.rate-24",
+    "wifi.rxe.rate-24",
+    "wifi.txb.rate-24",
+    "wifi.rxb.rate-24",
+    "wifi.txp.rate-24",
+    "wifi.rxp.rate-24"
+  ],
+  "fit": {
+    "scheduled": 144,
+    "timestampPresent": 111,
+    "complete": 111,
+    "flagged": 5
+  },
+  "calibration": {
+    "scheduled": 144,
+    "timestampPresent": 124,
+    "complete": 124,
+    "flagged": 1
+  },
+  "threshold": 1.7965824584207226,
+  "outage": {
+    "scheduled": 191,
+    "timestampPresent": 95,
+    "complete": 95,
+    "flagged": 95
+  },
+  "outsideOutage": {
+    "scheduled": 386,
+    "timestampPresent": 308,
+    "complete": 308,
+    "flagged": 13
+  },
+  "limitation": "One labeled gateway outage. Node-level rates aggregate Ethernet and wireless interfaces. Interface carrier, explicit drops, independent outages and hotplug labels are unavailable. Outside-outage flags are outside the documented event, not independently adjudicated faults.",
+  "issue": "OMNI-0108",
+  "decision": "Retain as a gateway-outage reference. At 95/191 scheduled outage slots the detector had complete counters and flagged the outage. Promote no network-peripheral artifact from one event."
+}
