@@ -7,9 +7,10 @@ import struct
 from contextlib import closing
 from pathlib import Path
 
+from omnitensor.preparation import file_digest
+
 from ..atomicio import read_json_bounded
 from ..executors.vulkan import VulkanGpuExecutor, select_vulkan_device
-from ..preparation import file_digest
 from .contracts import TrainingError
 from .numeric_promotion import NativeParityEvidence, NumericTrainingReport
 
