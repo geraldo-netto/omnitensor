@@ -516,7 +516,7 @@ def test_manifest_task_schemas_and_source_have_no_action_capability():
     assert task.task_id == PLUGIN_ID
     assert task.task_version == 1
     assert task.prompt_id == "selected-file-organization-plan"
-    assert task.prompt_version == 1
+    assert task.prompt_version == 2
     assert task.modalities == ("text",)
     assert task.system_prompt == (
         "Suggest descriptive metadata only for explicitly selected files. "
@@ -531,6 +531,11 @@ def test_manifest_task_schemas_and_source_have_no_action_capability():
         "computes them. The output has exactly version, requestId, and suggestions; "
         "never echo fragments or add a metadata field. Every suggestion has exactly "
         "fileId, tags, proposedName, proposedFolder, reason, and evidence. "
+        "Tags are short lowercase keywords of one to three words joined by "
+        "hyphens, each naming something different about the file, such as "
+        "invoice or 2026-04. Give the tags the content supports, then close "
+        "the array; never extend, combine, or repeat an earlier tag to make a "
+        "new one. "
         "{{UNTRUSTED_CONTENT}}"
     )
     assert task.output_schema == json.loads(
@@ -630,3 +635,14 @@ def test_error_contract_and_constructor_boundaries():
         isinstance(plugin._adapters[suffix], PyMuPdfAdapter)
         for suffix in (".pdf", ".png", ".jpg", ".jpeg", ".webp")
     )
+
+
+def test_the_prompt_says_what_a_tag_is_and_when_the_list_ends():
+    """OMNI-0695: with `uniqueItems` enforced only after generation and no word on
+    what a tag is, Qwen3-4B answered "a tag not yet used" by extending the last
+    one forever, and the grammar kept letting it."""
+    template = file_organizer_task().instruction_template
+
+    assert "Tags are short lowercase keywords" in template
+    assert "then close the array" in template
+    assert "never extend, combine, or repeat an earlier tag" in template

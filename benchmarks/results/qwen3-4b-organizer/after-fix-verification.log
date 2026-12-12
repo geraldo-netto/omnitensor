@@ -1,0 +1,10 @@
+device: gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+loading model.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+loaded in 1.0s — 37/37 layers on Vulkan
+physical: AMD Radeon RX 6600 XT (RADV NAVI23) layers 37 / 37
+elapsed 10.184801109004184 verdict None error  correct True
+device: gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+loading model.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+loaded in 1.0s — 37/37 layers on Vulkan
+physical: AMD Radeon RX 6600 XT (RADV NAVI23) layers 37 / 37
+elapsed 35.41928351898969 verdict None error  correct True
