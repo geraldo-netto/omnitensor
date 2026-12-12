@@ -39,8 +39,6 @@ from .stable_error import StableError
 
 LOGGER = logging.getLogger("omnitensor.jobs")
 
-DEFAULT_MAX_ACTIVE_JOBS = 128
-MAX_ACTIVE_JOBS_LIMIT = 1024
 DEFAULT_JOB_CANCEL_TIMEOUT_SECONDS = 2.0
 MAX_JOB_CANCEL_TIMEOUT_SECONDS = 30.0
 _UNAVAILABLE_DISPATCHER = "No verified inference dispatcher is ready for this workload"
@@ -100,7 +98,6 @@ class JobSubmissionService:
         dispatcher: JobDispatcher | None = None,
         authorizer: JobAuthorizer | None = None,
         *,
-        max_active_jobs: int = DEFAULT_MAX_ACTIVE_JOBS,
         max_request_bytes: int = DEFAULT_MAX_JOB_REQUEST_BYTES,
         cancel_timeout_seconds: float = DEFAULT_JOB_CANCEL_TIMEOUT_SECONDS,
         id_factory: Callable[[], str] | None = None,
@@ -109,7 +106,6 @@ class JobSubmissionService:
         admission: JobAdmission | None = None,
         observer: JobLifecycleObserver | None = None,
     ) -> None:
-        _validate_integer_bound("max_active_jobs", max_active_jobs, 1, MAX_ACTIVE_JOBS_LIMIT)
         _validate_integer_bound(
             "max_request_bytes",
             max_request_bytes,
@@ -128,7 +124,6 @@ class JobSubmissionService:
             )
         self._dispatcher = dispatcher or UnavailableJobDispatcher()
         self._authorizer = authorizer or _DenyAllAuthorizer()
-        self._max_active_jobs = max_active_jobs
         self._max_request_bytes = max_request_bytes
         self._cancel_timeout_seconds = cancel_timeout_seconds
         self._id_factory = id_factory or (lambda: secrets.token_hex(16))
@@ -188,7 +183,7 @@ class JobSubmissionService:
                 copy.deepcopy(document["payload"]),
             )
             if not self._accepting:
-                # Before authorization and before capacity: neither answer is
+                # Before authorization: neither answer is
                 # the true one, and a caller told "not authorized" while the
                 # runtime is simply going away would go and change its grants.
                 return self._reply(
@@ -206,14 +201,8 @@ class JobSubmissionService:
                     "not-authorized",
                     "Job submission is not authorized for this workload",
                 )
-            if len(self._active) >= self._max_active_jobs:
-                return self._reply(
-                    request.request_id,
-                    None,
-                    "rejected",
-                    "capacity-exceeded",
-                    "Active job capacity is exhausted",
-                )
+            # No count of active jobs is checked: a submitted job waits until
+            # it runs or is cancelled, however many wait before it (OMNI-0700).
             if self._admission is not None:
                 # Before an id is minted and before anything is queued, so a
                 # refused job leaves nothing behind for a caller to poll and
@@ -246,7 +235,7 @@ class JobSubmissionService:
             )
         except Exception:  # noqa: BLE001 - containment: this must not escape into the caller
             # The caller is being told the job was rejected, so nothing may
-            # keep running on its behalf or keep holding a capacity slot.
+            # keep running on its behalf or stay registered as active.
             self._abandon_job(started_job_id)
             return self._reply(
                 _request_id_from_text(text, self._max_request_bytes),
@@ -268,9 +257,7 @@ class JobSubmissionService:
         # Attached before anything else can raise.  A failure between the
         # registration above and the reply to the caller would otherwise leave
         # a running task whose outcome is never recorded and whose _active
-        # entry is never removed, so it would count against max_active_jobs
-        # for the life of the process and every later submission would end in
-        # permanent capacity-exceeded.
+        # entry is never removed, so it would leak for the life of the process.
         task.add_done_callback(
             lambda completed, current_id=job_id: self._job_completed(current_id, completed)
         )
@@ -385,11 +372,10 @@ class JobSubmissionService:
             # where an escape is only logged by whatever handler is installed.
             LOGGER.exception("Recording the outcome of job %s failed", job_id)
         finally:
-            # A finished job holds its slot until this runs, and it is the
+            # A finished job stays registered until this runs, and it is the
             # last thing that will ever run for that job: a publication or
-            # observation failure that skipped this would cost the service one
-            # job's capacity for the life of the process, and every later
-            # submission would be answered capacity-exceeded.
+            # observation failure that skipped this would leak the entry for
+            # the life of the process.
             if active is not None and active.task is task:
                 self._active.pop(job_id, None)
 

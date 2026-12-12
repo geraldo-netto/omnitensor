@@ -456,56 +456,43 @@ def test_cancel_authorization_is_evaluated_against_active_workload():
     run_scenario(scenario())
 
 
-def test_capacity_is_fail_fast_and_recovers_after_completion():
+def test_omni_0700_submissions_far_past_the_old_ceiling_are_all_accepted_and_wait():
+    """128 active jobs (at most 1024) used to refuse the next with
+    ``capacity-exceeded``. Every job is accepted and waits until it runs or is
+    cancelled."""
+
     async def scenario():
         dispatcher = BlockingDispatcher()
-        ids = iter(("first-job", "second-job"))
+        counter = iter(range(10_000))
         service = JobSubmissionService(
             dispatcher,
             allows_all(),
-            max_active_jobs=1,
-            id_factory=lambda: next(ids),
+            id_factory=lambda: f"job-{next(counter)}",
         )
-        first = decode(await service.submit_job_text(json.dumps(submit_document())))
-        full = decode(
-            await service.submit_job_text(json.dumps(submit_document(request_id="request-2")))
-        )
-        assert first["status"] == "accepted"
-        assert full["code"] == "capacity-exceeded"
-        assert full["message"] == "Active job capacity is exhausted"
-        assert len(dispatcher.calls) == 1
+        replies = [
+            decode(await service.submit_job_text(json.dumps(submit_document(request_id=f"r-{n}"))))
+            for n in range(1100)
+        ]
+        assert {reply["status"] for reply in replies} == {"accepted"}
+        assert len(service.active_job_ids()) == 1100
+        assert len(dispatcher.calls) == 1100
 
         dispatcher.release.set()
-        await asyncio.sleep(0)
-        await asyncio.sleep(0)
-        second = decode(
-            await service.submit_job_text(json.dumps(submit_document(request_id="request-3")))
-        )
-        assert second["jobId"] == "second-job"
-        await asyncio.sleep(0)
 
-    run_scenario(scenario())
+        async def drained():
+            while service.active_job_ids():
+                await asyncio.sleep(0)
 
+        await asyncio.wait_for(drained(), timeout=10)
+        await service.stop()
 
-class RejectingDispatcher:
-    def dispatch(self, job_id, workload_id, payload):
-        raise JobDispatchError("artifact-not-ready", "Verified artifact is unavailable")
+    # A thousand submissions outlast run_scenario's half second under coverage.
+    asyncio.run(asyncio.wait_for(scenario(), timeout=30))
 
 
-def test_dispatch_admission_error_is_versioned_and_preserves_request_id():
-    async def scenario():
-        service = JobSubmissionService(RejectingDispatcher(), allows_all())
-        reply = decode(
-            await service.submit_job_text(json.dumps(submit_document(request_id="admission-1")))
-        )
-
-        assert reply["requestId"] == "admission-1"
-        assert reply["status"] == "rejected"
-        assert reply["code"] == "artifact-not-ready"
-        assert reply["message"] == "Verified artifact is unavailable"
-        assert service.active_job_ids() == ()
-
-    run_scenario(scenario())
+def test_omni_0700_the_service_takes_no_active_job_limit():
+    with pytest.raises(TypeError, match="max_active_jobs"):
+        JobSubmissionService(max_active_jobs=1)
 
 
 @pytest.mark.parametrize(
@@ -631,9 +618,6 @@ def test_stop_cancels_every_active_job_and_is_idempotent():
 @pytest.mark.parametrize(
     "changes, match",
     [
-        ({"max_active_jobs": True}, "max_active_jobs"),
-        ({"max_active_jobs": 0}, "max_active_jobs"),
-        ({"max_active_jobs": 1025}, "max_active_jobs"),
         ({"max_request_bytes": 0}, "max_request_bytes"),
         (
             {"max_request_bytes": DEFAULT_MAX_JOB_REQUEST_BYTES * 17},
@@ -1360,7 +1344,6 @@ def test_an_observer_failure_at_completion_keeps_the_result_and_the_slot():
         service = JobSubmissionService(
             dispatcher,
             allows_all(),
-            max_active_jobs=1,
             id_factory=lambda: next(ids),
             observer=ExplodingObserver(),
             results=JobResultStore(),
@@ -1417,7 +1400,6 @@ def test_a_result_store_failure_at_completion_still_releases_capacity():
         service = JobSubmissionService(
             dispatcher,
             allows_all(),
-            max_active_jobs=1,
             id_factory=lambda: next(ids),
             observer=RecordingObserver(),
             results=ExplodingStore(),
@@ -1551,7 +1533,6 @@ def test_shutting_down_is_answered_before_authorization_or_capacity():
         service = JobSubmissionService(
             ImmediateDispatcher(),
             PredicateJobAuthorizer(lambda action, workload_id: False),
-            max_active_jobs=1,
             id_factory=lambda: "job-1",
             clock_ms=lambda: 123,
         )

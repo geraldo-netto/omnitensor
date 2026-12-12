@@ -13,8 +13,6 @@ from .job_codec import JOB_API_VERSION as JOB_API_VERSION
 from .job_codec import MAX_JOB_REQUEST_BYTES_LIMIT as MAX_JOB_REQUEST_BYTES_LIMIT
 from .job_codec import JobRequest as JobRequest
 from .job_lifecycle import DEFAULT_JOB_CANCEL_TIMEOUT_SECONDS as DEFAULT_JOB_CANCEL_TIMEOUT_SECONDS
-from .job_lifecycle import DEFAULT_MAX_ACTIVE_JOBS as DEFAULT_MAX_ACTIVE_JOBS
-from .job_lifecycle import MAX_ACTIVE_JOBS_LIMIT as MAX_ACTIVE_JOBS_LIMIT
 from .job_lifecycle import MAX_JOB_CANCEL_TIMEOUT_SECONDS as MAX_JOB_CANCEL_TIMEOUT_SECONDS
 from .job_lifecycle import JobSubmissionService as JobSubmissionService
 from .job_lifecycle import NoJobObserver as NoJobObserver
