@@ -556,8 +556,11 @@ confirmations for every included suggestion in both partitions, and gates
 held-out top-choice accuracy and macro recall. The report contains only the
 history digest, aggregate counts, fixed feature names, suggestion catalog, and
 quality. Its result contract requires user confirmation and forbids automatic
-window actions. A future consumer must also suppress stale-session results;
-this producer workflow alone does not make the disabled profile operational.
+window actions. Cinnamon ties every request to its current applet instance and focused window.
+The xpuwlm client validates the returned proposal and confirms its context token.
+Changing focus or losing the publishing service withdraws pending actions. The
+consumer has fixture coverage. Live inference still needs a qualified model,
+explicitly granted metadata and a producer that echoes the host's context token.
 
 Revoke the raw personalized history with an exact-file, symlink-refusing,
 locked command:
