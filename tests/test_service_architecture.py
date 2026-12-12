@@ -1060,6 +1060,52 @@ def test_executor_factory_binds_each_backend_and_presence_exactly():
     assert all(executor._device_present is True for executor in gpu._executors)
 
 
+def test_gpu_alias_owns_exactly_one_executor_per_device(monkeypatch):
+    from omnitensor import execution
+
+    created = []
+    closed = []
+
+    def make(backend, present, device=None):
+        token = object()
+        created.append(token)
+        return SimpleNamespace(close=lambda: closed.append(token))
+
+    monkeypatch.setattr(execution, "_build_executor", make)
+    gpu = Device("gpu-renderD128", "gpu", "test GPU", "dri")
+    pool = build_executors([gpu])
+    assert pool["gpu"] is pool.device_executors[gpu.id]
+    execution.close_executors(pool)
+    assert len(created) == len(execution.BACKENDS)
+    assert set(closed) == set(created)
+    assert len(closed) == len(created)
+
+
+def test_failed_gpu_rebuild_releases_only_new_adapters(monkeypatch):
+    from omnitensor import execution
+
+    closed = []
+    first = Device("gpu-renderD128", "gpu", "first", "dri")
+    second = Device("gpu-renderD129", "gpu", "second", "dri")
+    failing = Device("gpu-renderD130", "gpu", "third", "dri")
+
+    def make(backend, present, device=None):
+        if device == failing:
+            raise OSError("device vanished")
+        name = device.id if device else backend
+        return SimpleNamespace(close=lambda: closed.append(name))
+
+    monkeypatch.setattr(execution, "_build_executor", make)
+    prior = build_executors([first])
+    with pytest.raises(OSError, match="device vanished"):
+        build_executors(
+            [first, second, failing], previous_devices=[first], previous_executors=prior
+        )
+    assert closed == [second.id]
+    execution.close_executors(prior)
+    assert sorted(closed) == sorted([first.id, second.id, "npu", "tpu"])
+
+
 def test_executor_composition_reuses_only_complete_unchanged_history():
     old = Device("tpu-old", "tpu", "old", "pcie")
     first = build_executors([old])

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
+
 from .discovery import BACKENDS, TPU_DISABLED_REASON
 from .executors.base import DEVICE_ABSENT, RUNTIME_UNUSABLE, Availability, close_executor
 from .executors.gpu import CompositeGpuExecutor, GpuExecutor
@@ -113,54 +115,67 @@ def _build_executor(backend: str, device_present: bool, device=None):
     )
 
 
+def _first_devices(devices):
+    first = {}
+    for device in devices:
+        first.setdefault(device.backend, device)
+    return first
+
+
+def _backend_aliases(current, previous, existing, create):
+    aliases = {}
+    for backend in BACKENDS:
+        if backend == "gpu" and backend in current:
+            continue
+        if backend in existing and previous.get(backend) == current.get(backend):
+            aliases[backend] = existing[backend]
+        else:
+            aliases[backend] = create(backend, backend in current)
+    return aliases
+
+
+def _device_bindings(devices, aliases, previous, existing, create):
+    bindings = {}
+    for device in devices:
+        if device.backend != "gpu":
+            executor = aliases[device.backend]
+        elif previous.get(device.id) == device and device.id in existing:
+            executor = existing[device.id]
+        else:
+            executor = create("gpu", True, device)
+        bindings[device.id] = executor
+    return bindings
+
+
 def build_executors(
     devices,
     *,
     previous_devices=None,
     previous_executors: dict | None = None,
 ) -> ExecutorSet:
-    """Build changed backend adapters and preserve unchanged runtime state."""
+    """Keep retained adapters live and release new allocations if discovery fails."""
     current_devices = tuple(devices)
-    current = {}
-    for device in current_devices:
-        current.setdefault(device.backend, device)
-    previous = {}
-    for device in previous_devices or []:
-        previous.setdefault(device.backend, device)
-    existing = previous_executors or {}
-    can_reuse = previous_devices is not None and previous_executors is not None
-    aliases = {
-        backend: existing[backend]
-        if can_reuse and backend in existing and previous.get(backend) == current.get(backend)
-        else _build_executor(
-            backend,
-            backend in current,
-            current.get(backend) if backend == "gpu" else None,
+    previous = tuple(previous_devices) if previous_devices is not None else ()
+    existing = previous_executors if previous_devices is not None and previous_executors else {}
+    first = _first_devices(current_devices)
+    previous_by_id = {device.id: device for device in previous}
+    existing_by_id = existing.device_executors if isinstance(existing, ExecutorSet) else {}
+    with ExitStack() as pending:
+
+        def create(backend, present, device=None):
+            executor = _build_executor(backend, present, device)
+            pending.callback(close_executor, executor)
+            return executor
+
+        aliases = _backend_aliases(first, _first_devices(previous), existing, create)
+        unique_devices = {device.id: device for device in current_devices}
+        bindings = _device_bindings(
+            unique_devices.values(), aliases, previous_by_id, existing_by_id, create
         )
-        for backend in BACKENDS
-    }
-    previous_by_id = (
-        previous_executors.device_executors if isinstance(previous_executors, ExecutorSet) else {}
-    )
-    previous_devices_by_id = {device.id: device for device in previous_devices or []}
-    device_executors = {}
-    for device in current_devices:
-        if device.backend != "gpu":
-            device_executors[device.id] = aliases[device.backend]
-            continue
-        if (
-            can_reuse
-            and previous_devices_by_id.get(device.id) == device
-            and device.id in previous_by_id
-        ):
-            executor = previous_by_id[device.id]
-        else:
-            executor = _build_executor("gpu", True, device)
-        device_executors[device.id] = executor
-    gpu_ids = [device.id for device in current_devices if device.backend == "gpu"]
-    if gpu_ids:
-        aliases["gpu"] = device_executors[gpu_ids[0]]
-    built = ExecutorSet(aliases, current_devices, device_executors)
+        if "gpu" in first:
+            aliases["gpu"] = bindings[first["gpu"].id]
+        built = ExecutorSet({key: aliases[key] for key in BACKENDS}, current_devices, bindings)
+        pending.pop_all()
     close_replaced(previous_executors, built)
     return built
 
