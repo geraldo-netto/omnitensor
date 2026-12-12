@@ -329,11 +329,11 @@ separate work. `omnitensor-install-trained-model` remains the convenience CLI
 specific to `forecast-v1`; it does not silently weaken the signed promotion boundary.
 Never rename ONNX to TFLite or treat compiler success as parity.
 
-For the five numeric recipes, install the training workspace’s `numeric-producers` extra with the pinned VulkanOCR source. Run the GPU producer with a named ncnn device index and explicit output directories.
+For the five numeric recipes, install the training workspace’s `numeric-producers` extra with the pinned VulkanOCR source. Run the GPU producer with explicit output directories. It runs on the default GPU stored in policy, else on a GPU that drives no display; `--gpu-device gpu-renderD128` names another render node. A Vulkan index or product name is refused: neither says which physical card it is.
 
 ```sh
 uv run --package omnitensor-training --extra numeric-producers omnitensor-promote-numeric-model \
-  /path/to/report.json --fixture /path/to/parity.json --gpu-device 0 \
+  /path/to/report.json --fixture /path/to/parity.json \
   --artifact-id local-numeric --version 1.0.0 \
   --artifact-root /path/to/artifacts --bindings-root /path/to/bindings
 ```

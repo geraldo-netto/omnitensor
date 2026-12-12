@@ -218,7 +218,7 @@ class SilentProgress:
         return None
 
 
-def lease_file(directory: Path, device_index: int = 0) -> Path:
+def lease_file(directory: Path, device_id: str) -> Path:
     """The cross-worker GPU lease the runtime insists on holding.
 
     It exists to stop two workers loading a model onto one card at once, which
@@ -228,10 +228,11 @@ def lease_file(directory: Path, device_index: int = 0) -> Path:
     One lease per card, because "one card" is what it protects. A single shared
     lease also serialised the discrete and integrated lanes against each other,
     which was never the point: they are different memory and different queues,
-    and measuring both takes twice as long for no reason.
+    and measuring both takes twice as long for no reason. Named by render node
+    rather than Vulkan index, because the render node is what says which card.
     """
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    path = directory / f"accelerator-{device_index}.lease"
+    path = directory / f"accelerator-{device_id}.lease"
     if not path.is_file():
         path.write_bytes(b"")
     return path
@@ -294,7 +295,7 @@ def loaded_model(
     os.environ["GGML_VK_VISIBLE_DEVICES"] = str(device.index)
     store = MemoryFragmentStore()
     runtime = LlamaVulkanRuntime(
-        store, lease_file(lease_root, device.index), prompting=workload_prompting(workload)
+        store, lease_file(lease_root, device.device_id), prompting=workload_prompting(workload)
     )
     try:
         say(f"loading {model_path.name} on {device.name}")

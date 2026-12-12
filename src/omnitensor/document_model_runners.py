@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from omnitensor.executors.vulkan import VulkanSelectionError, select_vulkan_device
+from omnitensor.executors.vulkan import (
+    VulkanDeviceRequest,
+    VulkanSelectionError,
+    select_vulkan_device,
+)
 
 from .document_model_types import (
     MAX_TEXT_BYTES,
@@ -62,14 +66,20 @@ class BgeTokenizer:
 
 
 class VulkanBgeRunner:
-    """Precise ncnn runner bound to one named hardware Vulkan device."""
+    """Precise ncnn runner bound to one named hardware Vulkan device.
+
+    The device is always named by the caller: a render node's identity from
+    `omnitensor.gpu_choice`, or the index of the only card a sandboxed worker
+    can see. There is no "whichever ncnn prefers" — that was the integrated
+    card that drives the monitors on this desk.
+    """
 
     def __init__(
         self,
         param: Path,
         tokenizer: BgeTokenizer,
         *,
-        device_index: int | None = None,
+        device: int | VulkanDeviceRequest,
         runtime=None,
     ):
         if runtime is None:
@@ -81,7 +91,7 @@ class VulkanBgeRunner:
                     "install OmniTensor with document-producers",
                 ) from error
         self._runtime = runtime
-        self.device_index, self.device_name = select_document_vulkan_device(runtime, device_index)
+        self.device_index, self.device_name = select_document_vulkan_device(runtime, device)
         self._tokenizer = tokenizer
         self._net = runtime.Net()
         self._net.opt.use_vulkan_compute = True
@@ -133,7 +143,7 @@ class VulkanBgeRunner:
         return numpy.asarray(output).reshape(-1)
 
 
-def select_document_vulkan_device(runtime, requested: int | None) -> tuple[int, str]:
+def select_document_vulkan_device(runtime, requested: int | VulkanDeviceRequest) -> tuple[int, str]:
     try:
         selected = select_vulkan_device(runtime, requested)
     except VulkanSelectionError as error:

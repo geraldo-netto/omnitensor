@@ -601,7 +601,7 @@ def test_a_request_with_no_hardware_identity_matches_nothing():
     """An unreadable sysfs identity is a refusal, not a wildcard.
 
     `_numeric_info` answered -1 for a device whose ids ncnn does not report,
-    and `execution._vulkan_request` builds a request of -1/-1 when the selected
+    and `gpu_choice.vulkan_request` builds a request of -1/-1 when the selected
     render node's identity could not be read — so the unmatchable request
     matched any device whose ids were also unknown, which is exactly the
     fall-through to ncnn's preferred GPU that the request exists to prevent.

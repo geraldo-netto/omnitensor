@@ -8,7 +8,8 @@ from .discovery import BACKENDS, TPU_DISABLED_REASON
 from .executors.base import DEVICE_ABSENT, RUNTIME_UNUSABLE, Availability, close_executor
 from .executors.gpu import CompositeGpuExecutor, GpuExecutor
 from .executors.npu import NpuExecutor
-from .executors.vulkan import UNMATCHABLE_DEVICE_ID, VulkanDeviceRequest, VulkanGpuExecutor
+from .executors.vulkan import VulkanGpuExecutor
+from .gpu_choice import vulkan_request
 
 
 class _UnavailableExecutor:
@@ -82,17 +83,6 @@ class ExecutorSet(dict):
         return self.get(backend)
 
 
-def _vulkan_request(device) -> VulkanDeviceRequest:
-    try:
-        vendor_id = int(device.vendor, 16)
-        hardware_id = int(device.hardware_id, 16)
-    except (TypeError, ValueError):
-        # A selected render node that cannot be matched to a Vulkan identity
-        # must not fall through to ncnn's preferred (possibly other) GPU.
-        vendor_id = hardware_id = UNMATCHABLE_DEVICE_ID
-    return VulkanDeviceRequest(vendor_id, hardware_id, device.identity_index)
-
-
 def _build_executor(backend: str, device_present: bool, device=None):
     if backend == "tpu":
         return _UnavailableExecutor(
@@ -108,7 +98,7 @@ def _build_executor(backend: str, device_present: bool, device=None):
             # CUDA/ROCm provider remains the optional second lane.
             VulkanGpuExecutor(
                 device_present,
-                requested_device=_vulkan_request(device) if device is not None else None,
+                requested_device=vulkan_request(device) if device is not None else None,
             ),
             GpuExecutor(device_present),
         ]

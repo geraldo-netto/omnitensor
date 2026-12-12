@@ -20,7 +20,9 @@ from omnitensor.fit import DeviceMemory
 from omnitensor.gguf import GgufError, ModelShape
 from omnitensor.model_library import MODEL_LIBRARY_VARIABLE, ModelLibraryError
 
-DEVICE = VulkanDevice(index=0, name="AMD Radeon RX 6600 XT", integrated=False)
+DEVICE = VulkanDevice(
+    index=1, name="AMD Radeon RX 6600 XT", integrated=False, device_id="gpu-renderD128"
+)
 GIB = 1024**3
 SHAPE = ModelShape("Small", "qwen3", 2 * GIB, 36 * 8 * (128 + 128))
 CARD = DeviceMemory("gpu-renderD128", 8 * GIB, 0, 45 * GIB, 0, "samsung")
@@ -168,27 +170,45 @@ class TestMeasure:
 
 class TestBenchMain:
     def test_listing_devices_measures_nothing(self, monkeypatch, capsys):
-        monkeypatch.setattr(bench_cli, "vulkan_devices", lambda: (DEVICE,))
+        monkeypatch.setattr(bench_cli, "listing", lambda: ("gpu-renderD128 (AMD GPU): RX 6600 XT",))
+        monkeypatch.setattr(bench_cli, "chosen", pytest.fail)
 
         assert bench_cli.main(["--list-devices"]) == 0
         assert "RX 6600 XT" in capsys.readouterr().out
 
-    def test_a_card_that_is_not_there_is_refused(self, monkeypatch):
-        monkeypatch.setattr(bench_cli, "vulkan_devices", lambda: (DEVICE,))
+    def test_listing_no_card_is_a_failure(self, monkeypatch):
+        monkeypatch.setattr(bench_cli, "listing", tuple)
 
-        def refuse(name, available):
+        assert bench_cli.main(["--list-devices"]) == 1
+
+    def test_a_card_that_is_not_there_is_refused(self, monkeypatch):
+        asked = []
+
+        def refuse(named):
+            asked.append(named)
             raise DeviceError("no such card")
 
-        monkeypatch.setattr(bench_cli, "select_device", refuse)
+        monkeypatch.setattr(bench_cli, "chosen", refuse)
 
-        assert bench_cli.main(["--device", "610M"]) == 1
+        assert bench_cli.main(["--device", "gpu-renderD140"]) == 1
+        assert asked == ["gpu-renderD140"]
+
+    def test_with_no_card_named_the_shared_rule_chooses(self, monkeypatch, capsys):
+        asked = []
+        monkeypatch.setattr(bench_cli, "chosen", lambda named: asked.append(named) or DEVICE)
+        monkeypatch.setattr(bench_cli, "measure", lambda *args, **options: [])
+
+        bench_cli.main(["--workloads", "w"])
+
+        assert asked == [None]
+        assert "measuring on gpu-renderD128" in capsys.readouterr().out
 
     @pytest.mark.parametrize(("runs", "code"), [([], 1), (["a run"], 0)])
     def test_the_library_reaches_the_measurement_and_the_code_says_if_anything_ran(
         self, monkeypatch, tmp_path, runs, code
     ):
         monkeypatch.setenv(MODEL_LIBRARY_VARIABLE, str(tmp_path / "library"))
-        monkeypatch.setattr(bench_cli, "vulkan_devices", lambda: (DEVICE,))
+        monkeypatch.setattr(bench_cli, "chosen", lambda named: DEVICE)
         received = {}
 
         def measure(models, workloads, **options):
@@ -259,7 +279,7 @@ class TestPromptTrialMain:
         monkeypatch.setattr(
             prompt_trial, "tasks", lambda: {"event-extraction": event_generation_task}
         )
-        monkeypatch.setattr(prompt_trial, "vulkan_devices", lambda: (DEVICE,))
+        monkeypatch.setattr(prompt_trial, "chosen", lambda named: DEVICE)
 
     def test_a_workload_no_provider_runs_is_refused(self, monkeypatch):
         monkeypatch.setattr(prompt_trial, "tasks", dict)
@@ -281,10 +301,10 @@ class TestPromptTrialMain:
         assert prompt_trial.main(["--workload", "event-extraction", "--variant", str(variant)]) == 1
 
     def test_a_card_that_is_not_there_is_refused(self, shipped, monkeypatch):
-        def refuse(name, available):
+        def refuse(named):
             raise DeviceError("no such card")
 
-        monkeypatch.setattr(prompt_trial, "select_device", refuse)
+        monkeypatch.setattr(prompt_trial, "chosen", refuse)
 
         assert prompt_trial.main(["--workload", "event-extraction"]) == 1
 

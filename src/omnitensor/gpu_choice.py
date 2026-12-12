@@ -1,0 +1,117 @@
+"""Which GPU a model runs on when nobody named one — one rule, used everywhere.
+
+On 2026-12-12 an evidence script chose a card by name, the name it chose was
+the card driving the monitors, and a hung compute ring on that card reset it
+and took the desktop session with it. Every entry point that loaded a model
+outside the service had its own answer to "which card": the first discrete
+device, a hardcoded product name, an enumeration index typed by hand. None of
+them read the card a person chose for the whole desk, and none of them knew
+which card was the monitors'.
+
+So there is one answer, and the service and the tools both ask it:
+
+1. a card someone named — a workload's own pin, the default a person stored
+   (``policy.defaultDeviceId``), or a render node given on a command line;
+2. otherwise the first GPU that drives no display;
+3. otherwise the first GPU in discovery order, which is what there was before.
+
+A named card that is not present is not replaced by another: the caller is
+told, the way a workload whose pinned card disappeared is unavailable rather
+than quietly moved.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+from . import paths
+from .discovery import Device, DiscoveryPaths, detect_gpus
+from .executors.vulkan import UNMATCHABLE_DEVICE_ID, VulkanDeviceRequest
+from .state import GPU_DEVICE_ID_PATTERN, PolicyStore
+
+
+class GpuChoiceError(RuntimeError):
+    """No card can be chosen, or the one named is not here."""
+
+
+def gpu_for(gpus: Sequence[Device], named: str | None) -> str | None:
+    """The render node work runs on: the named one, else the runtime's own choice.
+
+    ``named`` is returned as given even when no such card is present, because
+    a choice that disappeared must fail where it is used rather than fall
+    through to a card nobody chose. None means there is no GPU at all.
+    """
+    if named is not None:
+        return named
+    candidates = [device for device in gpus if device.backend == "gpu"]
+    quiet = [device for device in candidates if not device.drives_display]
+    chosen = quiet or candidates
+    return chosen[0].id if chosen else None
+
+
+def stored_default_device(policy_path: Path | str | None = None) -> str | None:
+    """The card a person chose for every model, as the service stored it.
+
+    Read through the policy store itself, so a file the service would ignore
+    is ignored here too. No file, or no choice in it, is None.
+    """
+    path = Path(policy_path or paths.POLICY_PATH).expanduser()
+    return PolicyStore(path, {}).load().default_device
+
+
+def chosen_gpu(
+    named: str | None = None,
+    *,
+    discovery: DiscoveryPaths | None = None,
+    policy_path: Path | str | None = None,
+) -> Device:
+    """The render node a tool outside the service loads its model on.
+
+    ``named`` is a published runtime id (``gpu-renderD128``), never a product
+    name or a Vulkan index: neither of those says which physical card it is.
+    Without one, the stored default is used, then the rule in :func:`gpu_for`.
+    """
+    if named is not None and not GPU_DEVICE_ID_PATTERN.fullmatch(named):
+        raise GpuChoiceError(f"name a card by its runtime id (gpu-renderD<N>), not {named!r}")
+    gpus = detect_gpus(discovery or DiscoveryPaths())
+    wanted = named if named is not None else stored_default_device(policy_path)
+    device_id = gpu_for(gpus, wanted)
+    if device_id is None:
+        raise GpuChoiceError("no GPU render node is present")
+    for device in gpus:
+        if device.id == device_id:
+            return device
+    present = ", ".join(device.id for device in gpus)
+    origin = "named" if named is not None else "stored as the default"
+    raise GpuChoiceError(f"{device_id} was {origin} but is not present; present: {present}")
+
+
+def vulkan_request(device: Device) -> VulkanDeviceRequest:
+    """The Vulkan identity that selects this render node's card.
+
+    A render node whose sysfs ids cannot be read is deliberately unmatchable:
+    it must be refused, never served by whichever card Vulkan lists first.
+    """
+    try:
+        vendor_id = int(device.vendor, 16)
+        hardware_id = int(device.hardware_id, 16)
+    except (TypeError, ValueError):
+        vendor_id = hardware_id = UNMATCHABLE_DEVICE_ID
+    return VulkanDeviceRequest(vendor_id, hardware_id, device.identity_index)
+
+
+def describe(device: Device) -> str:
+    """One line naming the card, for a log read before a model loads on it."""
+    role = "drives a display" if device.drives_display else "drives no display"
+    return f"{device.id} ({device.name}, {role})"
+
+
+__all__ = [
+    "GpuChoiceError",
+    "chosen_gpu",
+    "describe",
+    "gpu_for",
+    "stored_default_device",
+    "vulkan_request",
+]

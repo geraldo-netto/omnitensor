@@ -16,17 +16,14 @@ from pathlib import Path
 # service without the trainers.
 from omnitensor.document_model_runners import BgeTokenizer, VulkanBgeRunner
 from omnitensor.document_model_types import QUERY_PREFIX
-from omnitensor.executors.vulkan import VulkanSelectionError, hardware_vulkan_devices
+from omnitensor.executors.vulkan import (
+    VulkanSelectionError,
+    hardware_vulkan_devices,
+    select_vulkan_device,
+)
+from omnitensor.gpu_choice import GpuChoiceError, chosen_gpu, vulkan_request
 from omnitensor.plugins.document_spans import EmbeddingProvider
 from omnitensor.plugins.protocol import CancellationToken
-
-# The device the embedder was measured on. A preference, not a requirement:
-# it used to be matched exactly and anything else refused, so a person whose
-# 6600 XT was busy and who moved the work to the integrated 610M got
-# "qualified BGE Vulkan device is unavailable" and no answer at all. What the
-# receipt records is where the numbers came from; what runs is the person's to
-# choose.
-QUALIFIED_DEVICE = "AMD Radeon RX 6600 XT (RADV NAVI23)"
 
 
 class BgeVulkanEmbedder:
@@ -36,11 +33,9 @@ class BgeVulkanEmbedder:
         tokenizer: Path,
         model_sha256: str,
         lease_path: Path,
-        device: str = "",
     ) -> None:
         self._model = model
         self._tokenizer = tokenizer
-        self._device = device
         if not lease_path.is_file():
             raise ValueError("accelerator lease is unavailable")
         self._lease_path = lease_path
@@ -103,7 +98,7 @@ class BgeVulkanEmbedder:
                 self._runner = VulkanBgeRunner(
                     self._model,
                     tokenizer,
-                    device_index=vulkan_device_index(self._device or QUALIFIED_DEVICE),
+                    device=vulkan_device_index(),
                 )
             return self._runner
 
@@ -128,21 +123,21 @@ class BgeVulkanEmbedder:
             return tuple(vectors)
 
 
-def vulkan_device_index(preferred: str) -> int:
-    """The GPU to embed on: the one asked for, or the only hardware one there is.
+def vulkan_device_index() -> int:
+    """The GPU to embed on: the only one this worker can see, else the shared rule.
 
-    This matched one hardcoded device name and refused everything else, so the
-    embedder ran on exactly one card in the world and `ask-selected-files` was
-    unavailable on any other machine — including the same machine's second GPU.
-    A named preference that is present is honoured; otherwise a sole GPU is the
-    obvious answer. Only an ambiguous choice is refused, and it says what the
-    alternatives were.
+    The service mounts exactly one render node into a plugin worker — the card
+    the workload's pin or the default names — so inside the sandbox a sole
+    hardware device *is* the choice, and the host's sysfs that would name it
+    again is not mounted there. Run outside the sandbox, with every card
+    visible, the embedder asks `omnitensor.gpu_choice` like every other entry
+    point: the stored default GPU, else one that drives no display. It used to
+    pick one hardcoded product name, which is choosing a card by name.
 
-    Which devices exist is asked of `select_vulkan_device`'s enumeration, not
-    of a second one here: that one drops software (CPU) Vulkan devices, and
-    the count it also reports separates "only llvmpipe is present" — the
-    no-CPU rule refusing, which used to embed on the host CPU whenever a
-    software device was the only one — from no Vulkan device at all.
+    Which devices exist is asked of `hardware_vulkan_devices`, not of a second
+    enumeration here: that one drops software (CPU) Vulkan devices, and the
+    count it also reports separates "only llvmpipe is present" — the no-CPU
+    rule refusing — from no Vulkan device at all.
     """
     try:
         import ncnn  # noqa: PLC0415 - deferred: an optional or heavy dependency
@@ -159,10 +154,9 @@ def vulkan_device_index(preferred: str) -> int:
                 "only a software (CPU) Vulkan device is present; CPU execution is not used"
             )
         raise ValueError("no Vulkan device is available")
-    matches = [device for device in devices if device.name == preferred]
-    if len(matches) == 1:
-        return matches[0].index
     if len(devices) == 1:
         return devices[0].index
-    names = ", ".join(sorted({device.name for device in devices}))
-    raise ValueError(f"name the Vulkan device to embed on, one of: {names}")
+    try:
+        return select_vulkan_device(ncnn, vulkan_request(chosen_gpu())).index
+    except (GpuChoiceError, VulkanSelectionError) as error:
+        raise ValueError(f"cannot choose the GPU to embed on: {error}") from error

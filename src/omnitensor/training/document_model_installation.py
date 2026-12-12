@@ -21,6 +21,7 @@ from ..document_model_types import (
     InstalledDocumentModel,
     native_tensor_contract,
 )
+from ..executors.vulkan import VulkanDeviceRequest
 from ..registry import (
     bundled_workloads_path,
     load_workloads,
@@ -62,7 +63,7 @@ class DocumentModelInstallationDependencies:
     native_exporter: Callable[..., Path] = export_bge_ncnn
     #: ``(model_path, tokenizer) -> runner`` exposing ``embed(text)``
     portable_runner_factory: Callable[[Path, object], object] = _producer_cpu_reference_runner
-    #: ``(model_path, tokenizer, *, device_index) -> runner``
+    #: ``(model_path, tokenizer, *, device) -> runner``
     native_runner_factory: Callable[..., object] = VulkanBgeRunner
     #: ``(holdout, portable_runner, native_runner) -> EmbeddingGateEvidence``
     gate_evaluator: Callable[[object, object, object], object] = evaluate_embedding_gate
@@ -94,7 +95,7 @@ def install_document_model(
     build_root: Path | str,
     artifact_root: Path | str,
     bindings_root: Path | str,
-    device_index: int | None = None,
+    device: VulkanDeviceRequest,
     bundled_root: Path | None = None,
     dependencies: DocumentModelInstallationDependencies | None = None,
 ) -> InstalledDocumentModel:
@@ -119,7 +120,7 @@ def install_document_model(
         sample=sample,
         holdout=holdout,
         expected=expected,
-        device_index=device_index,
+        device=device,
     )
     prepared, evidence, portable_sha = built.prepared, built.evidence, built.portable_sha
     report_sha = deps.digest(report_path)
@@ -163,7 +164,7 @@ def _build_and_gate(
     sample,
     holdout,
     expected,
-    device_index: int | None,
+    device: VulkanDeviceRequest,
 ) -> _BuiltDocumentModel:
     """Export, gate, prepare, and report — leaving nothing behind on a refusal.
 
@@ -182,7 +183,7 @@ def _build_and_gate(
     def evaluate() -> _BuiltDocumentModel:
         native = built["native"]
         portable_runner = deps.portable_runner_factory(portable, tokenizer)
-        native_runner = deps.native_runner_factory(native, tokenizer, device_index=device_index)
+        native_runner = deps.native_runner_factory(native, tokenizer, device=device)
         gate = deps.gate_evaluator(holdout, portable_runner, native_runner)
         maximum_error = deps.maximum_error(holdout, portable_runner, native_runner)
         expected_hits = deps.expected_hits(holdout, expected, native_runner)

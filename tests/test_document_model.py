@@ -327,7 +327,7 @@ def test_vulkan_selection_prefers_discrete_and_refuses_software_or_bad_request()
     runtime = _RuntimeInventory(
         [_GpuInfo(1, "integrated"), _GpuInfo(0, "discrete"), _GpuInfo(3, "software")]
     )
-    assert select_document_vulkan_device(runtime, None) == (1, "discrete")
+    assert select_document_vulkan_device(runtime, 1) == (1, "discrete")
     assert select_document_vulkan_device(runtime, 0) == (0, "integrated")
     with pytest.raises(DocumentModelError) as software:
         select_document_vulkan_device(runtime, 2)
@@ -337,11 +337,11 @@ def test_vulkan_selection_prefers_discrete_and_refuses_software_or_bad_request()
         "Vulkan device 2 is absent or software-only",
     )
     with pytest.raises(DocumentModelError) as hardware:
-        select_document_vulkan_device(_RuntimeInventory([_GpuInfo(3, "software")]), None)
+        select_document_vulkan_device(_RuntimeInventory([_GpuInfo(3, "software")]), 0)
     _assert_document_error(
         hardware.value,
         "device-unavailable",
-        "no hardware Vulkan device is available",
+        "Vulkan device 0 is absent or software-only",
     )
 
     class BrokenInventory:
@@ -350,7 +350,7 @@ def test_vulkan_selection_prefers_discrete_and_refuses_software_or_bad_request()
             raise OSError("Vulkan loader failed")
 
     with pytest.raises(DocumentModelError) as enumeration:
-        select_document_vulkan_device(BrokenInventory(), None)
+        select_document_vulkan_device(BrokenInventory(), 0)
     _assert_document_error(
         enumeration.value,
         "device-unavailable",
@@ -422,7 +422,9 @@ class _StaticTokenizer:
 
 def test_native_runner_uses_mixed_dtypes_precise_vulkan_and_normalizes(tmp_path):
     runtime = _Ncnn()
-    runner = VulkanBgeRunner(tmp_path / "model.ncnn.param", _StaticTokenizer(), runtime=runtime)
+    runner = VulkanBgeRunner(
+        tmp_path / "model.ncnn.param", _StaticTokenizer(), device=0, runtime=runtime
+    )
     vector = runner.embed("text")
 
     assert runner.device_name == "named-gpu"
@@ -451,7 +453,7 @@ def test_native_runner_honors_requested_device_and_contains_load_failures(tmp_pa
     runner = VulkanBgeRunner(
         tmp_path / "model.ncnn.param",
         _StaticTokenizer(),
-        device_index=1,
+        device=1,
         runtime=runtime,
     )
     assert (runner.device_index, runner.device_name, runtime.selected) == (
@@ -484,6 +486,7 @@ def test_native_runner_honors_requested_device_and_contains_load_failures(tmp_pa
             VulkanBgeRunner(
                 tmp_path / "model.ncnn.param",
                 _StaticTokenizer(),
+                device=0,
                 runtime=BrokenRuntime(param_code, model_code),
             )
         _assert_document_error(
@@ -495,11 +498,13 @@ def test_native_runner_contains_dependency_and_extractor_failures(monkeypatch, t
     dependency_detail = "install OmniTensor with document-producers"
     monkeypatch.setitem(sys.modules, "ncnn", None)
     with pytest.raises(DocumentModelError) as missing:
-        VulkanBgeRunner(tmp_path / "model.ncnn.param", _StaticTokenizer())
+        VulkanBgeRunner(tmp_path / "model.ncnn.param", _StaticTokenizer(), device=0)
     _assert_document_error(missing.value, "producer-dependency-missing", dependency_detail)
 
     runtime = _Ncnn()
-    runner = VulkanBgeRunner(tmp_path / "model.ncnn.param", _StaticTokenizer(), runtime=runtime)
+    runner = VulkanBgeRunner(
+        tmp_path / "model.ncnn.param", _StaticTokenizer(), device=0, runtime=runtime
+    )
 
     class RefusingExtractor(_Extractor):
         def input(self, name, value):
@@ -1146,8 +1151,8 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
 
     native = SimpleNamespace(device_index=1, device_name="RX 6600 XT")
 
-    def native_factory(path, received_tokenizer, *, device_index):
-        observed["native_runner"] = (path, received_tokenizer, device_index)
+    def native_factory(path, received_tokenizer, *, device):
+        observed["native_runner"] = (path, received_tokenizer, device)
         return native
 
     gate = EmbeddingGateEvidence(0.9999, 1.0, 0.0, 28, 2, 12, True)
@@ -1227,7 +1232,7 @@ def test_install_document_model_publishes_restricted_gpu_binding(  # noqa: C901
         build_root=build_root,
         artifact_root=artifact_root,
         bindings_root=bindings_root,
-        device_index=1,
+        device=1,
         bundled_root=bundled_root,
         dependencies=dependencies,
     )
@@ -1309,6 +1314,7 @@ def test_install_document_model_rejects_each_recipe_identity_and_portable_confli
                 build_root=tmp_path / recipe.id,
                 artifact_root=tmp_path / "artifacts",
                 bindings_root=tmp_path / "bindings",
+                device=0,
             )
         _assert_document_error(
             incompatible.value,
@@ -1327,6 +1333,7 @@ def test_install_document_model_rejects_each_recipe_identity_and_portable_confli
             build_root=build,
             artifact_root=tmp_path / "artifacts",
             bindings_root=tmp_path / "bindings",
+            device=0,
             dependencies=DocumentModelInstallationDependencies(
                 tokenizer_factory=lambda _path: tokenizer
             ),
@@ -1461,7 +1468,16 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
         observed["install"] = (args, kwargs)
         return installed
 
-    wired = {"resolver": resolve, "fetcher": fetch, "installer": install}
+    def choose(named):
+        observed["chosen"] = named
+        return "request for the default" if named is None else f"request for {named}"
+
+    wired = {
+        "resolver": resolve,
+        "fetcher": fetch,
+        "installer": install,
+        "device_chooser": choose,
+    }
     arguments = [
         "--accept-license",
         "MIT",
@@ -1474,7 +1490,7 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
         "--bindings-root",
         str(tmp_path / "bindings"),
         "--gpu-device",
-        "2",
+        "gpu-renderD129",
     ]
     assert main(arguments, **wired) == 0
     assert capsys.readouterr().out == '{\n  "installed": true\n}\n'
@@ -1490,7 +1506,7 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
             "build_root": tmp_path / "build",
             "artifact_root": tmp_path / "artifacts",
             "bindings_root": tmp_path / "bindings",
-            "device_index": 2,
+            "device": "request for gpu-renderD129",
         },
     )
 
@@ -1506,7 +1522,7 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
         "build_root": Path(DEFAULT_BUILD_ROOT).expanduser(),
         "artifact_root": Path(DEFAULT_ARTIFACT_ROOT).expanduser(),
         "bindings_root": Path(DEFAULT_BINDINGS_ROOT).expanduser(),
-        "device_index": None,
+        "device": "request for the default",
     }
 
     def offline(*_args, **_kwargs):
@@ -1516,6 +1532,38 @@ def test_source_lookup_and_cli_success_and_failure(monkeypatch, tmp_path, capsys
     assert capsys.readouterr().err == (
         "document model installation failed: offline: network unavailable\n"
     )
+
+
+def test_the_cli_builds_on_the_shared_choice_and_says_which_card(monkeypatch, capsys):
+    from omnitensor.discovery import Device
+    from omnitensor.training import document_model_cli
+
+    card = Device(
+        id="gpu-renderD128",
+        backend="gpu",
+        name="AMD GPU",
+        kind="dri",
+        vendor="0x1002",
+        hardware_id="0x73ff",
+    )
+    asked = []
+    monkeypatch.setattr(document_model_cli, "chosen_gpu", lambda named: asked.append(named) or card)
+
+    request = document_model_cli.chosen_device(None)
+
+    assert asked == [None]
+    assert (request.vendor_id, request.device_id, request.occurrence) == (0x1002, 0x73FF, 0)
+    assert "building on gpu-renderD128 (AMD GPU, drives no display)" in capsys.readouterr().err
+
+
+def test_a_card_that_cannot_be_chosen_fails_the_cli(capsys):
+    from omnitensor.gpu_choice import GpuChoiceError
+
+    def refuse(_named):
+        raise GpuChoiceError("name a card by its runtime id (gpu-renderD<N>), not '2'")
+
+    assert main(["--accept-license", "MIT", "--gpu-device", "2"], device_chooser=refuse) == 1
+    assert "runtime id" in capsys.readouterr().err
 
 
 def test_document_model_cli_help_is_an_exact_operator_contract(capsys):
@@ -1565,8 +1613,8 @@ def _failing_gate_dependencies(tmp_path: Path, accepted: bool):
         portable_exporter_type=lambda: _Exporter(),
         native_exporter=native_export,
         portable_runner_factory=lambda _path, _tokenizer: object(),
-        native_runner_factory=lambda _path, _tokenizer, *, device_index: SimpleNamespace(
-            device_index=device_index or 0, device_name="GPU"
+        native_runner_factory=lambda _path, _tokenizer, *, device: SimpleNamespace(
+            device_index=device, device_name="GPU"
         ),
         gate_evaluator=lambda *_args: EmbeddingGateEvidence(0.9999, 1.0, 0.0, 28, 2, 12, accepted),
         maximum_error=lambda *_args: 0.0002,
@@ -1586,6 +1634,7 @@ def test_a_refused_parity_gate_leaves_no_output_behind(tmp_path):
             build_root=build,
             artifact_root=tmp_path / "artifacts",
             bindings_root=tmp_path / "bindings",
+            device=0,
             dependencies=_failing_gate_dependencies(tmp_path, accepted=False),
         )
 
@@ -1609,6 +1658,7 @@ def test_a_refused_parity_gate_leaves_no_output_behind(tmp_path):
             build_root=build,
             artifact_root=tmp_path / "artifacts",
             bindings_root=tmp_path / "bindings",
+            device=0,
             dependencies=_failing_gate_dependencies(tmp_path, accepted=False),
         )
     assert again.value.code == "native-parity-failed"
@@ -1631,6 +1681,7 @@ def test_any_preexisting_build_output_refuses_before_exporting(tmp_path, leftove
             build_root=build,
             artifact_root=tmp_path / "artifacts",
             bindings_root=tmp_path / "bindings",
+            device=0,
             dependencies=_failing_gate_dependencies(tmp_path, accepted=True),
         )
 

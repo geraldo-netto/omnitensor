@@ -10,7 +10,7 @@ from pathlib import Path
 from omnitensor.preparation import file_digest
 
 from ..atomicio import read_json_bounded
-from ..executors.vulkan import VulkanGpuExecutor, select_vulkan_device
+from ..executors.vulkan import VulkanDeviceRequest, VulkanGpuExecutor, select_vulkan_device
 from .contracts import TrainingError
 from .numeric_promotion import NativeParityEvidence, NumericTrainingReport
 
@@ -79,9 +79,9 @@ def _compare_outputs(session, executor, model, input_name, row):
 
 
 class NumericVulkanParity:
-    def __init__(self, fixture: Path, device_index: int):
+    def __init__(self, fixture: Path, device: VulkanDeviceRequest):
         self.fixture = fixture
-        self.device_index = device_index
+        self.device = device
         self.device_name = ""
 
     def verify(self, report, compiled) -> NativeParityEvidence:
@@ -94,7 +94,7 @@ class NumericVulkanParity:
                 "parity-invalid", "numeric Vulkan parity requires an ncnn GPU graph"
             )
         samples = fixture_samples(self.fixture, report)
-        device = select_vulkan_device(ncnn, self.device_index)
+        device = select_vulkan_device(ncnn, self.device)
         session = onnxruntime.InferenceSession(
             str(report.model_path), providers=["CPUExecutionProvider"]
         )

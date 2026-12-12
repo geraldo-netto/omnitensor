@@ -6,6 +6,6 @@ model format, and its own `[documents]` dependencies — `ncnn`, `numpy`,
 the embedder lived inside the Vulkan generation runtime.
 """
 
-from .bge import QUALIFIED_DEVICE, BgeVulkanEmbedder, vulkan_device_index
+from .bge import BgeVulkanEmbedder, vulkan_device_index
 
-__all__ = ["QUALIFIED_DEVICE", "BgeVulkanEmbedder", "vulkan_device_index"]
+__all__ = ["BgeVulkanEmbedder", "vulkan_device_index"]

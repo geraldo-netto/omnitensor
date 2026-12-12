@@ -153,8 +153,15 @@ and other bytes is reported, not used.
 omnitensor-model-library            # every catalogued file: present, absent, or wrong size
 omnitensor-model-library --verify   # read every byte and compare the pinned SHA-256
 python -m omnitensor.probe_cli      # sizes the library's catalogued models beside the store
-python -m omnitensor.benchmark.bench_cli --models qwen3-5-4b-q4-k-m --device 'RX 6600'
+python -m omnitensor.benchmark.bench_cli --list-devices    # render nodes, and which drive a display
+python -m omnitensor.benchmark.bench_cli --models qwen3-5-4b-q4-k-m
 ```
+
+The bench and the prompt trial measure on the default GPU stored in policy,
+else on a GPU that drives no display; `--device gpu-renderD128` names another
+render node. A Vulkan index or a product name is refused, because neither says
+which physical card it is, and the card that drives the monitors is not a place
+for a measurement: a hung compute ring resets it and the desktop with it.
 
 `--library DIR` overrides the setting on each of these. The listing also names
 library files no catalogue pins, so nobody mistakes them for usable models.

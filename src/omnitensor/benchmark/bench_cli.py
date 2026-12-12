@@ -34,10 +34,7 @@ from .harness import (
     run_cases,
 )
 from .report import write_results
-from .vulkan_devices import DeviceError, VulkanDevice
-from .vulkan_devices import devices as vulkan_devices
-from .vulkan_devices import preferred as preferred_device
-from .vulkan_devices import select as select_device
+from .vulkan_devices import DeviceError, VulkanDevice, chosen, listing
 
 DEFAULT_ARTIFACT_ROOT = Path(paths.ARTIFACT_ROOT).expanduser()
 DEFAULT_LEASE_ROOT = paths.BENCHMARK_LEASE_ROOT
@@ -165,12 +162,10 @@ def fit_note(model_id: str, path: Path, device: VulkanDevice, say) -> bool:
     except (GgufError, OSError) as error:
         say(f"cannot read {model_id}: {error}")
         return False
-    # sysfs orders render nodes its own way, so the card is found by what it
-    # is — integrated or not — rather than by reusing the Vulkan index.
     matching = [
         card
         for card in device_memory()
-        if card.capacity_known and card.integrated == device.integrated
+        if card.capacity_known and card.device_id == device.device_id
     ]
     if len(matching) != 1:
         say(f"cannot tell which render node is {device.name}; proceeding anyway")
@@ -256,16 +251,16 @@ def parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--device",
-        default="",
+        default=None,
         help=(
-            "which card to measure, by name — 'RX 6600' or '610M'. An index still "
-            "works and is checked against the list. Default: the first device."
+            "which card to measure, by runtime id — 'gpu-renderD128'. Default: the "
+            "default GPU stored in policy, else a GPU that drives no display."
         ),
     )
     parser.add_argument(
         "--list-devices",
         action="store_true",
-        help="print the Vulkan devices this machine offers, and their indices",
+        help="print the render nodes this machine offers and which drive a display",
     )
     return parser
 
@@ -278,17 +273,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         # log while it is still going.
         print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}", flush=True)
 
-    available = vulkan_devices()
     if arguments.list_devices:
-        for card in available:
-            say(str(card))
-        return 0 if available else 1
+        cards = listing()
+        for card in cards:
+            say(card)
+        return 0 if cards else 1
     try:
-        device = (
-            select_device(arguments.device, available)
-            if arguments.device
-            else preferred_device(available)
-        )
+        device = chosen(arguments.device)
     except DeviceError as refusal:
         say(str(refusal))
         return 1

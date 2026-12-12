@@ -17,7 +17,9 @@ import pytest
 from omnitensor.benchmark import bench_cli, harness, prompt_trial
 from omnitensor.benchmark.vulkan_devices import DeviceError, VulkanDevice
 
-DEVICE = VulkanDevice(index=0, name="AMD Radeon RX 6600 XT", integrated=False)
+DEVICE = VulkanDevice(
+    index=1, name="AMD Radeon RX 6600 XT", integrated=False, device_id="gpu-renderD128"
+)
 
 
 class Report:

@@ -46,9 +46,7 @@ from .harness import (
     loaded_model,
     run_cases,
 )
-from .vulkan_devices import DeviceError
-from .vulkan_devices import devices as vulkan_devices
-from .vulkan_devices import select as select_device
+from .vulkan_devices import DeviceError, chosen
 
 # A variant file is a wording, not a payload.
 MAX_VARIANT_BYTES = 256 * 1024
@@ -163,7 +161,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--variant", type=Path, help="JSON wording to try; omit to run the shipped task"
     )
     parser.add_argument("--model", default="qwen3-4b-q4-k-m")
-    parser.add_argument("--device", default="0")
+    parser.add_argument(
+        "--device",
+        default=None,
+        help="card by runtime id ('gpu-renderD128'); default: the stored default GPU, "
+        "else a GPU that drives no display",
+    )
     parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACT_ROOT)
     parser.add_argument(
         "--library",
@@ -211,10 +214,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         say("no variant: measuring the shipped task as it is")
 
     try:
-        device = select_device(arguments.device, vulkan_devices())
+        device = chosen(arguments.device)
     except DeviceError as refusal:
         say(str(refusal))
         return 1
+    say(f"measuring on {device}")
 
     run = trial(
         arguments.workload,

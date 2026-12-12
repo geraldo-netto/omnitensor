@@ -56,6 +56,11 @@ class Device:
     # snapshot: ``id`` is the stable user-facing selector.
     hardware_id: str = ""
     identity_index: int = 0
+    # Whether this card drives a display: the firmware's boot VGA device, or
+    # one with a connected monitor. Runtime-only like the identity above, and
+    # left out of equality because a monitor plugged in is not a different
+    # device — it must not rebuild the executor bound to this card.
+    drives_display: bool = field(default=False, compare=False)
 
     def snapshot_entry(self) -> dict:
         return {
@@ -181,6 +186,26 @@ def detect_npu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device 
     return _selected(candidates, selected_id)
 
 
+def drives_display(sys_root: Path, node: str) -> bool:
+    """Whether the card behind this render node drives a display.
+
+    A compute submission that hangs resets the whole card, and the display
+    server on that card dies with the reset; that is how an evidence run took
+    the desktop session down on 2026-12-12. So the card the firmware booted
+    with (``boot_vga`` reads 1) counts, and so does any card with a connector
+    the kernel reports as connected. A card whose sysfs says neither drives
+    nothing anyone is looking at.
+    """
+    device = sys_root / "class/drm" / node / "device"
+    if _read_trimmed(device / "boot_vga") == "1":
+        return True
+    try:
+        statuses = sorted(device.glob("drm/card*/card*-*/status"))
+    except OSError:
+        return False
+    return any(_read_trimmed(status) == "connected" for status in statuses)
+
+
 def detect_gpus(paths: DiscoveryPaths) -> tuple[Device, ...]:
     """Every DRM render node, with a Vulkan-matchable hardware identity."""
     candidates = []
@@ -208,6 +233,7 @@ def detect_gpus(paths: DiscoveryPaths) -> tuple[Device, ...]:
                     device,
                     hardware_id=hardware_id,
                     identity_index=identity_index,
+                    drives_display=drives_display(paths.sys, f"renderD{node_number}"),
                 )
             )
     return tuple(candidates)

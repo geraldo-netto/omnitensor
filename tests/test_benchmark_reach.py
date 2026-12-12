@@ -4,9 +4,7 @@
 its labelled cases correctly. Two things stopped it being usable where it
 matters. Its corpus lived only in the source tree, so an installed host was
 told "no case file" and named a path under `site-packages` that was never
-going to exist. And with no `--device` it measured on Vulkan index 0 — the
-integrated card on this desk, and on most laptops — producing numbers that
-cannot be compared with the ones they replace, without saying so.
+going to exist. Which card it measures on is `test_vulkan_devices`' concern.
 """
 
 from __future__ import annotations
@@ -18,7 +16,6 @@ from pathlib import Path
 import pytest
 
 from omnitensor.benchmark import cases as case_files
-from omnitensor.benchmark.vulkan_devices import DeviceError, VulkanDevice, preferred, select
 
 ROOT = Path(__file__).parents[1]
 SOURCE_CASES = ROOT / "benchmarks" / "cases"
@@ -71,32 +68,3 @@ def test_every_workload_with_cases_still_loads_them(workload_id):
     assert loaded, workload_id
     document = json.loads((SOURCE_CASES / f"{workload_id}.json").read_text(encoding="utf-8"))
     assert len(loaded) == len(document["cases"])
-
-
-class TestWhichCardIsMeasuredOn:
-    LAPTOP = (
-        VulkanDevice(0, "AMD Radeon 610M", True),
-        VulkanDevice(1, "AMD Radeon RX 6600 XT", False),
-        VulkanDevice(2, "llvmpipe", True),
-    )
-
-    def test_the_discrete_card_is_what_nobody_naming_one_means(self):
-        assert preferred(self.LAPTOP) == self.LAPTOP[1]
-
-    def test_index_zero_is_not_the_answer_just_for_being_first(self):
-        """It is the integrated card on this desk, and on most laptops."""
-        assert preferred(self.LAPTOP).index != 0
-
-    def test_with_nothing_discrete_the_first_card_is_as_good_as_there_is(self):
-        integrated = (VulkanDevice(0, "610M", True), VulkanDevice(1, "llvmpipe", True))
-
-        assert preferred(integrated) == integrated[0]
-
-    def test_naming_a_card_still_picks_exactly_that_one(self):
-        """A bare number is an index — `6600` is not the RX 6600 XT."""
-        assert select("0", self.LAPTOP) == self.LAPTOP[0]
-        assert select("RX 6600", self.LAPTOP) == self.LAPTOP[1]
-
-    def test_no_device_at_all_is_a_refusal_rather_than_a_choice(self):
-        with pytest.raises(DeviceError, match="no Vulkan device answered"):
-            preferred(())

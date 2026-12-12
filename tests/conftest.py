@@ -67,6 +67,30 @@ def add_gpu(
         (vendor_dir / "device").write_text(f"{device}\n")
 
 
+def add_display(
+    paths: DiscoveryPaths,
+    node: int,
+    *,
+    boot_vga: str | None = None,
+    connectors: dict[str, str] | None = None,
+    card: int | None = None,
+) -> None:
+    """Give a render node's card the sysfs a display-driving card has.
+
+    ``connectors`` maps a connector name to its kernel status, as
+    ``card1-HDMI-A-1/status`` reads (``connected``, ``disconnected``).
+    """
+    device = paths.sys / f"class/drm/renderD{node}/device"
+    device.mkdir(parents=True, exist_ok=True)
+    if boot_vga is not None:
+        (device / "boot_vga").write_text(f"{boot_vga}\n")
+    card_name = f"card{node - 128 if card is None else card}"
+    for connector, status in (connectors or {}).items():
+        entry = device / "drm" / card_name / f"{card_name}-{connector}"
+        entry.mkdir(parents=True)
+        (entry / "status").write_text(f"{status}\n")
+
+
 def snapshot_blocks(**overrides) -> dict:
     """Every block ``build_snapshot`` requires, as an unconfigured idle runtime
     publishes them: no roots, no telemetry helper, no plugin, no policy yet.

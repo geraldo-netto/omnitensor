@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from ..gpu_choice import GpuChoiceError, chosen_gpu, describe, vulkan_request
 from ..publisher_identity import load_or_create_publisher_identity
 from .compilers import NcnnTargetCompiler, resolve_compiler_tool
 from .numeric_parity import NumericVulkanParity
@@ -24,7 +25,9 @@ def _promote(args, workspace: Path):
     report = workspace / "report.json"
     report.write_bytes(report_bytes)
     shutil.copyfile(args.report.parent / "model.onnx", workspace / "model.onnx")
-    parity = NumericVulkanParity(args.fixture, args.gpu_device)
+    card = chosen_gpu(args.gpu_device)
+    print(f"comparing on {describe(card)}", file=sys.stderr)
+    parity = NumericVulkanParity(args.fixture, vulkan_request(card))
     identity = load_or_create_publisher_identity(key_root=args.key_root, trust_root=args.trust_root)
     installed = promote_numeric_training(
         report,
@@ -49,14 +52,19 @@ def promote_main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", required=True)
     parser.add_argument("--artifact-root", type=Path, required=True)
     parser.add_argument("--bindings-root", type=Path, required=True)
-    parser.add_argument("--gpu-device", type=int, required=True)
+    parser.add_argument(
+        "--gpu-device",
+        default=None,
+        help="card by runtime id (gpu-renderD128); default: the stored default GPU, "
+        "else a GPU that drives no display",
+    )
     parser.add_argument("--key-root", type=Path)
     parser.add_argument("--trust-root", type=Path)
     args = parser.parse_args(argv)
     try:
         with tempfile.TemporaryDirectory(prefix="omnitensor-numeric-") as directory:
             result = _promote(args, Path(directory))
-    except (OSError, ValueError, RuntimeError, ImportError) as error:
+    except (OSError, ValueError, RuntimeError, ImportError, GpuChoiceError) as error:
         print(f"numeric promotion failed: {error}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
