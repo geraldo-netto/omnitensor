@@ -772,3 +772,17 @@ Low-light enhancement especially cannot be called complete from an exported
 graph alone. It needs paired image data, fidelity/color metrics, bounded image
 decoding and delivery, and either a GPU/NPU recipe or a fully-int8 Edge TPU
 variant qualified on Coral hardware.
+
+### Produce a portable sentence encoder
+
+Install the training distribution with the `model-producers` extra and use
+`omnitensor-fetch-model-source` to verify the pinned source recipe.
+`omnitensor-produce-source request.json --source-root SOURCE_STORE --output OUTPUT_DIR`
+exports MiniLM or BGE and compares the ONNX result with reference pooling of the
+original model. The output directory holds the graph and its parity report.
+
+The version 1 request contains `version`, `recipeId`, `licenseId` and `holdout`.
+For a sentence encoder the holdout contains `queries` and `documents` arrays of
+reviewed text. Supply at least one query and eleven documents. The producer
+applies BGE's search prefix to queries and records the SHA-256 of the request
+bytes, vector parity, and top-ten overlap. The corpus text stays out of the report.

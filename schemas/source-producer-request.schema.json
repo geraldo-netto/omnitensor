@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/omnitensor/source-producer-request.schema.json",
+  "title": "Offline source producer request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "recipeId",
+    "licenseId",
+    "holdout"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "recipeId": {
+      "enum": [
+        "all-minilm-l6-v2",
+        "bge-small-en-v1-5"
+      ]
+    },
+    "licenseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queries",
+        "documents"
+      ],
+      "properties": {
+        "queries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "documents": {
+          "type": "array",
+          "minItems": 11,
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

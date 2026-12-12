@@ -1794,6 +1794,8 @@ model-producers = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "onnx" },
+    { name = "onnxruntime" },
+    { name = "tokenizers" },
     { name = "torch" },
 ]
 numeric-producers = [
@@ -1832,12 +1834,14 @@ requires-dist = [
     { name = "onnx", marker = "extra == 'retinexformer-producers'", specifier = ">=1.16" },
     { name = "onnx", marker = "extra == 'train'", specifier = ">=1.16" },
     { name = "onnxruntime", marker = "extra == 'document-producers'", specifier = ">=1.17" },
+    { name = "onnxruntime", marker = "extra == 'model-producers'", specifier = ">=1.17" },
     { name = "onnxruntime", marker = "extra == 'numeric-producers'", specifier = ">=1.17" },
     { name = "pnnx", marker = "extra == 'document-producers'", specifier = ">=20260526" },
     { name = "pnnx", marker = "extra == 'numeric-producers'", specifier = ">=20260526" },
     { name = "safetensors", marker = "extra == 'document-producers'", specifier = ">=0.4" },
     { name = "safetensors", marker = "extra == 'foundation-producers'", specifier = ">=0.4" },
     { name = "tokenizers", marker = "extra == 'document-producers'", specifier = ">=0.22" },
+    { name = "tokenizers", marker = "extra == 'model-producers'", specifier = ">=0.22" },
     { name = "torch", marker = "extra == 'document-producers'", specifier = ">=2.2" },
     { name = "torch", marker = "extra == 'foundation-producers'", specifier = ">=2.2" },
     { name = "torch", marker = "extra == 'model-producers'", specifier = ">=2.2" },

@@ -38,7 +38,7 @@ train = ["onnx>=1.16"]
 # Producer-only neural-model export, separate from small deterministic numeric
 # fitting.
 numeric-producers = ["ncnn>=1.0.20260526", "numpy>=1.24", "onnxruntime>=1.17", "pnnx>=20260526", "vulkanocr>=0.1,<1"]
-model-producers = ["onnx>=1.16", "numpy>=1.24", "torch>=2.2"]
+model-producers = ["onnx>=1.16", "numpy>=1.24", "torch>=2.2", "onnxruntime>=1.17", "tokenizers>=0.22"]
 # Explicit one-shot Document Intelligence production: reconstructs the pinned
 # BGE encoder, compiles it to ncnn, and runs source/native parity on a named
 # Vulkan device.
@@ -84,6 +84,7 @@ omnitensor-revoke-desktop-training-history = "omnitensor.training.cli:desktop_re
 omnitensor-promote-numeric-model = "omnitensor.training.numeric_promote_cli:promote_main"
 omnitensor-install-trained-model = "omnitensor.training.cli:install_main"
 omnitensor-run-forecast = "omnitensor.training.cli:forecast_main"
+omnitensor-produce-source = "omnitensor.training.source_cli:main"
 omnitensor-fetch-model-source = "omnitensor.training.recipe_cli:fetch_main"
 omnitensor-list-model-recipes = "omnitensor.training.recipe_cli:list_main"
 omnitensor-install-document-model = "omnitensor.training.document_model_cli:main"

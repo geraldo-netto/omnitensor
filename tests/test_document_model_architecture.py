@@ -94,7 +94,7 @@ def test_document_model_leaves_import_independently_and_no_facade_remains():
 
 
 def test_cpu_reference_owner_is_absent_from_runtime_and_native_modules():
-    allowed = {"document_model_installation.py"}
+    allowed = {"document_model_installation.py", "source_embeddings.py"}
     owners = {
         Path(violation.rsplit(":", 1)[0]).name
         for violation in forbidden_imports(

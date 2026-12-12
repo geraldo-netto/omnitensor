@@ -49,7 +49,10 @@ class PortableBgeRunner:
         self._tokenizer = tokenizer
 
     def embed(self, text: str):
-        tokens = self._tokenizer.encode(text)
+        output = self._infer(self._tokenizer.encode(text))
+        return tuple(float(value) for value in output[0])
+
+    def _infer(self, tokens):
         numpy = self._numpy
         inputs = {
             "input_ids": numpy.asarray([tokens.input_ids], dtype=numpy.int64),
@@ -57,12 +60,11 @@ class PortableBgeRunner:
             "token_type_ids": numpy.asarray([tokens.token_type_ids], dtype=numpy.int64),
         }
         try:
-            output = self._session.run(None, inputs)[0]
+            return self._session.run(None, inputs)[0]
         except Exception as error:  # noqa: BLE001 - ORT errors vary
             raise DocumentModelError(
                 "portable-failed", f"portable inference failed: {error}"
             ) from error
-        return tuple(float(value) for value in output[0])
 
 
 def _producer_cpu_reference_runner(model: Path, tokenizer: BgeTokenizer) -> PortableBgeRunner:

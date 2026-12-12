@@ -38,6 +38,7 @@ REQUIRED_SCHEMAS = (
     "runtime-job-acknowledgement.schema.json",
     "workload-manifest.schema.json",
     "model-recipe.schema.json",
+    "source-producer-request.schema.json",
     "training-report.schema.json",
     "numeric-training-report.schema.json",
     "document-model-report.schema.json",

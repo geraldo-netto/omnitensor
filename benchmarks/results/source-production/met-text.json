@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-12",
+  "fixture": "The Met Open Access collection metadata, CC0. Five object names as queries and 21 object records as documents, using the image object IDs in the visual-library Met trial. Documents concatenate Title, Object Name, Department and Object ID. Measures portable export parity only.",
+  "source": "https://github.com/metmuseum/openaccess",
+  "recipes": [
+    {
+      "recipeId": "all-minilm-l6-v2",
+      "recipeVersion": "1.0.0",
+      "recipeSha256": "e9f18d342e68de350df06566d359fb9a20b39cca9a28093681a48e24e1b69049",
+      "sourceReceiptSha256": "29d2afca556e285e8627465f1ec7cab62c726b29cc26ab3d641a6dd62b0f12b0",
+      "holdout": {
+        "licenseId": "CC0-1.0",
+        "corpusSha256": "327f7f7abf8063b6814110b23220a57bd7b423c8fccd4b8d1bd92cbffd8abb2e",
+        "queryCount": 5,
+        "documentCount": 21
+      },
+      "portableSourceGate": {
+        "minimumCosineSimilarity": 0.999999999999533,
+        "minimumTop10Overlap": 1.0,
+        "nonfiniteOutputRate": 0.0,
+        "vectorCount": 52,
+        "accepted": true
+      },
+      "portableSha256": "fc07593409f50a05519ed9febb268c7182cd98ed50efabbff6d55df33c2a6a1a"
+    },
+    {
+      "recipeId": "bge-small-en-v1-5",
+      "recipeVersion": "1.0.0",
+      "recipeSha256": "93ea4210b4777c0fcc7e64ec7b44426a669d2b708186340739d89c0a35e74081",
+      "sourceReceiptSha256": "ea48b87dd0d41e7e3e4be8f9dfe60a14645c5ec78f5ad6023a338b01e12504a0",
+      "holdout": {
+        "licenseId": "CC0-1.0",
+        "corpusSha256": "0683580f1b6f83ab8345445aa44aaee0b73e35ebf9cfe88528eb31e3892dba1c",
+        "queryCount": 5,
+        "documentCount": 21
+      },
+      "portableSourceGate": {
+        "minimumCosineSimilarity": 0.9999999999994627,
+        "minimumTop10Overlap": 1.0,
+        "nonfiniteOutputRate": 0.0,
+        "vectorCount": 52,
+        "accepted": true
+      },
+      "portableSha256": "69d70b6dde80e6187d49d092f86f185aa71a9660f417dca3cd97c6f8e3d018fc"
+    }
+  ]
+}
