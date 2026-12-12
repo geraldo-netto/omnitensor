@@ -186,4 +186,7 @@ monitor, and it was removed (OMNI-0685).
 
 `scripts/measure-ocr-enrichment.py` reproduces all of it: per-frame wall
 clock model-alone vs enriched, the live always-runs check, and both lanes'
-text side by side.
+text side by side. It runs on the policy's card as
+`python -m omnitensor.benchmark.ocr_check` does: it refuses a card that drives
+a display, and holds that card's per-card benchmark lease for the whole run,
+so it waits for a benchmark or job on the card rather than share it.
