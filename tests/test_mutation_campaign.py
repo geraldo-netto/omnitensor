@@ -610,7 +610,8 @@ def test_ci_matrix_is_derived_from_manifest_and_runs_the_same_campaign():
     assert '"mutmut==3.7.0",' in project
     assert 'omnitensor-mutmut = "omnitensor.mutation_engine:main"' in project
     project_document = tomllib.loads(project)
-    assert "scripts/" in project_document["tool"]["mutmut"]["also_copy"]
+    required = {"scripts/", "benchmarks/", "packaging/", "TODO.md"}
+    assert required <= set(project_document["tool"]["mutmut"]["also_copy"])
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "--selector-file mutation-selectors.json --shard runtime-contract" in readme
     for shard in ("artifact-io", "job-codec", "registry", "snapshot", "tensor-output"):

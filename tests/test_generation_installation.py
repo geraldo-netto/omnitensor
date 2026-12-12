@@ -370,8 +370,6 @@ def distributions() -> dict[str, tuple[Path, dict]]:
     """Every provider distribution that declares a workload entry point."""
     found: dict[str, tuple[Path, dict]] = {}
     for path in sorted(PROVIDERS.glob("*/pyproject.toml")):
-        if "mutants" in path.parts:
-            continue
         project = tomllib.loads(path.read_text(encoding="utf-8"))
         entry_points = project["project"].get("entry-points", {}).get("omnitensor.workloads", {})
         for workload_id in entry_points:

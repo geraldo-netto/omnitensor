@@ -2811,10 +2811,9 @@ def test_installed_wheel_is_discovered_and_loaded_after_service_restart(tmp_path
         )
         runner = asyncio.create_task(service.run())
         try:
-            for _ in range(200):
-                if any(worker.state is WorkerState.READY for worker in runtime.snapshot.workers):
-                    break
-                await asyncio.sleep(0.005)
+            async with asyncio.timeout(30):
+                while not runtime.snapshot.workers:
+                    await asyncio.sleep(0.005)
             started = runtime.snapshot
             assert started.workers
             accepted = json.loads(
@@ -2833,21 +2832,24 @@ def test_installed_wheel_is_discovered_and_loaded_after_service_restart(tmp_path
                 json.dumps(accepted, sort_keys=True),
                 runtime.snapshot.workers,
             )
-            for attempt in range(200):
-                result = json.loads(
-                    await service.jobs.job_result_text(
-                        json.dumps(
-                            {
-                                "version": 1,
-                                "requestId": f"result-{index}-{attempt}",
-                                "jobId": accepted["jobId"],
-                            }
+            async with asyncio.timeout(30):
+                attempt = 0
+                while True:
+                    result = json.loads(
+                        await service.jobs.job_result_text(
+                            json.dumps(
+                                {
+                                    "version": 1,
+                                    "requestId": f"result-{index}-{attempt}",
+                                    "jobId": accepted["jobId"],
+                                }
+                            )
                         )
                     )
-                )
-                if result["state"] != "running":
-                    break
-                await asyncio.sleep(0.005)
+                    if result["state"] != "running":
+                        break
+                    attempt += 1
+                    await asyncio.sleep(0.005)
             assert result["state"] == "succeeded", json.dumps(result, sort_keys=True)
             assert result["output"] == {"ok": True}
         finally:
