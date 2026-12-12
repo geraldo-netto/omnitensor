@@ -72,6 +72,17 @@ venv (`.venv/bin/python`, `.venv/bin/pip`) for every command.
   old callers, data, or configuration keep working. Change every caller and break the old
   contract instead.
 
+## Which GPU a model runs on
+
+- Every model runs on the default GPU a person chose (`policy.defaultDeviceId`, set from
+  the desktop client with `set-default-device`) unless its workload pins another. Small
+  models are not an exception.
+- Never run a model on the GPU that drives the monitors, and never select a card by name
+  or enumeration index in a script, probe, benchmark, or evidence run. A hung compute
+  submission resets the whole card; on 2026-12-12 an evidence script that named the
+  display GPU took the desktop session down that way. Outside the service, read the
+  stored default device from the policy file and use that card.
+
 ## Quality gates
 
 - Whenever implementing or fixing code, add or update:
