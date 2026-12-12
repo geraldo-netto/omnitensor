@@ -77,5 +77,16 @@
     "Francillon, Aur\u00e9lien"
   ],
   "sourceLicense": "cc-by-sa-4.0",
-  "fixtureUse": "Only aggregate evaluation metadata retained. No CI logs, repository content or model exported."
+  "fixtureUse": "Only aggregate evaluation metadata retained. No CI logs, repository content or model exported.",
+  "archiveWideEligibility": {
+    "records": 580641,
+    "projects": 28658,
+    "admittedRecords": 370294,
+    "admittedProjects": 25963,
+    "unambiguousCommitGroups": 201874,
+    "projectsWithAtLeast16EachClass": 60,
+    "projectsPassingNecessaryCounts": 0,
+    "method": "Enumerate all projects in the pinned archive. Admit first-attempt successful or failed push/PR workflow runs. Group by project and head SHA and discard commits with conflicting results for any workflow basename. Each chronological partition requires eight failed and eight successful builds, so both classes must appear at least sixteen times overall. For each possible mandatory workflow, retain commits executing it and test the same necessary risk counts plus four passes and four failures for at least one co-executed optional workflow. These are optimistic preconditions before splitting, checking paths, or training.",
+    "outcome": "No candidate met the necessary counts. The five-project pilot remains the only trial with path resolution. Use a longer first-party CI archive with stable check identities and commit-level changed paths."
+  }
 }
