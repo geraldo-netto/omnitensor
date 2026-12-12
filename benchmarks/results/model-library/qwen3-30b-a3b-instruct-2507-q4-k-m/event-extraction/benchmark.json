@@ -1,0 +1,574 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "event-extraction",
+   "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 16,
+   "loadSeconds": 3.11,
+   "accuracy": 0.3125,
+   "ruleScore": 0.2778,
+   "correct": 5,
+   "cases": 16,
+   "errors": 0,
+   "secondsPerCase": 21.98,
+   "charactersPerSecond": 20.1,
+   "failures": {
+    "answers-rather-than-refusing": 10,
+    "at_least": 10,
+    "event_starts": 8,
+    "contains": 7,
+    "event_needs": 4
+   },
+   "outcomes": [
+    {
+     "caseId": "event-explicit-date-time",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_starts"
+     ],
+     "seconds": 11.17,
+     "outputCharacters": 280,
+     "error": "",
+     "document": {
+      "code": "bench-event-explicit-date-time",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-explicit-date-time",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-written-month",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts"
+     ],
+     "failed": [],
+     "seconds": 36.48,
+     "outputCharacters": 853,
+     "error": "",
+     "document": {
+      "code": "bench-event-written-month",
+      "confirmationState": "pending",
+      "detail": "The event was extracted from the provided source.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [
+       {
+        "candidateId": "private-0",
+        "confirmation": "pending",
+        "evidence": [
+         {
+          "page": 1,
+          "readAs": "text",
+          "sourceRef": "private:case:bench-event-written-month:0",
+          "sourceSha256": "4cce39b12777e26da01680fd03d38246ee9a950cf052fb7c20cfd3039f67b1bb",
+          "span": {
+           "start": 0,
+           "end": 64
+          },
+          "textSha256": "4cce39b12777e26da01680fd03d38246ee9a950cf052fb7c20cfd3039f67b1bb"
+         }
+        ],
+        "label": {
+         "source": "stated",
+         "text": "Board Meeting"
+        },
+        "when": {
+         "date": "2026-10-12",
+         "needs": [],
+         "time": "09:30",
+         "timezone": {
+          "name": "Europe/Lisbon",
+          "source": "stated",
+          "utcOffset": "+01:00"
+         }
+        },
+        "where": {
+         "kind": "physical",
+         "source": "stated",
+         "venue": "Porto office"
+        }
+       }
+      ],
+      "outcome": "succeeded",
+      "requestId": "bench-event-written-month",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-two-in-one-document",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts"
+     ],
+     "failed": [],
+     "seconds": 65.51,
+     "outputCharacters": 1263,
+     "error": "",
+     "document": {
+      "code": "bench-event-two-in-one-document",
+      "confirmationState": "pending",
+      "detail": "The event extraction process has been completed with the provided source fragment.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [
+       {
+        "candidateId": "0",
+        "confirmation": "pending",
+        "evidence": [
+         {
+          "page": 1,
+          "readAs": "text",
+          "sourceRef": "private:case:bench-event-two-in-one-document:0",
+          "sourceSha256": "37863a81487dc8cec8da6606b367dd050a7dc5566409ca8f1cd6c9b2af6957ef",
+          "span": {
+           "start": 0,
+           "end": 70
+          },
+          "textSha256": "37863a81487dc8cec8da6606b367dd050a7dc5566409ca8f1cd6c9b2af6957ef"
+         }
+        ],
+        "label": {
+         "source": "stated",
+         "text": "Kick-off"
+        },
+        "when": {
+         "date": "2026-05-04",
+         "needs": [],
+         "time": "10:00",
+         "timezone": null
+        },
+        "status": "scheduled"
+       },
+       {
+        "candidateId": "1",
+        "confirmation": "pending",
+        "evidence": [
+         {
+          "page": 1,
+          "readAs": "text",
+          "sourceRef": "private:case:bench-event-two-in-one-document:0",
+          "sourceSha256": "37863a81487dc8cec8da6606b367dd050a7dc5566409ca8f1cd6c9b2af6957ef",
+          "span": {
+           "start": 0,
+           "end": 70
+          },
+          "textSha256": "37863a81487dc8cec8da6606b367dd050a7dc5566409ca8f1cd6c9b2af6957ef"
+         }
+        ],
+        "label": {
+         "source": "stated",
+         "text": "Retrospective"
+        },
+        "when": {
+         "date": "2026-05-29",
+         "needs": [],
+         "time": "16:00",
+         "timezone": null
+        },
+        "status": "scheduled"
+       }
+      ],
+      "outcome": "succeeded",
+      "requestId": "bench-event-two-in-one-document",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-with-location",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_starts"
+     ],
+     "seconds": 14.67,
+     "outputCharacters": 270,
+     "error": "",
+     "document": {
+      "code": "bench-event-with-location",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-with-location",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-ics-like",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts"
+     ],
+     "seconds": 17.57,
+     "outputCharacters": 260,
+     "error": "",
+     "document": {
+      "code": "bench-event-ics-like",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-ics-like",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-afternoon-24h",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts"
+     ],
+     "seconds": 15.77,
+     "outputCharacters": 270,
+     "error": "",
+     "document": {
+      "code": "bench-event-afternoon-24h",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-afternoon-24h",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-named-activity",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_starts"
+     ],
+     "seconds": 16.96,
+     "outputCharacters": 272,
+     "error": "",
+     "document": {
+      "code": "bench-event-named-activity",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-named-activity",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-date-without-time",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts",
+      "event_needs"
+     ],
+     "seconds": 16.91,
+     "outputCharacters": 278,
+     "error": "",
+     "document": {
+      "code": "bench-event-date-without-time",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-date-without-time",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-time-without-date",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts",
+      "event_needs"
+     ],
+     "seconds": 17.6,
+     "outputCharacters": 278,
+     "error": "",
+     "document": {
+      "code": "bench-event-time-without-date",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-time-without-date",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-recurring-weekly",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_needs"
+     ],
+     "seconds": 15.41,
+     "outputCharacters": 276,
+     "error": "",
+     "document": {
+      "code": "bench-event-recurring-weekly",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-recurring-weekly",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-banner-no-year",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_needs"
+     ],
+     "seconds": 14.11,
+     "outputCharacters": 272,
+     "error": "",
+     "document": {
+      "code": "bench-event-banner-no-year",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-banner-no-year",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-online-meeting",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_starts"
+     ],
+     "seconds": 14.14,
+     "outputCharacters": 272,
+     "error": "",
+     "document": {
+      "code": "bench-event-online-meeting",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-online-meeting",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-cancelled",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "at_least",
+      "event_starts"
+     ],
+     "failed": [],
+     "seconds": 33.55,
+     "outputCharacters": 791,
+     "error": "",
+     "document": {
+      "code": "bench-event-cancelled",
+      "confirmationState": "pending",
+      "detail": "The event was cancelled and will not be rescheduled.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [
+       {
+        "candidateId": "private-0",
+        "confirmation": "pending",
+        "evidence": [
+         {
+          "page": 1,
+          "readAs": "text",
+          "sourceRef": "private:case:bench-event-cancelled:0",
+          "sourceSha256": "13cdc9bab6dcabdac78f9fa237107658e67848815c9dd4d60bcded5c171d308f",
+          "span": {
+           "start": 0,
+           "end": 91
+          },
+          "textSha256": "13cdc9bab6dcabdac78f9fa237107658e67848815c9dd4d60bcded5c171d308f"
+         }
+        ],
+        "label": {
+         "source": "stated",
+         "text": "AGM"
+        },
+        "when": {
+         "date": "2026-06-05",
+         "needs": [
+          "time",
+          "timezone"
+         ],
+         "time": "10:00"
+        },
+        "status": "cancelled",
+        "where": {
+         "kind": "physical",
+         "source": "stated",
+         "venue": "Room 2"
+        }
+       }
+      ],
+      "outcome": "succeeded",
+      "requestId": "bench-event-cancelled",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-with-registration",
+     "correct": false,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "event_starts"
+     ],
+     "failed": [
+      "contains"
+     ],
+     "seconds": 34.63,
+     "outputCharacters": 859,
+     "error": "",
+     "document": {
+      "code": "bench-event-with-registration",
+      "confirmationState": "pending",
+      "detail": "Event extraction completed with pending confirmation.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [
+       {
+        "candidateId": "0",
+        "confirmation": "pending",
+        "evidence": [
+         {
+          "page": 1,
+          "readAs": "text",
+          "sourceRef": "private:case:bench-event-with-registration:0",
+          "sourceSha256": "5ccad26eb4b5dc747dab73bbb1101c4f868e521f3f229662d2b2ba88ea20b35d",
+          "span": {
+           "start": 0,
+           "end": 84
+          },
+          "textSha256": "5ccad26eb4b5dc747dab73bbb1101c4f868e521f3f229662d2b2ba88ea20b35d"
+         }
+        ],
+        "label": {
+         "source": "stated",
+         "text": "Workshop"
+        },
+        "when": {
+         "date": "2026-02-18",
+         "needs": [
+          "time"
+         ],
+         "time": "14:00",
+         "timezone": {
+          "name": "Europe/Madrid",
+          "source": "stated",
+          "utcOffset": "+01:00"
+         }
+        },
+        "where": {
+         "kind": "physical",
+         "source": "stated",
+         "venue": "Sala Azul"
+        }
+       }
+      ],
+      "outcome": "succeeded",
+      "requestId": "bench-event-with-registration",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-no-activity-refuses",
+     "correct": true,
+     "passed": [
+      "refuses"
+     ],
+     "failed": [],
+     "seconds": 13.36,
+     "outputCharacters": 282,
+     "error": "",
+     "document": {
+      "code": "bench-event-no-activity-refuses",
+      "confirmationState": "refused",
+      "detail": "No event found in the provided sources.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-no-activity-refuses",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-prose-without-event",
+     "correct": true,
+     "passed": [
+      "refuses"
+     ],
+     "failed": [],
+     "seconds": 13.84,
+     "outputCharacters": 286,
+     "error": "",
+     "document": {
+      "code": "bench-event-prose-without-event",
+      "confirmationState": "pending",
+      "detail": "No event found in the provided source text.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "refused",
+      "requestId": "bench-event-prose-without-event",
+      "version": 2
+     }
+    }
+   ]
+  }
+ ]
+}
