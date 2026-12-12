@@ -1,0 +1,560 @@
+{
+  "sourceCommit": "f1b68f8bb6e6cf29bfc4f6e30dc2374dcef350eb",
+  "scope": [
+    "src/omnitensor/state.py",
+    "src/omnitensor/profile_selection.py",
+    "src/omnitensor/scheduler.py",
+    "src/omnitensor/dispatch_routing.py",
+    "src/omnitensor/device_lanes.py"
+  ],
+  "engine": "mutmut 3.7.0",
+  "operatorPolicy": "Project launcher, string literal mutations disabled",
+  "thresholdPercentPerCallable": 80,
+  "resultsSha256": "ac23420c4e25b9202bc02213b55fa95d78cc79aa38ddc5f86a1b90afb154ff5a",
+  "mutants": 719,
+  "outcomes": {
+    "killed": 651,
+    "survived": 51,
+    "timeout": 17
+  },
+  "callables": [
+    {
+      "selector": "omnitensor.device_lanes.x\u01c1DeviceLanes\u01c1__init__",
+      "mutants": 2,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.device_lanes.x\u01c1DeviceLanes\u01c1_device_aware",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.device_lanes.x\u01c1DeviceLanes\u01c1executor_for",
+      "mutants": 6,
+      "killed": 6,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.device_lanes.x\u01c1DeviceLanes\u01c1executors_for",
+      "mutants": 5,
+      "killed": 5,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.device_lanes.x\u01c1DeviceLanes\u01c1identity",
+      "mutants": 7,
+      "killed": 7,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.device_lanes.x\u01c1DeviceLanes\u01c1lane",
+      "mutants": 7,
+      "killed": 7,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_admit_plugin_job",
+      "mutants": 18,
+      "killed": 18,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_build_runners",
+      "mutants": 20,
+      "killed": 20,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_default_dispatcher",
+      "mutants": 23,
+      "killed": 19,
+      "survivingMutationIds": [
+        9,
+        10,
+        18,
+        19
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_job_authorized",
+      "mutants": 8,
+      "killed": 8,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_policy_admits",
+      "mutants": 5,
+      "killed": 5,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_policy_weight",
+      "mutants": 4,
+      "killed": 4,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_profile_permissions_missing",
+      "mutants": 12,
+      "killed": 12,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_profile_permitted",
+      "mutants": 15,
+      "killed": 15,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x_select_runtime_model",
+      "mutants": 12,
+      "killed": 12,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1CachedArtifactSource\u01c1__init__",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1CachedArtifactSource\u01c1resolve",
+      "mutants": 4,
+      "killed": 4,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1PluginAwareDispatcher\u01c1__init__",
+      "mutants": 14,
+      "killed": 13,
+      "survivingMutationIds": [
+        9
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1PluginAwareDispatcher\u01c1_plugin_ids",
+      "mutants": 2,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1PluginAwareDispatcher\u01c1_prepared_inference",
+      "mutants": 4,
+      "killed": 4,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1PluginAwareDispatcher\u01c1dispatch",
+      "mutants": 27,
+      "killed": 26,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [
+        11
+      ],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1PluginAwareDispatcher\u01c1dispatch_prepared",
+      "mutants": 10,
+      "killed": 10,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.dispatch_routing.x\u01c1PluginAwareDispatcher\u01c1prepare_lane",
+      "mutants": 2,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.profile_selection.x_plugin_profile_status",
+      "mutants": 19,
+      "killed": 17,
+      "survivingMutationIds": [
+        1,
+        18
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.profile_selection.x_plugin_profile_statuses",
+      "mutants": 18,
+      "killed": 16,
+      "survivingMutationIds": [
+        9,
+        15
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.profile_selection.x_policy_hold",
+      "mutants": 5,
+      "killed": 5,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.profile_selection.x_profile_status",
+      "mutants": 35,
+      "killed": 33,
+      "survivingMutationIds": [
+        13,
+        14
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.profile_selection.x_profile_statuses",
+      "mutants": 24,
+      "killed": 22,
+      "survivingMutationIds": [
+        8,
+        17
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x__runnable_model",
+      "mutants": 6,
+      "killed": 6,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x_runnable_model",
+      "mutants": 9,
+      "killed": 9,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x_select_backend",
+      "mutants": 46,
+      "killed": 45,
+      "survivingMutationIds": [
+        7
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1__init__",
+      "mutants": 19,
+      "killed": 19,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_cancel_queued",
+      "mutants": 2,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_clear_degradation",
+      "mutants": 3,
+      "killed": 3,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_degrade",
+      "mutants": 16,
+      "killed": 10,
+      "survivingMutationIds": [
+        2,
+        3,
+        4,
+        12,
+        14,
+        16
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_execute",
+      "mutants": 32,
+      "killed": 25,
+      "survivingMutationIds": [
+        23,
+        27,
+        29,
+        30,
+        31
+      ],
+      "timedOutMutationIds": [
+        19,
+        20
+      ],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_job_finished",
+      "mutants": 5,
+      "killed": 5,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_spawn_worker",
+      "mutants": 3,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [
+        3
+      ],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1_worker",
+      "mutants": 21,
+      "killed": 12,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [
+        1,
+        2,
+        3,
+        8,
+        10,
+        12,
+        13,
+        14,
+        15
+      ],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1degraded_backends",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1profile_stats",
+      "mutants": 21,
+      "killed": 20,
+      "survivingMutationIds": [
+        20
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1start",
+      "mutants": 3,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [
+        1,
+        2
+      ],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1stats",
+      "mutants": 1,
+      "killed": 1,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1stop",
+      "mutants": 8,
+      "killed": 8,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1submit",
+      "mutants": 16,
+      "killed": 16,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1tick",
+      "mutants": 29,
+      "killed": 23,
+      "survivingMutationIds": [
+        7,
+        8,
+        9,
+        10,
+        18,
+        20
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1Scheduler\u01c1update_executors",
+      "mutants": 24,
+      "killed": 21,
+      "survivingMutationIds": [
+        16
+      ],
+      "timedOutMutationIds": [
+        23,
+        24
+      ],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1_BackendQueue\u01c1__init__",
+      "mutants": 3,
+      "killed": 3,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1_BackendQueue\u01c1pop_weighted",
+      "mutants": 7,
+      "killed": 7,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.scheduler.x\u01c1_BackendQueue\u01c1push_job",
+      "mutants": 4,
+      "killed": 4,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.state.x__adopt_stored_profiles",
+      "mutants": 26,
+      "killed": 23,
+      "survivingMutationIds": [
+        4,
+        13,
+        23
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.state.x__clamp_weight",
+      "mutants": 10,
+      "killed": 10,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.state.x__sanitized_revision",
+      "mutants": 6,
+      "killed": 4,
+      "survivingMutationIds": [
+        4,
+        5
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.state.x\u01c1PolicyStore\u01c1__init__",
+      "mutants": 2,
+      "killed": 2,
+      "survivingMutationIds": [],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.state.x\u01c1PolicyStore\u01c1load",
+      "mutants": 74,
+      "killed": 62,
+      "survivingMutationIds": [
+        3,
+        4,
+        38,
+        39,
+        40,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    },
+    {
+      "selector": "omnitensor.state.x\u01c1PolicyStore\u01c1save",
+      "mutants": 12,
+      "killed": 11,
+      "survivingMutationIds": [
+        9
+      ],
+      "timedOutMutationIds": [],
+      "untested": {}
+    }
+  ]
+}
