@@ -28,7 +28,7 @@ from .plugins.telemetry import PluginTelemetryRegistry
 from .ports import InputAccess, PluginIdentitySource
 from .registry import bundled_workloads_path, load_workload_catalog
 from .snapshot import MAX_PUBLISHED_INPUT_ROOTS
-from .state import PolicyStore
+from .state import ACCELERATOR_KINDS, PolicyStore
 
 DEFAULT_STATE_PATH = paths.SNAPSHOT_PATH
 DEFAULT_POLICY_PATH = paths.POLICY_PATH
@@ -87,20 +87,6 @@ def _env_published_roots(
     return roots
 
 
-def _env_accelerator_device_ids(
-    environ: Mapping[str, str] | None = None,
-) -> dict[str, str]:
-    source = os.environ if environ is None else environ
-    names = {
-        "gpu": "OMNITENSOR_GPU_DEVICE",
-        "npu": "OMNITENSOR_NPU_DEVICE",
-        "tpu": "OMNITENSOR_TPU_DEVICE",
-    }
-    return {
-        backend: value for backend, name in names.items() if (value := source.get(name, "").strip())
-    }
-
-
 @dataclass(frozen=True)
 class ServiceEnvironment:
     """Validated path/device values at the process environment boundary."""
@@ -113,7 +99,6 @@ class ServiceEnvironment:
     grants_path: Path
     input_roots: tuple[Path, ...]
     selected_file_roots: tuple[Path, ...]
-    accelerator_device_ids: dict[str, str]
 
     @classmethod
     def read(cls, environ: Mapping[str, str] | None = None) -> ServiceEnvironment:
@@ -128,7 +113,6 @@ class ServiceEnvironment:
             grants_path=_env_path("OMNITENSOR_GRANTS_PATH", DEFAULT_GRANTS_PATH, environ),
             input_roots=_env_input_roots(environ),
             selected_file_roots=_env_selected_file_roots(environ),
-            accelerator_device_ids=_env_accelerator_device_ids(environ),
         )
 
     def service_options(self) -> dict[str, Any]:
@@ -141,7 +125,6 @@ class ServiceEnvironment:
             "grants_path": self.grants_path,
             "input_roots": self.input_roots,
             "selected_file_roots": self.selected_file_roots,
-            "accelerator_device_ids": self.accelerator_device_ids,
         }
 
 
@@ -164,7 +147,11 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
     )
 
     def accelerator_devices(profile_id=None):
-        return plugin_accelerator_devices(devices.devices, control.state.device_for(profile_id))
+        state = control.state
+        return plugin_accelerator_devices(
+            devices.devices,
+            {kind: state.device_for(profile_id, kind) for kind in ACCELERATOR_KINDS},
+        )
 
     runtime = _provided(
         options,
@@ -204,7 +191,7 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
         return ControlService(
             store,
             profile_exists=profile_exists,
-            gpu_device_ids=devices.gpu_ids,
+            device_ids=devices.ids_of,
             profile_models=getattr(runtime, "declared_artifacts", None),
             profile_configuration=getattr(runtime, "configuration_spec", None),
             settings_store=settings,
@@ -254,7 +241,6 @@ def build_service(
     host = build_host_ports(
         snapshot_path=snapshot,
         discovery_paths=options.pop("discovery_paths", None),
-        accelerator_device_ids=options.pop("accelerator_device_ids", None),
         discovery=options.pop("discovery", None),
         publisher=options.pop("publisher", None),
         transport=options.pop("transport", None),

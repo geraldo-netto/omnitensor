@@ -78,7 +78,7 @@ small:
 | Start or stop one workload | `apply-command` `set-profile-enabled` |
 | Pause everything | `apply-command` `set-paused` |
 | Prefer a card, set a weight | `apply-command` `set-profile-device`, `set-profile-weight` |
-| Choose the card every model uses unless a workload prefers another | `apply-command` `set-default-device` |
+| Choose the GPU, NPU or TPU every model of that kind uses unless a workload prefers another | `apply-command` `set-default-device` |
 | Choose the model a workload runs | `apply-command` `set-profile-model` |
 | Choose how many plugin jobs run at once | `apply-command` `set-plugin-slots` |
 | Choose how many model layers go on the GPU, for every workload or one | `apply-command` `set-gpu-layers`, `set-profile-gpu-layers` |

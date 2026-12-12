@@ -359,14 +359,104 @@
             "type": "null"
           },
           "value": {
-            "description": "The card every model runs on unless its profile pins another; null hands the choice back to the runtime.",
-            "anyOf": [
+            "description": "The device one accelerator kind's work runs on unless a profile pins another; a null deviceId hands that kind back to the runtime.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "deviceId"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "gpu",
+                  "npu",
+                  "tpu"
+                ]
+              },
+              "deviceId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "allOf": [
               {
-                "type": "string",
-                "pattern": "^gpu-renderD[0-9]{1,6}$"
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "gpu"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "deviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^gpu-renderD[0-9]{1,6}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
               },
               {
-                "type": "null"
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "npu"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "deviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^npu-accel[0-9]{1,6}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "tpu"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "deviceId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^tpu-(?:pcie-[0-9]{1,6}|usb)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
               }
             ]
           },

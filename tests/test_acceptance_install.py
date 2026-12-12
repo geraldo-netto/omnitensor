@@ -63,7 +63,7 @@ def acknowledgement(**changes):
             "profiles": {},
             "deviceChoices": {},
             "modelChoices": {},
-            "defaultDeviceId": None,
+            "defaultDevices": {},
             "pluginSlots": None,
             "gpuLayers": None,
             "gpuLayerChoices": {},

@@ -26,6 +26,14 @@ MAX_MODEL_CHOICES = 128
 # file keeps.
 MAX_PROFILES = None
 GPU_DEVICE_ID_PATTERN = re.compile(r"^gpu-renderD[0-9]{1,6}$")
+# Which device ids each accelerator kind publishes, as discovery spells them.
+# A default for a kind is one of that kind's ids, or it is not a default.
+DEVICE_ID_PATTERNS = {
+    "gpu": GPU_DEVICE_ID_PATTERN,
+    "npu": re.compile(r"^npu-accel[0-9]{1,6}$"),
+    "tpu": re.compile(r"^tpu-(?:pcie-[0-9]{1,6}|usb)$"),
+}
+ACCELERATOR_KINDS = tuple(DEVICE_ID_PATTERNS)
 # An artifact id as the manifests write them, which is what a model choice
 # names: the manifest pins the digest, so a choice this pattern accepts is
 # still refused unless that workload's manifest declares it.
@@ -67,11 +75,14 @@ class PolicyState:
     # what its qualification receipt defaults to — which is not the same fact
     # as having chosen that model, and a client draws the two differently.
     model_choices: dict[str, str] = field(default_factory=dict)
-    # The card every model runs on unless its profile pins another. Absent
-    # means the runtime chooses. A person sets it once for the whole desk: the
-    # card that drives the monitors is a poor place for a compute job, because
-    # one hung submission resets that card and takes the display server with it.
-    default_device: str | None = None
+    # The device each accelerator kind's work runs on unless a profile pins
+    # another, keyed by kind ("gpu", "npu", "tpu"). An absent kind means the
+    # runtime chooses. A person sets it once for the whole desk: the card that
+    # drives the monitors is a poor place for a compute job, because one hung
+    # submission resets that card and takes the display server with it. It
+    # replaced the unit variables OMNITENSOR_GPU_DEVICE, OMNITENSOR_NPU_DEVICE
+    # and OMNITENSOR_TPU_DEVICE, which no client could change (OMNI-0684).
+    default_devices: dict[str, str] = field(default_factory=dict)
     # How many plugin jobs may run at once across every plugin, when a person
     # chose. Absent means the runtime's own width. It was the unit environment
     # variable OMNITENSOR_PLUGIN_SLOTS, which no client could change (OMNI-0676).
@@ -85,14 +96,17 @@ class PolicyState:
     gpu_layer_choices: dict[str, int] = field(default_factory=dict)
     revision: int = 0
 
-    def device_for(self, profile_id: str | None) -> str | None:
-        """The card this profile's work runs on, or None when the runtime chooses.
+    def device_for(self, profile_id: str | None, kind: str = "gpu") -> str | None:
+        """The device this profile's work of one kind runs on, or None when the
+        runtime chooses.
 
-        A profile's own pin outranks the default, which is what makes the
-        default a default rather than a second pin to keep in agreement.
+        A profile's own pin outranks the default for its kind, which is what
+        makes the default a default rather than a second pin to keep in
+        agreement. Pins name GPUs only, so an NPU or TPU lane follows its
+        kind's default.
         """
-        own = None if profile_id is None else self.device_choices.get(profile_id)
-        return own if own is not None else self.default_device
+        own = None if profile_id is None or kind != "gpu" else self.device_choices.get(profile_id)
+        return own if own is not None else self.default_devices.get(kind)
 
     def gpu_layers_for(self, profile_id: str | None) -> int | None:
         """This profile's GPU layer budget, or None when the runtime chooses.
@@ -126,8 +140,8 @@ class PolicyState:
                 entry["gpuLayers"] = gpu_layers
             profiles[profile_id] = entry
         document = {"revision": self.revision, "paused": self.paused, "profiles": profiles}
-        if self.default_device is not None:
-            document["defaultDeviceId"] = self.default_device
+        if self.default_devices:
+            document["defaultDevices"] = dict(sorted(self.default_devices.items()))
         if self.plugin_slots is not None:
             document["pluginSlots"] = self.plugin_slots
         if self.gpu_layers is not None:
@@ -143,11 +157,17 @@ class PolicyState:
             },
             "deviceChoices": dict(sorted(self.device_choices.items())),
             "modelChoices": dict(sorted(self.model_choices.items())),
-            "defaultDeviceId": self.default_device,
+            "defaultDevices": dict(sorted(self.default_devices.items())),
             "pluginSlots": self.plugin_slots,
             "gpuLayers": self.gpu_layers,
             "gpuLayerChoices": dict(sorted(self.gpu_layer_choices.items())),
         }
+
+
+def default_device_valid(kind: object, device_id: object) -> bool:
+    """Whether ``device_id`` is spelled the way discovery spells ``kind``'s ids."""
+    pattern = DEVICE_ID_PATTERNS.get(kind) if isinstance(kind, str) else None
+    return pattern is not None and isinstance(device_id, str) and bool(pattern.fullmatch(device_id))
 
 
 def gpu_layers_value(value: object) -> int | None:
@@ -242,7 +262,8 @@ class PolicyStore:
             and isinstance(model_id, str)
             and MODEL_ID_PATTERN.fullmatch(model_id)
         }
-        default_device = raw.get("defaultDeviceId")
+        defaults = raw.get("defaultDevices")
+        defaults = defaults if isinstance(defaults, dict) else {}
         layer_choices = raw.get("gpuLayerChoices")
         layer_choices = layer_choices if isinstance(layer_choices, dict) else {}
         return PolicyState(
@@ -250,12 +271,11 @@ class PolicyStore:
             profiles=profiles,
             device_choices=dict(list(sanitized_choices.items())[:MAX_DEVICE_CHOICES]),
             model_choices=dict(list(sanitized_models.items())[:MAX_MODEL_CHOICES]),
-            default_device=(
-                default_device
-                if isinstance(default_device, str)
-                and GPU_DEVICE_ID_PATTERN.fullmatch(default_device)
-                else None
-            ),
+            default_devices={
+                kind: device_id
+                for kind, device_id in sorted(defaults.items())
+                if default_device_valid(kind, device_id)
+            },
             plugin_slots=plugin_slots_value(raw.get("pluginSlots")),
             gpu_layers=gpu_layers_value(raw.get("gpuLayers")),
             gpu_layer_choices={
@@ -277,7 +297,7 @@ class PolicyStore:
             },
             "deviceChoices": dict(sorted(state.device_choices.items())),
             "modelChoices": dict(sorted(state.model_choices.items())),
-            "defaultDeviceId": state.default_device,
+            "defaultDevices": dict(sorted(state.default_devices.items())),
             "pluginSlots": state.plugin_slots,
             "gpuLayers": state.gpu_layers,
             "gpuLayerChoices": dict(sorted(state.gpu_layer_choices.items())),

@@ -521,10 +521,24 @@
           "description": "Whether every profile is held. Runtime state: a pause that ended when a window closed would not be a pause.",
           "type": "boolean"
         },
-        "defaultDeviceId": {
-          "description": "The card every model runs on unless its profile pins another, when a person chose one. Absent means the runtime chooses. A profile's own deviceId outranks it.",
-          "type": "string",
-          "pattern": "^gpu-renderD[0-9]{1,6}$"
+        "defaultDevices": {
+          "description": "The device each accelerator kind's work runs on unless a profile pins another, keyed by kind, when a person chose one. An absent kind, or no defaultDevices, means the runtime chooses. A profile's own deviceId outranks the gpu default.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gpu": {
+              "type": "string",
+              "pattern": "^gpu-renderD[0-9]{1,6}$"
+            },
+            "npu": {
+              "type": "string",
+              "pattern": "^npu-accel[0-9]{1,6}$"
+            },
+            "tpu": {
+              "type": "string",
+              "pattern": "^tpu-(?:pcie-[0-9]{1,6}|usb)$"
+            }
+          }
         },
         "pluginSlots": {
           "description": "How many plugin jobs may run at once across every plugin, when a person chose. Absent means the runtime's own width.",

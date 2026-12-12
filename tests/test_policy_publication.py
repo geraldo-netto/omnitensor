@@ -125,13 +125,19 @@ class TestTheDocument:
         assert "deviceId" not in state.snapshot_document()["profiles"]["a"]
 
     def test_a_chosen_default_device_is_published_beside_the_pause(self):
-        state = PolicyState(default_device="gpu-renderD128", revision=2)
+        state = PolicyState(
+            default_devices={"npu": "npu-accel3", "gpu": "gpu-renderD128"}, revision=2
+        )
 
         assert state.snapshot_document() == {
             "revision": 2,
             "paused": False,
             "profiles": {},
-            "defaultDeviceId": "gpu-renderD128",
+            "defaultDevices": {"gpu": "gpu-renderD128", "npu": "npu-accel3"},
+        }
+        assert state.portfolio()["defaultDevices"] == {
+            "gpu": "gpu-renderD128",
+            "npu": "npu-accel3",
         }
 
     def test_chosen_plugin_slots_are_published_beside_the_pause(self):
@@ -200,7 +206,8 @@ class TestTheDocument:
 
     def test_no_default_device_publishes_no_key(self):
         """Absent means the runtime chooses, the same as on a profile."""
-        assert "defaultDeviceId" not in PolicyState().snapshot_document()
+        assert "defaultDevices" not in PolicyState().snapshot_document()
+        assert PolicyState().portfolio()["defaultDevices"] == {}
 
 
 class TestTheContract:
@@ -281,11 +288,25 @@ class TestWhatTheServicePublishes:
         """The window that offers the choice reads it back from here."""
         add_gpu(fake_nodes, node=128)
         snapshot, state = published(
-            fake_nodes, tmp_path, command("set-default-device", value="gpu-renderD128")
+            fake_nodes,
+            tmp_path,
+            command("set-default-device", value={"kind": "gpu", "deviceId": "gpu-renderD128"}),
         )
 
-        assert snapshot["policy"]["defaultDeviceId"] == "gpu-renderD128"
-        assert state.default_device == "gpu-renderD128"
+        assert snapshot["policy"]["defaultDevices"] == {"gpu": "gpu-renderD128"}
+        assert state.default_devices == {"gpu": "gpu-renderD128"}
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+    def test_a_chosen_npu_default_is_published_and_contract_valid(self, fake_nodes, tmp_path):
+        """OMNI-0684: a fake NPU, since this host has none; `published` adds one."""
+        snapshot, state = published(
+            fake_nodes,
+            tmp_path,
+            command("set-default-device", value={"kind": "npu", "deviceId": "npu-accel0"}),
+        )
+
+        assert snapshot["policy"]["defaultDevices"] == {"npu": "npu-accel0"}
+        assert state.device_for(PROFILE, "npu") == "npu-accel0"
         assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
     def test_pausing_everything_is_published_as_runtime_state(self, fake_nodes, tmp_path):

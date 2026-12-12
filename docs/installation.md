@@ -131,47 +131,38 @@ external plugin worker with only that node leased into its sandbox. A saved
 choice that disappears stays visible in the portfolio but makes that profile
 unavailable; it never falls through to another GPU.
 
-A client can also choose one GPU for every model. Send `set-default-device`
-with a `null` profile ID and a currently published `gpu-renderD*` value; send
-`null` to hand the choice back to the runtime. The acknowledgement carries it at
-`portfolio.defaultDeviceId` and the snapshot at `policy.defaultDeviceId`. A
-profile's own `set-profile-device` choice outranks the default; a profile with
-none follows it, and an external plugin worker that followed the old default is
-rebuilt on the new one. Choose a card that does not drive the monitors: a hung
-compute submission resets the whole card, and the display server on it dies
-with the reset.
+A client can also choose one device per accelerator kind for every model.
+Send `set-default-device` with a `null` profile ID and a value of
+`{"kind": "gpu", "deviceId": "gpu-renderD128"}` — the kind is `gpu`, `npu` or
+`tpu`, and the device a currently published ID of that kind; a `null`
+`deviceId` hands that kind back to the runtime. The acknowledgement carries
+the defaults at `portfolio.defaultDevices` and the snapshot at
+`policy.defaultDevices`, keyed by kind. A profile's own `set-profile-device`
+choice outranks the GPU default; a profile with none follows it, and an
+external plugin worker that followed the old default is rebuilt on the new
+one. The NPU and TPU defaults choose which detected device that backend's
+executor stands for and which NPU node a plugin worker mounts; a default that
+is not detected leaves that backend unavailable rather than moving work to
+another device. Choose a GPU that does not drive the monitors: a hung compute
+submission resets the whole card, and the display server on it dies with the
+reset.
 
 With no default stored and no pin, the runtime chooses for itself: the first
 GPU that drives no display — its `boot_vga` reads 0 and none of its connectors
-is connected — and only when every GPU drives one, the first render node. The
-published device list keeps its discovery order; the choice is not made by
-reordering it. A monitor plugged into or pulled from a card can move that
-choice, and the plugin workers following it are rebuilt on the new card. Tools
-that load a model outside the service (the benchmark, the prompt trial, the
-document-model and numeric producers) read the stored default from the policy
-file and fall back to the same rule.
+is connected — and only when every GPU drives one, the first render node; for
+an NPU or a TPU, the first detected. The published device list keeps its
+discovery order; the choice is not made by reordering it. A monitor plugged
+into or pulled from a card can move that choice, and the plugin workers
+following it are rebuilt on the new card. Tools that load a model outside the
+service (the benchmark, the prompt trial, the document-model and numeric
+producers) read the stored GPU default from the policy file and fall back to
+the same rule.
 
-For a host-wide default, set its published runtime ID rather than a
-Vulkan/OpenVINO enumeration index:
-
-```sh
-systemctl --user edit omnitensor.service
-# [Service]
-# Environment=OMNITENSOR_GPU_DEVICE=gpu-renderD129
-# Environment=OMNITENSOR_NPU_DEVICE=npu-accel3
-# Environment=OMNITENSOR_TPU_DEVICE=tpu-pcie-2
-systemctl --user daemon-reload
-systemctl --user restart omnitensor.service
-```
-
-Each setting is optional and independent. The GPU setting orders the matching
-GPU first while still publishing every detected GPU for per-profile selection,
-but the runtime's own choice still skips a GPU that drives a display while
-another does not; prefer `set-default-device`, which a client can change;
-a stale, mistyped, or wrong-host ID matches no preferred device. Remove the
-override to restore automatic ordering. Core executors follow rediscovery and
-installed external workers are automatically rebuilt when the selected device
-map or detected device set changes.
+The unit environment variables `OMNITENSOR_GPU_DEVICE`,
+`OMNITENSOR_NPU_DEVICE` and `OMNITENSOR_TPU_DEVICE` are gone; a value left in
+a drop-in is ignored. Core executors follow rediscovery and installed
+external workers are automatically rebuilt when the detected device set
+changes.
 
 Selecting a node does not transfer historical measurements to another device
 family or runtime stack. The Qwen receipt records native runtime hashes and

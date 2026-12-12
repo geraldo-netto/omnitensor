@@ -205,6 +205,16 @@ class InstalledPluginRuntime:
     def snapshot(self) -> InstalledPluginSnapshot:
         return InstalledPluginSnapshot(self._snapshot.catalog, self._supervisor.statuses())
 
+    def plugins_using_accelerator(self, kind: str) -> frozenset[str]:
+        """The external plugins whose manifest declares this kind of accelerator."""
+        permission = f"accelerator:{kind}"
+        return frozenset(
+            plugin.plugin_id
+            for plugin in self._snapshot.catalog.plugins
+            if plugin.source is PluginSource.EXTERNAL
+            and permission in plugin.manifest["plugin"]["permissions"]
+        )
+
     def plugin_ids(self) -> frozenset[str]:
         """Accepted executable identities, without importing their code."""
         return frozenset(

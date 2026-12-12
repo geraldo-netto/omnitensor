@@ -103,13 +103,8 @@ def _numbered_nodes(root: Path, pattern: re.Pattern[str]) -> tuple[tuple[int, Pa
     return tuple(sorted(matched, key=lambda item: (item[0], item[1].name)))
 
 
-def _selected(candidates: list[Device], selected_id: str | None) -> Device | None:
-    if selected_id is None:
-        return candidates[0] if candidates else None
-    return next((device for device in candidates if device.id == selected_id), None)
-
-
-def detect_tpu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device | None:
+def detect_tpus(paths: DiscoveryPaths) -> tuple[Device, ...]:
+    """Every Coral Edge TPU, PCIe first, in discovery order."""
     candidates = []
     for index, _node in _numbered_nodes(paths.dev, _PCIE_NODE):
         suffix = "" if index == 0 else f" {index + 1}"
@@ -145,7 +140,7 @@ def detect_tpu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device 
                 )
             )
             break
-    return _selected(candidates, selected_id)
+    return tuple(candidates)
 
 
 def _detect_node(
@@ -169,7 +164,8 @@ def _detect_node(
     )
 
 
-def detect_npu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device | None:
+def detect_npus(paths: DiscoveryPaths) -> tuple[Device, ...]:
+    """Every NPU behind an accel node, in discovery order."""
     candidates = []
     for index, node in _numbered_nodes(paths.dev / "accel", _ACCEL_NODE):
         device = _detect_node(
@@ -183,7 +179,7 @@ def detect_npu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device 
         )
         if device is not None:
             candidates.append(device)
-    return _selected(candidates, selected_id)
+    return tuple(candidates)
 
 
 def drives_display(sys_root: Path, node: str) -> bool:
@@ -239,26 +235,17 @@ def detect_gpus(paths: DiscoveryPaths) -> tuple[Device, ...]:
     return tuple(candidates)
 
 
-def detect_gpu(paths: DiscoveryPaths, selected_id: str | None = None) -> Device | None:
-    return _selected(list(detect_gpus(paths)), selected_id)
+def detect_devices(paths: DiscoveryPaths | None = None) -> list[Device]:
+    """Detect every GPU, NPU and TPU, in discovery order.
 
-
-def detect_devices(
-    paths: DiscoveryPaths | None = None,
-    selected_ids: dict[str, str] | None = None,
-) -> list[Device]:
-    """Detect every selectable GPU and the TPU/NPU defaults, in preference order."""
+    Which one of a kind a workload uses is policy — a profile's pin, else the
+    default a person chose for that kind (``policy.defaultDevices``), else the
+    runtime's own choice — and not the order of this list. The unit variables
+    that reordered it (OMNITENSOR_GPU_DEVICE, _NPU_DEVICE, _TPU_DEVICE) are
+    gone (OMNI-0684).
+    """
     resolved = paths or DiscoveryPaths()
-    selectors = selected_ids or {}
-    gpus = list(detect_gpus(resolved))
-    selected_gpu = selectors.get("gpu")
-    if selected_gpu is not None:
-        gpus.sort(key=lambda device: (device.id != selected_gpu, device.id))
-    found = [
-        detect_npu(resolved, selectors.get("npu")),
-        detect_tpu(resolved, selectors.get("tpu")),
-    ]
-    return gpus + [device for device in found if device is not None]
+    return [*detect_gpus(resolved), *detect_npus(resolved), *detect_tpus(resolved)]
 
 
 def device_utilization(paths: DiscoveryPaths, device: Device) -> float | None:

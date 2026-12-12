@@ -370,13 +370,13 @@ Set `OMNITENSOR_ARTIFACT_ROOT` for the service to the same absolute store if it
 is not using the default. Never replace a file below the store in place; a
 changed primary or companion digest makes the provider unavailable.
 
-On a host with more than one GPU, enumerate its render nodes and set
-`OMNITENSOR_GPU_DEVICE` to the desired host-local runtime ID as described in
+On a host with more than one GPU, enumerate its render nodes and choose the
+default GPU from the desktop client (`set-default-device`), as described in
 [Select an accelerator on multi-device hosts](installation.md#select-an-accelerator-on-multi-device-hosts).
 Do not copy a `renderD*` value from another computer: Linux node numbers are
 host-local and the service derives the selected node's major/minor and exact
-sysfs identity at runtime. Restart the service after changing the selection or
-after GPU hotplug so each external-worker sandbox is rebuilt. This provider
+sysfs identity at runtime. A changed default, or a GPU hotplug, rebuilds each
+external-worker sandbox that follows it. This provider
 starts only when llama.cpp proves a positive Vulkan layer offload on the
 selected GPU without a reported CPU fallback — that is the live hardware gate.
 The service defaults to all layers; see [GPU layer placement](installation.md#gpu-layer-placement)

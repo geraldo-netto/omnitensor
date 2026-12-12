@@ -90,6 +90,7 @@ from .plugins.summaries import ResultSummaryRegistry
 from .plugins.telemetry import PluginTelemetryRegistry
 from .ports import (
     AcceleratorReloadableRuntime,
+    AcceleratorUsers,
     DeviceChangeSource,
     InputAccess,
     PluginIdentitySource,
@@ -205,7 +206,9 @@ class OmniTensorService:
         self._devices = devices
         if not self._devices:
             self._devices.replace(self._discovery.detect())
-        self._executors = build_executors(self._devices.devices)
+        self._executors = build_executors(
+            self._devices.devices, defaults=self.control.state.default_devices
+        )
         self._lanes = DeviceLanes(lambda: self._executors, self._gpu_device_choice)
         self._scheduler = Scheduler(
             self._executors.scheduler_executors(),
@@ -213,6 +216,7 @@ class OmniTensorService:
             admits=self._admits,
         )
         self._last_devices = self._effective_devices()
+        self._last_accelerator_defaults = self._accelerator_defaults()
         self._last_model_choices = dict(self.control.state.model_choices)
         self._last_gpu_layers = self._gpu_layer_policy()
         # One owner for the rule that a worker's device mount is immutable:
@@ -337,7 +341,10 @@ class OmniTensorService:
         self._plugin_queue.set_max_concurrent(self._plugin_slots())
         self._plugin_queue.kick()
         changed_profiles = (
-            self._changed_choices() | self._changed_models() | self._changed_gpu_layers()
+            self._changed_choices()
+            | self._changed_models()
+            | self._changed_gpu_layers()
+            | self._changed_accelerator_defaults()
         )
         plugin_profiles = changed_profiles & self._plugin_ids()
         if plugin_profiles:
@@ -362,13 +369,53 @@ class OmniTensorService:
     def _automatic_followers(self) -> set[str]:
         """The plugin workers on the runtime's own choice of GPU: no pin, no default."""
         state = self.control.state
-        if state.default_device is not None:
+        if state.device_for(None) is not None:
             return set()
         return self._plugin_ids() - set(state.device_choices)
 
     def _effective_devices(self) -> tuple[str | None, dict[str, str]]:
         state = self.control.state
-        return state.default_device, dict(state.device_choices)
+        return state.device_for(None), dict(state.device_choices)
+
+    def _accelerator_defaults(self) -> dict[str, str]:
+        """The NPU and TPU defaults: which device each backend's one executor is."""
+        defaults = self.control.state.default_devices
+        return {kind: defaults[kind] for kind in ("npu", "tpu") if kind in defaults}
+
+    def _changed_accelerator_defaults(self) -> set[str]:
+        """Rebind the NPU and TPU executors to a changed default, and say whose
+        worker mounts a device that moved.
+
+        An NPU or TPU backend has one executor, standing for one device; a
+        changed default is a different device, so the executors are rebuilt
+        the way a hotplug rebuilds them. A plugin worker's device mount is
+        immutable, so each plugin that declares the kind is replaced.
+        """
+        current = self._accelerator_defaults()
+        previous = self._last_accelerator_defaults
+        if current == previous:
+            return set()
+        self._last_accelerator_defaults = current
+        self._executors = build_executors(
+            self._devices.devices,
+            defaults=self.control.state.default_devices,
+            previous_devices=list(self._devices.devices),
+            previous_executors=self._executors,
+        )
+        self._scheduler.update_executors(self._executors.scheduler_executors())
+        moved = {
+            kind for kind in set(current) | set(previous) if current.get(kind) != previous.get(kind)
+        }
+        runtime = self._plugin_runtime
+        plugins = self._plugin_ids()
+        if not isinstance(runtime, AcceleratorUsers):
+            return set(plugins)
+        return {
+            plugin_id
+            for kind in moved
+            for plugin_id in runtime.plugins_using_accelerator(kind)
+            if plugin_id in plugins
+        }
 
     def _changed_choices(self) -> set[str]:
         """Which profiles now run on a different card than they were told to.
@@ -812,6 +859,7 @@ class OmniTensorService:
         automatic_moved = gpu_for(previous, None) != gpu_for(devices, None)
         self._executors = build_executors(
             devices,
+            defaults=self.control.state.default_devices,
             previous_devices=previous,
             previous_executors=self._executors,
         )

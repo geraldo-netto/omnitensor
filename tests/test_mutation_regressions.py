@@ -16,9 +16,9 @@ from conftest import sample_manifest, snapshot_blocks, write_workload
 from omnitensor.control import CONTROL_VERSION, ControlService, build_control_service
 from omnitensor.discovery import (
     DiscoveryPaths,
-    detect_gpu,
-    detect_npu,
-    detect_tpu,
+    detect_gpus,
+    detect_npus,
+    detect_tpus,
     device_utilization,
 )
 from omnitensor.executors.base import (
@@ -187,7 +187,7 @@ def test_policy_save_writes_the_complete_policy_document(tmp_path):
         )
     )
     assert json.loads(path.read_text()) == {
-        "defaultDeviceId": None,
+        "defaultDevices": {},
         "deviceChoices": {},
         "gpuLayerChoices": {},
         "gpuLayers": None,
@@ -352,7 +352,7 @@ def paths(tmp_path) -> DiscoveryPaths:
 def test_tpu_pcie_index_and_naming_are_exact(tmp_path):
     nodes = paths(tmp_path)
     (nodes.dev / "apex_3").touch()
-    device = detect_tpu(nodes)
+    device = detect_tpus(nodes)[0]
     assert device.id == "tpu-pcie-3"
     assert device.name == "Coral PCIe Edge TPU 4"
     assert device.kind == "pcie"
@@ -370,12 +370,12 @@ def test_tpu_pcie_selection_survives_lower_numbered_nodes_appearing(tmp_path):
 
     nodes = paths(tmp_path)
     (nodes.dev / "apex_80").touch()
-    assert detect_tpu(nodes).id == "tpu-pcie-80"
+    assert detect_tpus(nodes)[0].id == "tpu-pcie-80"
     for index in range(8):
         (nodes.dev / f"apex_{index}").touch()
-    assert detect_tpu(nodes, "tpu-pcie-80").id == "tpu-pcie-80"
-    # Unselected, the lowest-numbered node still wins, so the default is stable.
-    assert detect_tpu(nodes).id == "tpu-pcie-0"
+    assert "tpu-pcie-80" in [device.id for device in detect_tpus(nodes)]
+    # The lowest-numbered node is still first, so the runtime's own choice is stable.
+    assert detect_tpus(nodes)[0].id == "tpu-pcie-0"
 
 
 def test_tpu_usb_identities_are_exact(tmp_path):
@@ -384,7 +384,7 @@ def test_tpu_usb_identities_are_exact(tmp_path):
     device_dir.mkdir(parents=True)
     (device_dir / "idVendor").write_text("1A6E\n")
     (device_dir / "idProduct").write_text("089A\n")
-    device = detect_tpu(nodes)
+    device = detect_tpus(nodes)[0]
     assert device.id == "tpu-usb"
     assert device.name == "Coral USB Accelerator (DFU)"
     assert device.kind == "usb"
@@ -398,9 +398,9 @@ def test_vendor_read_truncates_to_32_characters_and_replaces_bad_bytes(tmp_path)
     vendor_dir = nodes.sys / "class/accel/accel0/device"
     vendor_dir.mkdir(parents=True)
     (vendor_dir / "vendor").write_text("x" * 40)
-    assert detect_npu(nodes).vendor == "x" * 32
+    assert detect_npus(nodes)[0].vendor == "x" * 32
     (vendor_dir / "vendor").write_bytes(b"\xff\xfe")
-    assert detect_npu(nodes).vendor == "��"
+    assert detect_npus(nodes)[0].vendor == "��"
 
 
 def test_gpu_selection_survives_lower_numbered_render_nodes_appearing(tmp_path):
@@ -409,13 +409,13 @@ def test_gpu_selection_survives_lower_numbered_render_nodes_appearing(tmp_path):
     nodes = paths(tmp_path)
     (nodes.dev / "dri").mkdir()
     (nodes.dev / "dri/renderD913").touch()
-    device = detect_gpu(nodes)
+    device = detect_gpus(nodes)[0]
     assert device.id == "gpu-renderD913"
     assert device.kind == "dri"
     for node in range(128, 136):
         (nodes.dev / f"dri/renderD{node}").touch()
-    assert detect_gpu(nodes, "gpu-renderD913").id == "gpu-renderD913"
-    assert detect_gpu(nodes).id == "gpu-renderD128"
+    assert "gpu-renderD913" in [device.id for device in detect_gpus(nodes)]
+    assert detect_gpus(nodes)[0].id == "gpu-renderD128"
 
 
 def test_utilization_clamps_negative_and_overflow_values(tmp_path):
@@ -424,7 +424,7 @@ def test_utilization_clamps_negative_and_overflow_values(tmp_path):
     (nodes.dev / "dri/renderD128").touch()
     gpu_dir = nodes.sys / "class/drm/renderD128/device"
     gpu_dir.mkdir(parents=True)
-    device = detect_gpu(nodes)
+    device = detect_gpus(nodes)[0]
     (gpu_dir / "gpu_busy_percent").write_text("-5")
     assert device_utilization(nodes, device) == 0.0
     (gpu_dir / "gpu_busy_percent").write_text("250")

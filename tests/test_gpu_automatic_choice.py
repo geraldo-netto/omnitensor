@@ -67,7 +67,7 @@ def test_no_gpu_queues_on_the_backend_name():
 
 def test_a_plugin_worker_without_a_choice_is_given_the_quiet_card():
     assert plugin_accelerator_devices([MONITOR, QUIET]) == {"gpu": Path("/dev/dri/renderD129")}
-    assert plugin_accelerator_devices([MONITOR, QUIET], MONITOR.id) == {
+    assert plugin_accelerator_devices([MONITOR, QUIET], {"gpu": MONITOR.id}) == {
         "gpu": Path("/dev/dri/renderD128")
     }
-    assert plugin_accelerator_devices([MONITOR, QUIET], "gpu-renderD140") == {}
+    assert plugin_accelerator_devices([MONITOR, QUIET], {"gpu": "gpu-renderD140"}) == {}

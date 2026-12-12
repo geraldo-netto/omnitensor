@@ -215,13 +215,15 @@ def test_the_default_gpu_routes_every_profile_that_pins_none(fake_nodes, tmp_pat
     acknowledgement = json.loads(
         asyncio.run(
             service.control.apply_command_text(
-                _device_command("set-default-device", None, "gpu-renderD129", 0)
+                _device_command(
+                    "set-default-device", None, {"kind": "gpu", "deviceId": "gpu-renderD129"}, 0
+                )
             )
         )
     )
 
     assert acknowledgement["status"] == "applied"
-    assert acknowledgement["portfolio"]["defaultDeviceId"] == "gpu-renderD129"
+    assert acknowledgement["portfolio"]["defaultDevices"] == {"gpu": "gpu-renderD129"}
     assert (
         service._executor_view("sample-workload")["gpu"]
         is service._executors.device_executors["gpu-renderD129"]
@@ -242,7 +244,9 @@ def test_a_profiles_own_gpu_outranks_the_default(fake_nodes, tmp_path):
 
     async def scenario():
         await service.control.apply_command_text(
-            _device_command("set-default-device", None, "gpu-renderD129", 0)
+            _device_command(
+                "set-default-device", None, {"kind": "gpu", "deviceId": "gpu-renderD129"}, 0
+            )
         )
         await service.control.apply_command_text(
             _device_command("set-profile-device", "sample-workload", "gpu-renderD128", 1)
@@ -273,7 +277,7 @@ def test_a_changed_default_replaces_the_workers_that_followed_it(fake_nodes, tmp
     service.control.state.device_choices["pinned"] = "gpu-renderD128"
     service._last_devices = service._effective_devices()
 
-    service.control.state.default_device = "gpu-renderD129"
+    service.control.state.default_devices["gpu"] = "gpu-renderD129"
 
     assert service._changed_choices() == {"follows"}
     # Asked again with nothing new, nothing is replaced twice.
@@ -285,7 +289,7 @@ def test_pinning_a_profile_to_the_card_it_already_followed_replaces_nothing(fake
     add_gpu(fake_nodes, node=129)
     service = build_service(fake_nodes, tmp_path)
     service._plugin_ids = lambda: frozenset({"follows"})
-    service.control.state.default_device = "gpu-renderD129"
+    service.control.state.default_devices["gpu"] = "gpu-renderD129"
     service._last_devices = service._effective_devices()
 
     service.control.state.device_choices["follows"] = "gpu-renderD129"

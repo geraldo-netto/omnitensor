@@ -11,7 +11,7 @@ which card was the monitors'.
 So there is one answer, and the service and the tools both ask it:
 
 1. a card someone named — a workload's own pin, the default a person stored
-   (``policy.defaultDeviceId``), or a render node given on a command line;
+   (``policy.defaultDevices.gpu``), or a render node given on a command line;
 2. otherwise the first GPU that drives no display;
 3. otherwise the first GPU in discovery order, which is what there was before.
 
@@ -64,7 +64,7 @@ def stored_default_device(policy_path: Path | str | None = None) -> str | None:
     is ignored here too. No file, or no choice in it, is None.
     """
     path = Path(policy_path or paths.POLICY_PATH).expanduser()
-    return PolicyStore(path, {}).load().default_device
+    return PolicyStore(path, {}).load().device_for(None)
 
 
 def chosen_gpu(

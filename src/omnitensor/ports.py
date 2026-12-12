@@ -210,6 +210,13 @@ class PluginSettingsSource(Protocol):
 
 
 @runtime_checkable
+class AcceleratorUsers(Protocol):
+    """A plugin runtime that can say which plugins mount a kind of accelerator."""
+
+    def plugins_using_accelerator(self, kind: str) -> Collection[str]: ...
+
+
+@runtime_checkable
 class AcceleratorReloadableRuntime(Protocol):
     """A plugin runtime whose worker sandboxes can adopt new device leases."""
 

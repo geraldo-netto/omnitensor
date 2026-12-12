@@ -32,6 +32,7 @@ from .state import (
     PolicyState,
     PolicyStore,
     ProfilePolicy,
+    default_device_valid,
     gpu_layers_value,
     plugin_slots_value,
 )
@@ -87,7 +88,7 @@ class ControlService:
         on_applied=None,
         *,
         profile_exists=None,
-        gpu_device_ids=None,
+        device_ids=None,
         profile_models=None,
         profile_configuration=None,
         settings_store=None,
@@ -96,7 +97,9 @@ class ControlService:
         self._store = store
         self._on_applied = on_applied
         self._profile_exists = profile_exists
-        self._gpu_device_ids = gpu_device_ids or (lambda: ())
+        # The detected device ids of one accelerator kind ("gpu", "npu",
+        # "tpu"): what a pin or a default may name.
+        self._device_ids = device_ids or (lambda _kind: ())
         # Which models a profile may be given, from the artifacts its manifest
         # pins. A model no manifest declares has no verified digest here, so
         # choosing it could only ever end at a worker that refuses to start.
@@ -448,7 +451,7 @@ class ControlService:
     def _device_choice_error(self, device_id: str | None) -> str | None:
         if device_id is None:
             return None
-        if device_id not in set(self._gpu_device_ids()):
+        if device_id not in set(self._device_ids("gpu")):
             return f"GPU device is unavailable: {device_id}"
         return None
 
@@ -481,17 +484,24 @@ class ControlService:
             state.model_choices[profile_id] = model_id
         return None
 
-    def _set_default_device(self, state: PolicyState, device_id: str | None) -> str | None:
-        """Choose the card every model runs on unless its profile pins another.
+    def _set_default_device(self, state: PolicyState, value: dict) -> str | None:
+        """Choose the device one accelerator kind's work runs on unless a
+        profile pins another; a null device hands that kind back to the runtime.
 
-        Refused for a card that is not here, the same way a profile's pin is:
-        a default naming an absent card would make every unpinned workload
-        unavailable at once, and the person who set it would be told nothing.
+        Refused for a device of that kind that is not here, the same way a
+        profile's pin is: a default naming an absent device would make every
+        unpinned workload of that kind unavailable at once, and the person who
+        set it would be told nothing.
         """
-        error = self._device_choice_error(device_id)
-        if error is not None:
-            return error
-        state.default_device = device_id
+        kind, device_id = value["kind"], value["deviceId"]
+        if device_id is None:
+            state.default_devices.pop(kind, None)
+            return None
+        if not default_device_valid(kind, device_id) or device_id not in set(
+            self._device_ids(kind)
+        ):
+            return f"{kind.upper()} device is unavailable: {device_id}"
+        state.default_devices[kind] = device_id
         return None
 
     def _set_profile_device(
@@ -531,7 +541,7 @@ def build_control_service(
     defaults: dict[str, ProfilePolicy],
     *,
     profile_exists=None,
-    gpu_device_ids=None,
+    device_ids=None,
     profile_models=None,
     profile_configuration=None,
     settings_store=None,
@@ -549,7 +559,7 @@ def build_control_service(
     return ControlService(
         PolicyStore(state_path, defaults),
         profile_exists=profile_exists,
-        gpu_device_ids=gpu_device_ids,
+        device_ids=device_ids,
         profile_configuration=profile_configuration,
         settings_store=settings_store,
         on_configuration_applied=on_configuration_applied,

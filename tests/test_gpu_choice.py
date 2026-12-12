@@ -59,7 +59,7 @@ def desk(fake_nodes):
 
 def _policy(tmp_path, default):
     path = tmp_path / "policy.json"
-    path.write_text(json.dumps({"defaultDeviceId": default}), encoding="utf-8")
+    path.write_text(json.dumps({"defaultDevices": {"gpu": default}}), encoding="utf-8")
     return path
 
 

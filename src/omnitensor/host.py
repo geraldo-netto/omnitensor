@@ -21,16 +21,11 @@ from .socket_transport import SocketControlTransport
 class SysfsDeviceDiscovery:
     """:class:`~omnitensor.ports.DeviceDiscovery` over kernel device nodes."""
 
-    def __init__(
-        self,
-        paths: DiscoveryPaths | None = None,
-        selected_ids: dict[str, str] | None = None,
-    ) -> None:
+    def __init__(self, paths: DiscoveryPaths | None = None) -> None:
         self._paths = paths or DiscoveryPaths()
-        self._selected_ids = dict(selected_ids or {})
 
     def detect(self) -> list[Device]:
-        return detect_devices(self._paths, self._selected_ids)
+        return detect_devices(self._paths)
 
     def utilization(self, device: Device) -> float | None:
         return device_utilization(self._paths, device)
@@ -104,16 +99,13 @@ def build_host_ports(
     *,
     snapshot_path: Path,
     discovery_paths: DiscoveryPaths | None = None,
-    accelerator_device_ids: dict[str, str] | None = None,
     discovery: DeviceDiscovery | None = None,
     publisher: SnapshotPublisher | None = None,
     transport: ControlTransport | None = None,
 ) -> HostPorts:
     """Compose production adapters while preserving explicitly injected ports."""
     if discovery is None:
-        discovery = EventDrivenDeviceDiscovery(
-            SysfsDeviceDiscovery(discovery_paths, accelerator_device_ids)
-        )
+        discovery = EventDrivenDeviceDiscovery(SysfsDeviceDiscovery(discovery_paths))
     return HostPorts(
         discovery=discovery,
         publisher=FileSnapshotPublisher(snapshot_path) if publisher is None else publisher,

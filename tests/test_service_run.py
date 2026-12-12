@@ -265,7 +265,7 @@ def test_omni_0678_a_monitor_moving_the_automatic_gpu_rebuilds_its_followers(tmp
     assert reloads == [{"follower"}]
     assert service._executors.lane_key("gpu", None) == other.id
 
-    service.control.state.default_device = other.id
+    service.control.state.default_devices["gpu"] = other.id
     discovery.devices = [quiet, other]
     service._apply_discovery()
 
@@ -1006,11 +1006,11 @@ def test_sysfs_discovery_adapter_detects_and_reads_utilization(fake_nodes):
     add_pcie_tpu(fake_nodes)
     add_pcie_tpu(fake_nodes, index=42)
     add_npu(fake_nodes)
-    adapter = SysfsDeviceDiscovery(fake_nodes, {"tpu": "tpu-pcie-42"})
+    adapter = SysfsDeviceDiscovery(fake_nodes)
     devices = adapter.detect()
-    assert [device.backend for device in devices] == ["npu", "tpu"]
-    assert devices[1].id == "tpu-pcie-42"
-    assert adapter.utilization(devices[1]) is None
+    assert [device.backend for device in devices] == ["npu", "tpu", "tpu"]
+    assert [device.id for device in devices[1:]] == ["tpu-pcie-0", "tpu-pcie-42"]
+    assert adapter.utilization(devices[2]) is None
 
 
 def test_default_sysfs_discovery_probes_the_real_root():
@@ -1411,7 +1411,8 @@ def test_the_artifact_root_defaults_to_the_user_share_directory(monkeypatch, tmp
     assert DEFAULT_ARTIFACT_ROOT.endswith("omnitensor/artifacts")
 
 
-def test_accelerator_device_ids_are_configurable_from_the_environment(monkeypatch, tmp_path):
+def test_the_unit_environment_no_longer_selects_accelerator_devices(monkeypatch, tmp_path):
+    """OMNI-0684: the device per kind is policy (`set-default-device`)."""
     from omnitensor.host import EventDrivenDeviceDiscovery
     from omnitensor.service import SysfsDeviceDiscovery, build_service_from_env
 
@@ -1428,11 +1429,8 @@ def test_accelerator_device_ids_are_configurable_from_the_environment(monkeypatc
     # so an idle host is woken by udev rather than polled.
     assert isinstance(service._discovery, EventDrivenDeviceDiscovery)
     assert isinstance(service._discovery._discovery, SysfsDeviceDiscovery)
-    assert service._discovery._discovery._selected_ids == {
-        "gpu": "gpu-renderD902",
-        "npu": "npu-accel23",
-        "tpu": "tpu-pcie-42",
-    }
+    assert not hasattr(service._discovery._discovery, "_selected_ids")
+    assert service.control.state.default_devices == {}
 
 
 def test_inventory_readiness_uses_the_declared_digest_like_dispatch_does(tmp_path):

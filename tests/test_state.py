@@ -88,7 +88,7 @@ def test_save_round_trips_and_leaves_no_temp_files(tmp_path):
         "profiles": {"hardware-health": {"enabled": False, "weight": 4}},
         "deviceChoices": {},
         "modelChoices": {},
-        "defaultDeviceId": None,
+        "defaultDevices": {},
         "pluginSlots": None,
         "gpuLayers": None,
         "gpuLayerChoices": {},
@@ -183,31 +183,58 @@ def test_stored_policy_is_kept_for_every_profile_however_many_there_are(tmp_path
     assert len(store(tmp_path).load().profiles) == 200 + len(DEFAULTS)
 
 
-def test_the_default_device_round_trips_through_the_store(tmp_path):
+def test_the_default_devices_round_trip_through_the_store(tmp_path):
+    chosen = {"gpu": "gpu-renderD128", "npu": "npu-accel3", "tpu": "tpu-usb"}
     policy_store = store(tmp_path)
-    policy_store.save(PolicyState(default_device="gpu-renderD128", revision=1))
+    policy_store.save(PolicyState(default_devices=dict(chosen), revision=1))
 
-    assert json.loads((tmp_path / "policy.json").read_text())["defaultDeviceId"] == "gpu-renderD128"
-    assert store(tmp_path).load().default_device == "gpu-renderD128"
+    assert json.loads((tmp_path / "policy.json").read_text())["defaultDevices"] == chosen
+    assert store(tmp_path).load().default_devices == chosen
 
 
-@pytest.mark.parametrize("stored", [None, "", "gpu-card0", "gpu-renderD", 128, ["gpu-renderD128"]])
-def test_a_default_device_that_is_not_a_render_node_loads_as_no_default(tmp_path, stored):
+@pytest.mark.parametrize(
+    "stored",
+    [
+        None,
+        "gpu-renderD128",
+        {"gpu": ""},
+        {"gpu": "gpu-card0"},
+        {"gpu": "npu-accel0"},
+        {"npu": "gpu-renderD128"},
+        {"tpu": "tpu-usb-2"},
+        {"cpu": "cpu-0"},
+        {"gpu": 128},
+        {"gpu": ["gpu-renderD128"]},
+    ],
+)
+def test_a_default_device_that_is_not_one_of_its_kind_loads_as_no_default(tmp_path, stored):
     """A stored default nothing can select is not a default: the runtime chooses."""
-    (tmp_path / "policy.json").write_text(json.dumps({"defaultDeviceId": stored}), encoding="utf-8")
+    (tmp_path / "policy.json").write_text(json.dumps({"defaultDevices": stored}), encoding="utf-8")
 
-    assert store(tmp_path).load().default_device is None
+    assert store(tmp_path).load().default_devices == {}
+
+
+def test_the_old_single_default_is_not_read(tmp_path):
+    """OMNI-0684 broke the 0.1.5 shape on purpose: no reader for it is kept."""
+    (tmp_path / "policy.json").write_text(
+        json.dumps({"defaultDeviceId": "gpu-renderD128"}), encoding="utf-8"
+    )
+
+    assert store(tmp_path).load().default_devices == {}
 
 
 def test_a_profiles_own_device_outranks_the_default():
     state = PolicyState(
         device_choices={"pinned": "gpu-renderD129"},
-        default_device="gpu-renderD128",
+        default_devices={"gpu": "gpu-renderD128", "npu": "npu-accel1"},
     )
 
     assert state.device_for("pinned") == "gpu-renderD129"
     assert state.device_for("unpinned") == "gpu-renderD128"
     assert state.device_for(None) == "gpu-renderD128"
+    # A pin names a GPU, so a profile's NPU work follows the NPU default.
+    assert state.device_for("pinned", "npu") == "npu-accel1"
+    assert state.device_for("pinned", "tpu") is None
 
 
 def test_with_no_default_an_unpinned_profile_is_left_to_the_runtime():

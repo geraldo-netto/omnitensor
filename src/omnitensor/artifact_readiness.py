@@ -162,14 +162,24 @@ def declared_reference(
 
 def plugin_accelerator_devices(
     devices: Sequence[object],
-    gpu_device_id: str | None = None,
+    chosen: Mapping[str, str | None] | None = None,
 ) -> dict[str, Path]:
+    """The device node a plugin worker of each kind may mount.
+
+    ``chosen`` names a device per kind — the profile's pin or its kind's
+    default. A named device that is not present mounts nothing of that kind,
+    so the worker is unavailable rather than moved to a device nobody chose.
+    Without a name, a GPU is the runtime's own choice and an NPU the first.
+    """
+    named = chosen or {}
     paths: dict[str, Path] = {}
-    wanted = gpu_for([device for device in devices if device.kind == "dri"], gpu_device_id)
+    wanted_gpu = gpu_for([device for device in devices if device.kind == "dri"], named.get("gpu"))
+    npus = [device for device in devices if device.backend == "npu" and device.kind == "accel"]
+    wanted_npu = named.get("npu") or (npus[0].id if npus else None)
     for device in devices:
-        if device.backend == "gpu" and device.kind == "dri" and device.id == wanted:
+        if device.backend == "gpu" and device.kind == "dri" and device.id == wanted_gpu:
             paths.setdefault("gpu", Path("/dev/dri") / device.id.removeprefix("gpu-"))
-        elif device.backend == "npu" and device.kind == "accel":
+        elif device in npus and device.id == wanted_npu:
             paths.setdefault("npu", Path("/dev/accel") / device.id.removeprefix("npu-"))
     return paths
 

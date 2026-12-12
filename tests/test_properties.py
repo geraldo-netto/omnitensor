@@ -45,6 +45,7 @@ from omnitensor.scheduler import QueueFullError, Scheduler, _BackendQueue, _Job
 from omnitensor.service import build_executors
 from omnitensor.snapshot import build_snapshot
 from omnitensor.state import (
+    DEVICE_ID_PATTERNS,
     GPU_DEVICE_ID_PATTERN,
     MAX_DEVICE_CHOICES,
     MAX_WEIGHT,
@@ -314,7 +315,11 @@ def test_policy_load_never_raises_on_arbitrary_json_documents(document):
         and GPU_DEVICE_ID_PATTERN.fullmatch(device_id)
         for profile_id, device_id in state.device_choices.items()
     )
-    assert state.default_device is None or GPU_DEVICE_ID_PATTERN.fullmatch(state.default_device)
+    assert set(state.default_devices) <= {"gpu", "npu", "tpu"}
+    assert all(
+        DEVICE_ID_PATTERNS[kind].fullmatch(device_id)
+        for kind, device_id in state.default_devices.items()
+    )
 
 
 @given(raw=st.binary(max_size=200))
@@ -641,22 +646,33 @@ def test_discovery_never_raises_on_arbitrary_file_contents(
 
 
 @given(
-    default=st.none() | st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
+    defaults=st.fixed_dictionaries(
+        {},
+        optional={
+            "gpu": st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
+            "npu": st.sampled_from(["npu-accel0", "npu-accel3"]),
+            "tpu": st.sampled_from(["tpu-pcie-0", "tpu-usb"]),
+        },
+    ),
     pins=st.dictionaries(
         st.sampled_from(["a", "b", "c"]),
         st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
     ),
     asked=st.none() | st.sampled_from(["a", "b", "c", "d"]),
+    kind=st.sampled_from(["gpu", "npu", "tpu"]),
 )
-def test_a_profile_runs_on_its_pin_then_the_default_then_the_runtimes_choice(default, pins, asked):
-    state = PolicyState(device_choices=dict(pins), default_device=default)
+def test_a_profile_runs_on_its_pin_then_its_kinds_default_then_the_runtimes_choice(
+    defaults, pins, asked, kind
+):
+    """OMNI-0684: a pin names a GPU; every kind has its own default."""
+    state = PolicyState(device_choices=dict(pins), default_devices=dict(defaults))
 
-    resolved = state.device_for(asked)
+    resolved = state.device_for(asked, kind)
 
-    if asked in pins:
+    if kind == "gpu" and asked in pins:
         assert resolved == pins[asked]
     else:
-        assert resolved == default
+        assert resolved == defaults.get(kind)
 
 
 @given(value=st.integers(-5, 40) | st.booleans() | st.none() | st.floats() | st.text(max_size=3))

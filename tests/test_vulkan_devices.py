@@ -76,7 +76,7 @@ def test_with_nothing_named_or_stored_the_card_without_a_monitor_is_measured(
 
 def test_the_stored_default_is_measured_when_one_is_stored(desk, probed, tmp_path):
     policy = tmp_path / "policy.json"
-    policy.write_text('{"defaultDeviceId": "gpu-renderD129"}', encoding="utf-8")
+    policy.write_text('{"defaultDevices": {"gpu": "gpu-renderD129"}}', encoding="utf-8")
 
     device = chosen(runtime=_ncnn(), discovery=desk, policy_path=policy)
 
