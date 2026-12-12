@@ -9,7 +9,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ..plugins.artifact_trust import ArtifactTrustVerifier
 from ..publisher_identity import load_or_create_publisher_identity
 from .compilers import NcnnTargetCompiler, resolve_compiler_tool
 from .numeric_parity import NumericVulkanParity
@@ -37,7 +36,7 @@ def _promote(args, workspace: Path):
         compilers=(NcnnTargetCompiler(resolve_compiler_tool("pnnx")),),
         parity_verifier=parity,
         signer=lambda ref, sha: identity.sign(ref, "report:sha256:" + sha),
-        trust_verifier=ArtifactTrustVerifier([identity.trust_root()]),
+        trust_verifier=identity.verifier(),
     )
     return {**installed.document(), "device": parity.device_name}
 

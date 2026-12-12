@@ -31,6 +31,7 @@ from .atomicio import write_bytes_atomic as _write_bytes_atomic
 from .plugins.artifact_trust import (
     ArtifactProvenance,
     ArtifactTrustRoot,
+    ArtifactTrustVerifier,
     artifact_signature_payload,
 )
 from .plugins.artifacts import ArtifactReference
@@ -67,6 +68,10 @@ class PublisherIdentity:
     def trust_root(self) -> ArtifactTrustRoot:
         """Load the public key from the strict public trust document."""
         return load_publisher_trust_root(self.paths.trust_document)
+
+    def verifier(self) -> ArtifactTrustVerifier:
+        """Verify signatures against this identity’s published trust root."""
+        return ArtifactTrustVerifier([self.trust_root()])
 
     def sign(
         self,

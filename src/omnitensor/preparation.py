@@ -22,6 +22,7 @@ this reports exactly what it installed.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import sys
@@ -33,7 +34,7 @@ from typing import Protocol
 from .plugins.artifact_installation import (
     ArtifactInstallationError as _ArtifactInstallationError,
 )
-from .plugins.artifact_installation import ArtifactInstaller
+from .plugins.artifact_installation import ArtifactInstaller, ArtifactInstallRequest
 from .plugins.artifact_trust import ArtifactProvenance
 from .plugins.artifacts import (
     COMPANION_SOURCE_SUFFIXES,
@@ -258,6 +259,18 @@ def install_prepared(prepared: PreparedArtifact, root: Path | str) -> Path:
 def uninstall_prepared(reference, root: Path | str) -> bool:
     """Undo one landed installation; the compensating half of install_prepared."""
     return ArtifactInstaller(Path(root)).uninstall(reference)
+
+
+@contextlib.contextmanager
+def install_signed_batch(root, entries, *, trust_verifier: ArtifactTrustVerifier):
+    """Keep installed paths owned by the store transaction until binding commits."""
+    installer = ArtifactInstaller(Path(root), trust_verifier=trust_verifier)
+    requests = [
+        ArtifactInstallRequest(item.reference, item.source, dict(item.companions), signature)
+        for item, signature in entries
+    ]
+    with installer.installing_batch(requests) as receipts:
+        yield tuple(receipt.path for receipt in receipts)
 
 
 def trusted_prepared_installer(

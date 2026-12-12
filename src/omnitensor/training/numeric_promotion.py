@@ -23,11 +23,11 @@ from omnitensor.preparation import (
     ArtifactTrustVerifier,
     PreparedArtifact,
     file_digest,
+    install_signed_batch,
     prepare_artifact,
 )
 
 from ..atomicio import JsonTooLargeError, read_json_bounded, write_json_atomic
-from ..plugins.artifact_installation import ArtifactInstaller, ArtifactInstallRequest
 from ..registry import bundled_workloads_path, load_workloads, validate_workload_document
 from .binding import binding_manifest, model_fragment, native_evidence, publish_binding
 from .compilers import (
@@ -266,27 +266,21 @@ def promote_numeric_training(
         )
         for target in selected
     ]
-    installer = ArtifactInstaller(Path(artifact_root), trust_verifier=trust_verifier)
-    requests = [
-        ArtifactInstallRequest(
-            artifact.reference,
-            artifact.source,
-            dict(artifact.companions),
-            signer(artifact.reference, report.report_sha256),
-        )
+    entries = [
+        (artifact, signer(artifact.reference, report.report_sha256))
         for _, artifact, _ in prepared
     ]
     binding_path = Path(bindings_root) / report.profile_id / "manifest.json"
-    with installer.installing_batch(requests) as receipts:
+    with install_signed_batch(artifact_root, entries, trust_verifier=trust_verifier) as paths:
         installed = [
             InstalledVariant(
                 compiled.accelerator,
                 artifact.reference.id,
                 artifact.reference.format,
-                receipt.path,
+                path,
                 _numeric_model_fragment(report, artifact, compiled, evidence),
             )
-            for (compiled, artifact, evidence), receipt in zip(prepared, receipts, strict=True)
+            for (compiled, artifact, evidence), path in zip(prepared, paths, strict=True)
         ]
         binding = _numeric_binding_manifest(
             report,
