@@ -320,5 +320,24 @@
     "method": "Leave one object out. Rank all other images by CLIP cosine similarity. Exclude queries whose museum class has no other member. Score by exact museum class.",
     "queries": 20,
     "correctTop1": 13
+  },
+  "nativeClassifier": {
+    "device": "AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)",
+    "scope": "process",
+    "matchingEngineCounters": [
+      {
+        "metric": "drm-engine-compute",
+        "value": 157782230
+      },
+      {
+        "metric": "drm-engine-gfx",
+        "value": 0
+      }
+    ],
+    "images": 21,
+    "top1": 14,
+    "top5": 16,
+    "sameFirstLabelAsCpu": 21,
+    "sameOrderedTop5AsCpu": 21
   }
 }
