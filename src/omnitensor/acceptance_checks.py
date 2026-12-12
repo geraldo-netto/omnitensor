@@ -47,6 +47,7 @@ REQUIRED_SCHEMAS = (
     "source-producer-request.schema.json",
     "training-report.schema.json",
     "numeric-training-report.schema.json",
+    "desktop-layout-proposal.schema.json",
     "document-model-report.schema.json",
     "low-light-configuration.schema.json",
     "plugin-inventory.schema.json",
