@@ -4,8 +4,7 @@
 
 Cases are grouped by model and workload. Each workload uses its production
 prompt policy and gives the GPU lease back after each generation. Results are written
-after each model finishes, so a run that is interrupted after two hours still
-leaves two hours of findings behind.
+after each workload finishes, retaining completed trials if a later load or generation fails.
 
 It changes nothing. No policy is written, no receipt is touched, no default
 moves — this exists to learn the tradeoff, and deciding on it is a separate
@@ -199,7 +198,7 @@ def measure(
     lease_root: Path,
     say,
 ) -> list[Run]:
-    """Every model in turn, writing results after each so nothing is lost."""
+    """Measure each model and checkpoint completed workloads before the next load."""
     every_run: list[Run] = []
     for model_id in models:
         try:
@@ -209,22 +208,26 @@ def measure(
             continue
         if not fit_note(model_id, path, device, say):
             continue
-        try:
-            every_run.extend(
-                run_model(
+        for workload in workloads:
+            try:
+                finished = run_model(
                     model_id,
                     path,
-                    workloads,
+                    [workload],
                     case_root=case_root,
                     device=device,
                     lease_root=lease_root,
                     say=say,
                 )
-            )
-        except Exception as failure:  # one model failing is a result, not the end  # noqa: BLE001
-            say(f"{model_id} could not be measured: {type(failure).__name__}: {failure}")
-        written = write_results(every_run, result_root)
-        say(f"results written to {written}")
+            except Exception as failure:  # noqa: BLE001 - record failures and continue other trials
+                reason = f"{type(failure).__name__}: {failure}"
+                say(f"{model_id}/{workload} could not be measured: {reason}")
+                continue
+            every_run.extend(finished)
+            written = write_results(every_run, result_root)
+            say(f"results written to {written}")
+    if not every_run:
+        write_results(every_run, result_root)
     return every_run
 
 

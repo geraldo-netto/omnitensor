@@ -5,8 +5,7 @@ every failed rule and every timing, so a surprising summary can be taken apart.
 The Markdown is the table a person actually reads when choosing between two
 models.
 
-Both are written after each model finishes rather than at the end: a run that
-is interrupted after two hours should leave two hours of findings behind.
+Each completed workload is checkpointed. Each file is replaced atomically.
 """
 
 from __future__ import annotations
@@ -14,6 +13,8 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from pathlib import Path
+
+from ..atomicio import write_bytes_atomic
 
 RESULT_JSON = "benchmark.json"
 RESULT_MARKDOWN = "benchmark.md"
@@ -93,13 +94,10 @@ def as_markdown(runs: Sequence) -> str:
 
 def write_results(runs: Sequence, directory: Path) -> Path:
     directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / RESULT_JSON).write_text(
-        json.dumps(as_document(runs), indent=1, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    report = json.dumps(as_document(runs), indent=1, ensure_ascii=False) + "\n"
+    write_bytes_atomic(directory / RESULT_JSON, report.encode("utf-8"), 0o600)
     markdown = directory / RESULT_MARKDOWN
-    markdown.write_text(as_markdown(runs), encoding="utf-8")
+    write_bytes_atomic(markdown, as_markdown(runs).encode("utf-8"), 0o600)
     return markdown
 
 

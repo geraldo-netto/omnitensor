@@ -7,6 +7,7 @@ person is told when one cannot be, and which exit code says so.
 
 from __future__ import annotations
 
+import json
 import types
 from pathlib import Path
 
@@ -107,6 +108,32 @@ class TestMeasure:
         assert measured == [("present", weights)]
         assert said[0].startswith("cannot measure absent:")
 
+    def test_omni_0672_each_completed_workload_survives_later_failure(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(bench_cli, "model_path", lambda *args: tmp_path / "model.gguf")
+        monkeypatch.setattr(bench_cli, "fit_note", lambda *args: True)
+        checkpoints = []
+
+        def trial(_model, _path, workloads, **_options):
+            for workload in workloads:
+                if workload == "broken":
+                    assert checkpoints == [("first",)]
+                    raise RuntimeError("device unavailable")
+            return tuple(workloads)
+
+        def checkpoint(runs, root):
+            checkpoints.append(tuple(runs))
+            return root / "benchmark.md"
+
+        monkeypatch.setattr(bench_cli, "run_model", trial)
+        monkeypatch.setattr(bench_cli, "write_results", checkpoint)
+        said = Said()
+        runs = bench_cli.measure(
+            ["model"], ["first", "broken", "last"], **self.options(tmp_path, said)
+        )
+        assert runs == ["first", "last"]
+        assert checkpoints == [("first",), ("first", "last")]
+        assert any("device unavailable" in message for message in said)
+
     def test_a_library_model_with_other_bytes_is_said_not_measured(self, monkeypatch, tmp_path):
         def wrong(*args, **kwargs):
             raise ModelLibraryError("m: M.gguf does not have the pinned sha256")
@@ -125,11 +152,11 @@ class TestMeasure:
             raise RuntimeError("the card went away")
 
         monkeypatch.setattr(bench_cli, "run_model", broken)
-        monkeypatch.setattr(bench_cli, "write_results", lambda runs, root: root / "r.json")
         said = Said()
 
         assert bench_cli.measure(["m"], ["w"], **self.options(tmp_path, said)) == []
-        assert "m could not be measured: RuntimeError: the card went away" in said
+        assert json.loads((tmp_path / "results/benchmark.json").read_text())["runs"] == []
+        assert "m/w could not be measured: RuntimeError: the card went away" in said
 
     def test_an_unreadable_model_is_not_loaded(self, monkeypatch, tmp_path):
         monkeypatch.setattr(bench_cli, "model_path", lambda *args: tmp_path / "m.gguf")
