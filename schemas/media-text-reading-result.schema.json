@@ -35,7 +35,7 @@
       "$ref": "#/$defs/source"
     },
     "readings": {
-      "description": "One entry per image, sampled video frame, page or slide, in the order they appear.",
+      "description": "One entry per image, sampled video frame or page in the order they appear; a slide is one entry for its own text followed by one per embedded image.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -88,6 +88,7 @@
       "required": [
         "timestampMs",
         "slideNumber",
+        "imageNumber",
         "pageNumber",
         "text",
         "regions"
@@ -107,6 +108,14 @@
           ],
           "minimum": 1
         },
+        "imageNumber": {
+          "description": "Which embedded image of the slide this reading is of, counted from 1 in the slide's order; its regions are in that image's own pixels. Null for a slide's own text, which comes first for every slide, and for anything that is not a slide image.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
         "pageNumber": {
           "type": [
             "integer",
@@ -119,7 +128,7 @@
           "type": "string"
         },
         "regions": {
-          "description": "Where each line OCR read sits, in pixels of the image it was read from. Empty when the text came from the file's own text layer or nothing was found.",
+          "description": "Where each line OCR read sits, in pixels of the image it was read from: the image, frame, rendered page or embedded slide image this entry is of. Empty when the text came from the file's own text layer or a slide's own text, or nothing was found.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/region"

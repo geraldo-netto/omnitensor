@@ -164,14 +164,16 @@ and permissions.
 A text read uses VulkanOCR alone. The worker gives it its own ports, built
 from the OCR engine and nothing else, so no part of a text read can reach the
 vision model. Speech is never transcribed, and a recording is refused with
-`modality-unsupported`. A page's text layer and a slide's own text come first,
-followed by what OCR read on the rendered page or embedded image. Regions
-carry pixel coordinates of the picture that was read. Rendered document pages
-carry them, and so does the host transcription's `ocrLines` for each page.
-Slides carry text but no regions yet: one slide can hold several images, each
-with its own coordinate frame (OMNI-0710). A refused OCR read fails the job
-with the engine's `ocr-*` code, because "no text" and "could not read" must
-not look the same.
+`modality-unsupported`. A page's text layer comes first, followed by what OCR
+read on the rendered page. Regions carry pixel coordinates of the picture that
+was read. Rendered document pages carry them, and so does the host
+transcription's `ocrLines` for each page. A slide is one reading for its own
+text (`imageNumber` null, no regions), followed by one reading per embedded
+image, numbered from 1 in the slide's order, whose regions are in that image's
+own pixels: one slide can hold several images, each with its own coordinate
+frame, so their lines are never joined into one entry (OMNI-0710). A refused
+OCR read fails the job with the engine's `ocr-*` code, because "no text" and
+"could not read" must not look the same.
 
 The worker still proves both models load when it starts. A text read that
 starts the worker therefore pays that preflight, which loads and releases the

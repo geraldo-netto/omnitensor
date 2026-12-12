@@ -136,6 +136,7 @@ def _reading(text: str = "Total 42", regions=(LINE,)) -> dict:
             {
                 "timestampMs": None,
                 "slideNumber": None,
+                "imageNumber": None,
                 "pageNumber": None,
                 "text": text,
                 "regions": [
@@ -664,7 +665,31 @@ async def test_read_text_reads_pages_and_slides_through_its_own_ports(tmp_path):
 
     assert result.status is PluginResultStatus.SUCCEEDED, result.detail
     assert result.output["readings"][0]["slideNumber"] == 1
+    assert result.output["readings"][0]["imageNumber"] is None
     assert result.output["source"]["modality"] == "presentation"
+
+    # OMNI-0710: each embedded image is its own reading, and its regions are
+    # in that image's pixels rather than dropped.
+    slides = Presentations(
+        (
+            VisualTranscript(None, "Agenda", "", 1),
+            VisualTranscript(None, "Total 42", "", 1, ocr_lines=(LINE,), image_number=1),
+        )
+    )
+    plugin, _ports = await running(
+        tmp_path,
+        MediaInfo(MediaModality.PRESENTATION, None, None, None, False, slide_count=1),
+        reading=TextReadingPorts(Reader(), slides, Documents()),
+    )
+
+    result = await plugin.execute(_entry_request(deck), CancellationController(), Progress())
+
+    assert result.status is PluginResultStatus.SUCCEEDED, result.detail
+    own, picture = result.output["readings"]
+    assert (own["slideNumber"], own["imageNumber"], own["regions"]) == (1, None, [])
+    assert (picture["slideNumber"], picture["imageNumber"]) == (1, 1)
+    assert [region["text"] for region in picture["regions"]] == [LINE.text]
+    assert validate_document(TEXT_READING_SCHEMA, result.output) == []
 
 
 @pytest.mark.asyncio

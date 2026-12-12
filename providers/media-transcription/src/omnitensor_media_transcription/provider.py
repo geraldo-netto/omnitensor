@@ -17,7 +17,7 @@ from .errors import MediaGpuError
 from .formats import AvMediaAdapter
 from .models import QwenVulkanVisualTranscriber, VulkanLease, WhisperVulkanTranscriber
 from .ocr import VulkanOcr
-from .presentations import PresentationArchiveTranscriber
+from .presentations import PresentationArchiveTranscriber, PresentationTextReader
 from .reading import OcrTextReader
 
 PLUGIN_ID = "media-transcription"
@@ -94,7 +94,7 @@ def create() -> MediaTranscriptionPlugin:
         documents=DocumentPageTranscriber(visual),
         reading=TextReadingPorts(
             frames=reader,
-            presentations=PresentationArchiveTranscriber(reader),
+            presentations=PresentationTextReader(reader),
             documents=DocumentPageTranscriber(reader),
         ),
         preflight=preflight,

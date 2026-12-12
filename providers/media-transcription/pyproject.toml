@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "omnitensor-media-transcription"
-version = "0.2.1"
+version = "0.2.2"
 description = "Pinned Vulkan-only media transcription provider for OmniTensor"
 requires-python = ">=3.11"
 license = "MIT"
@@ -15,7 +15,7 @@ dependencies = [
   # Finds the workload's Vulkan card for Whisper and Qwen as well as for OCR
   # (OMNI-0686): ggml is told that card's index, never a fixed one.
   "ncnn>=1.0.20260526",
-  "omnitensor>=0.1.16,<1",
+  "omnitensor>=0.1.17,<1",
   "omnitensor-vulkan-runtime==0.2.0",
   "Pillow>=11,<13",
   "PyMuPDF>=1.24,<2",

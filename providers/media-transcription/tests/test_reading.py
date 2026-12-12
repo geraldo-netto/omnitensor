@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import sys
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,7 +14,7 @@ import omnitensor_media_transcription.provider as provider
 import pytest
 from omnitensor_media_transcription import documents
 from omnitensor_media_transcription.ocr import OcrRefusal
-from omnitensor_media_transcription.presentations import PresentationArchiveTranscriber
+from omnitensor_media_transcription.presentations import PresentationTextReader
 from omnitensor_media_transcription.reading import OcrTextReader
 from test_provider import _complex_pdf
 
@@ -156,8 +158,8 @@ def test_the_worker_wires_read_text_to_ocr_and_never_to_the_vision_model(monkeyp
 
     assert isinstance(reading.frames, OcrTextReader)
     assert reading.documents._vision is reading.frames
-    assert isinstance(reading.presentations, PresentationArchiveTranscriber)
-    assert reading.presentations._vision is reading.frames
+    assert isinstance(reading.presentations, PresentationTextReader)
+    assert reading.presentations._reader is reading.frames
     assert plugin._vision is not reading.frames
     # No OCR pair is installed here, so the read is refused by the engine
     # with its own code — and never handed to the vision model instead.
@@ -168,3 +170,116 @@ def test_the_worker_wires_read_text_to_ocr_and_never_to_the_vision_model(monkeyp
             )
         )
     assert refused.value.code.startswith("ocr-")
+
+
+def _png(width, height):
+    from PIL import Image  # noqa: PLC0415 - the provider's image dependency
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), "white").save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _deck(path, images):
+    """Slide 1 with its own text and ``images`` embedded; slide 2 blank."""
+    relationships = "".join(
+        f'<Relationship Id="rId{index}" Target="../media/image{index}.png" Type="image"/>'
+        for index in range(1, len(images) + 1)
+    )
+    blips = "".join(f'<a:blip r:embed="rId{index}"/>' for index in range(1, len(images) + 1))
+    namespaces = (
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    )
+    package = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"'
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(
+            "ppt/presentation.xml",
+            f'<p:presentation {namespaces}><p:sldIdLst><p:sldId id="256" r:id="rId1"/>'
+            '<p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>',
+        )
+        archive.writestr(
+            "ppt/_rels/presentation.xml.rels",
+            f'<Relationships {package}><Relationship Id="rId1" Target="slides/slide1.xml"'
+            ' Type="slide"/><Relationship Id="rId2" Target="slides/slide2.xml" Type="slide"/>'
+            "</Relationships>",
+        )
+        archive.writestr(
+            "ppt/slides/slide1.xml",
+            f"<p:sld {namespaces}><p:cSld><a:t>Agenda</a:t>{blips}</p:cSld></p:sld>",
+        )
+        archive.writestr("ppt/slides/slide2.xml", f"<p:sld {namespaces}><p:cSld/></p:sld>")
+        archive.writestr(
+            "ppt/slides/_rels/slide1.xml.rels",
+            f"<Relationships {package}>{relationships}</Relationships>",
+        )
+        for index, image in enumerate(images, 1):
+            archive.writestr(f"ppt/media/image{index}.png", image)
+    return path
+
+
+class PerImageOcr:
+    """Reads each image as its own pixel size, so a test can tell them apart."""
+
+    def __init__(self):
+        self.paths = []
+
+    def read(self, path):
+        from PIL import Image  # noqa: PLC0415 - the provider's image dependency
+
+        self.paths.append(path)
+        with Image.open(path) as image:
+            width, height = image.size
+        return SimpleNamespace(
+            lines=(_line(f"{width}x{height}", center_x=width / 2, center_y=height / 2),)
+        )
+
+
+@pytest.mark.asyncio
+async def test_each_slide_image_is_its_own_reading_in_its_own_pixels(tmp_path):
+    """OMNI-0710: a slide joined its images' text into one entry and dropped
+    every region, because each image has its own pixel frame. Now the slide's
+    own text comes first, then one reading per image with its lines."""
+    source = _deck(tmp_path / "deck.pptx", [_png(200, 100), _png(40, 600)])
+    ocr = PerImageOcr()
+    parts = []
+
+    async def observed(done, total):
+        parts.append((done, total))
+
+    readings = await PresentationTextReader(OcrTextReader(ocr)).transcribe(
+        source, CancellationController(), observed
+    )
+
+    assert [(item.slide_number, item.image_number) for item in readings] == [
+        (1, None),
+        (1, 1),
+        (1, 2),
+        (2, None),
+    ]
+    own, first, second, blank = readings
+    assert (own.visible_text, own.ocr_lines) == ("Agenda", ())
+    assert first.visible_text == "200x100"
+    assert (first.ocr_lines[0].center_x, first.ocr_lines[0].center_y) == (100.0, 50.0)
+    assert second.visible_text == "40x600"
+    assert (second.ocr_lines[0].center_x, second.ocr_lines[0].center_y) == (20.0, 300.0)
+    assert (blank.visible_text, blank.ocr_lines) == ("", ())
+    assert all(item.description == "" for item in readings)
+    assert len(ocr.paths) == 2
+    assert parts == [(1, 2), (2, 2)]
+    # The extracted images are gone once the deck has been read.
+    assert not any(path.exists() for path in ocr.paths)
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_deck_read_stops_and_removes_its_images(tmp_path):
+    source = _deck(tmp_path / "deck.pptx", [_png(20, 20)])
+    ocr = PerImageOcr()
+    cancellation = CancellationController()
+    cancellation.cancel()
+
+    with pytest.raises(BaseException):  # noqa: B017, PT011 - the token's own type
+        await PresentationTextReader(OcrTextReader(ocr)).transcribe(source, cancellation)
+
+    assert ocr.paths == []

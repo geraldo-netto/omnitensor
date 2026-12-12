@@ -523,6 +523,8 @@ def test_transcript_validation_bounds_text_language_timing_and_visuals():
         VisualTranscript(None, "", "cat", True),
         VisualTranscript(None, "", "cat", None, 0),
         VisualTranscript(None, "", "cat", None, True),
+        VisualTranscript(None, "", "cat", 1, image_number=0),
+        VisualTranscript(None, "", "cat", 1, image_number=True),
     ]:
         with pytest.raises(MediaTranscriptionError):
             _validated_visual(value)
@@ -562,6 +564,35 @@ def test_visual_sets_enforce_modality_position_and_presentation_slide_order():
     for visuals, media in invalid:
         with pytest.raises(MediaTranscriptionError, match="visual-invalid"):
             _validated_visuals(visuals, media)
+
+
+def test_a_text_read_of_a_deck_is_each_slide_then_each_of_its_images():
+    """OMNI-0710: a slide's own text first, then one reading per embedded
+    image numbered from 1; and nothing but a text read of a deck names one."""
+    deck = MediaInfo(MediaModality.PRESENTATION, None, None, None, False, 2)
+    image = MediaInfo(MediaModality.IMAGE, None, 1, 1, False)
+
+    def slide(number, image_number=None):
+        return VisualTranscript(None, "", "", number, image_number=image_number)
+
+    valid = (slide(1), slide(1, 1), slide(1, 2), slide(2))
+    assert _validated_visuals(valid, deck, images_apart=True) == valid
+    assert _validated_visuals((slide(1), slide(2)), deck, images_apart=True)
+    invalid = (
+        ((), deck, True),
+        ((slide(1, 1), slide(2)), deck, True),
+        ((slide(1), slide(1, 2), slide(2)), deck, True),
+        ((slide(1), slide(2, 1), slide(2)), deck, True),
+        ((slide(1),), deck, True),
+        ((slide(1), slide(2), slide(3)), deck, True),
+        ((VisualTranscript(0, "", "", 1), slide(2)), deck, True),
+        ((slide(1), VisualTranscript(None, "", "", 2, 1)), deck, True),
+        ((slide(1), slide(1, 1), slide(2)), deck, False),
+        ((VisualTranscript(None, "", "", image_number=1),), image, True),
+    )
+    for visuals, media, images_apart in invalid:
+        with pytest.raises(MediaTranscriptionError, match="visual-invalid"):
+            _validated_visuals(visuals, media, images_apart=images_apart)
 
 
 def test_media_result_refuses_unreadable_or_contract_invalid_source(tmp_path):

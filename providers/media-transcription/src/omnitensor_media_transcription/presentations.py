@@ -88,6 +88,51 @@ class PresentationArchiveTranscriber(PresentationTranscriber):
             await asyncio.to_thread(shutil.rmtree, root, True)
 
 
+class PresentationTextReader(PresentationTranscriber):
+    """Read a slide deck's text for the read-text entry point (OMNI-0710).
+
+    One reading per slide for the slide's own text, then one per embedded
+    image with what OCR read on it and where. Each image keeps its own
+    reading because each has its own pixel frame: joining them into one slide
+    entry, as a description does, would leave regions no frame can place.
+    """
+
+    def __init__(self, reader: VisualTranscriber) -> None:
+        self._reader = reader
+
+    async def transcribe(
+        self,
+        source: Path,
+        cancellation: CancellationToken,
+        on_part: PartObserver | None = None,
+    ) -> tuple[VisualTranscript, ...]:
+        root = Path(tempfile.mkdtemp(prefix="omnitensor-presentation-"))
+        try:
+            slides = await asyncio.to_thread(_extract_presentation, source, root)
+            results = []
+            for done, slide in enumerate(slides, 1):
+                cancellation.raise_if_cancelled()
+                results.append(VisualTranscript(None, slide.text, "", slide.number))
+                for image_number, image_path in enumerate(slide.images, 1):
+                    reading = await self._reader.transcribe(
+                        VisualFrame(image_path, None), cancellation
+                    )
+                    results.append(
+                        VisualTranscript(
+                            None,
+                            reading.visible_text,
+                            "",
+                            slide.number,
+                            ocr_lines=reading.ocr_lines,
+                            image_number=image_number,
+                        )
+                    )
+                await _reported(on_part, done, len(slides))
+            return tuple(results)
+        finally:
+            await asyncio.to_thread(shutil.rmtree, root, True)
+
+
 @dataclass(frozen=True, slots=True)
 class _SlideBlueprint:
     number: int
@@ -304,4 +349,4 @@ def _slide_description(text: str, descriptions: Sequence[str]) -> str:
     return "Presentation slide containing text." if text else "Blank presentation slide."
 
 
-__all__ = ["PresentationArchiveTranscriber"]
+__all__ = ["PresentationArchiveTranscriber", "PresentationTextReader"]

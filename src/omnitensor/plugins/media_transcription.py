@@ -128,6 +128,11 @@ class VisualTranscript:
     # out-of-dictionary scripts, regions the detector missed. Empty when
     # everything was corroborated or no validation ran.
     model_only_text: str = ""
+    # Which embedded image of a slide this reading is of, from 1 in the
+    # slide's order (OMNI-0710). A text read answers each image on its own,
+    # because each has its own pixel frame and ``ocr_lines`` are in it. None
+    # for a slide's own text and for anything that is not a slide image.
+    image_number: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -381,7 +386,9 @@ class MediaTranscriptionPlugin(ManagedPlugin):
                     request, frames, cancellation, progress, reader.frames, "ocr", described=False
                 )
             visuals = _validated_visuals(
-                tuple(_validated_visual(item, described=False) for item in readings), media
+                tuple(_validated_visual(item, described=False) for item in readings),
+                media,
+                images_apart=True,
             )
             output = text_reading_result(request.job_id, source, media, self._identity, visuals)
             await self._report(request, progress, "terminal", 1.0)
@@ -710,6 +717,14 @@ def _validated_visual(value: object, *, described: bool = True) -> VisualTranscr
                 or value.page_number < 1
             )
         )
+        or (
+            value.image_number is not None
+            and (
+                isinstance(value.image_number, bool)
+                or not isinstance(value.image_number, int)
+                or value.image_number < 1
+            )
+        )
     ):
         raise MediaTranscriptionError("visual-invalid", "visual transcript is invalid")
     lines = tuple(value.ocr_lines or ())
@@ -726,13 +741,23 @@ def _validated_visual(value: object, *, described: bool = True) -> VisualTranscr
         value.page_number,
         lines,
         value.model_only_text if isinstance(value.model_only_text, str) else "",
+        value.image_number,
     )
 
 
 def _validated_visuals(
-    visuals: Sequence[VisualTranscript], media: MediaInfo
+    visuals: Sequence[VisualTranscript], media: MediaInfo, *, images_apart: bool = False
 ) -> tuple[VisualTranscript, ...]:
+    """Every visual answer for one file, checked against what the file holds.
+
+    ``images_apart`` is a text read's presentation shape (OMNI-0710): each
+    slide's own text, then one reading per embedded image. Everywhere else a
+    reading names no image.
+    """
     items = tuple(visuals)
+    slide_images = images_apart and media.modality is MediaModality.PRESENTATION
+    if not slide_images and any(item.image_number is not None for item in items):
+        raise MediaTranscriptionError("visual-invalid", "only a slide image has an image number")
     if media.modality is MediaModality.AUDIO and items:
         raise MediaTranscriptionError("visual-invalid", "audio cannot contain visual results")
     if media.modality is MediaModality.IMAGE and (
@@ -744,8 +769,12 @@ def _validated_visuals(
         raise MediaTranscriptionError("visual-invalid", "image visual result is invalid")
     if media.modality is MediaModality.VIDEO and not _valid_video_visuals(items):
         raise MediaTranscriptionError("visual-invalid", "video visual results are invalid")
-    if media.modality is MediaModality.PRESENTATION and not _valid_presentation_visuals(
-        items, media.slide_count
+    if slide_images and not _valid_slide_image_readings(items, media.slide_count):
+        raise MediaTranscriptionError("visual-invalid", "presentation readings are invalid")
+    if (
+        media.modality is MediaModality.PRESENTATION
+        and not slide_images
+        and not _valid_presentation_visuals(items, media.slide_count)
     ):
         raise MediaTranscriptionError("visual-invalid", "presentation visual results are invalid")
     if media.modality is MediaModality.DOCUMENT and not _valid_document_visuals(
@@ -776,6 +805,29 @@ def _valid_presentation_visuals(
         and all(item.page_number is None for item in items)
         and [item.slide_number for item in items] == list(range(1, len(items) + 1))
     )
+
+
+def _valid_slide_image_readings(
+    items: tuple[VisualTranscript, ...], slide_count: int | None
+) -> bool:
+    """Each slide in order: its own text first, then its images from 1."""
+    if not items or any(
+        item.timestamp_ms is not None or item.page_number is not None for item in items
+    ):
+        return False
+    expected_slide = 0
+    expected_image = None
+    for item in items:
+        if item.image_number is None:
+            expected_slide += 1
+            if item.slide_number != expected_slide:
+                return False
+            expected_image = 1
+        elif item.slide_number != expected_slide or item.image_number != expected_image:
+            return False
+        else:
+            expected_image += 1
+    return expected_slide == slide_count
 
 
 def _valid_document_visuals(items: tuple[VisualTranscript, ...], page_count: int | None) -> bool:
@@ -825,6 +877,7 @@ def text_reading_result(
             {
                 "timestampMs": item.timestamp_ms,
                 "slideNumber": item.slide_number,
+                "imageNumber": item.image_number,
                 "pageNumber": item.page_number,
                 "text": item.visible_text,
                 "regions": [_region_document(line) for line in item.ocr_lines],

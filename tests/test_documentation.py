@@ -589,3 +589,10 @@ def test_use_cases_guide_names_no_catalogue_count_ceiling():
     guide = (ROOT / "docs" / "use-cases.md").read_text(encoding="utf-8")
     assert "bounded to 128 profiles" not in guide
     assert "however many profiles are installed" in guide
+
+
+def test_media_guide_says_each_slide_image_keeps_its_regions():
+    """OMNI-0710: slides no longer carry text without regions."""
+    guide = (ROOT / "docs" / "media-transcription.md").read_text(encoding="utf-8")
+    assert "Slides carry text but no regions yet" not in guide
+    assert "one reading per embedded\nimage" in guide
