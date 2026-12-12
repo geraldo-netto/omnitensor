@@ -12,7 +12,11 @@ class JobAuthorizer(Protocol):
 
 @runtime_checkable
 class JobDispatcher(Protocol):
-    def dispatch(self, job_id: str, workload_id: str, payload: dict) -> Awaitable[object]: ...
+    def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None = None
+    ) -> Awaitable[object]:
+        """Start the job. ``entry_point`` is the workload's entry point the job
+        addressed, or ``None`` for the workload's own answer (OMNI-0508)."""
 
 
 @runtime_checkable
@@ -27,8 +31,12 @@ class JobAdmission(Protocol):
     dispatcher that also admits without a second registration.
     """
 
-    def admit(self, workload_id: str, payload: dict) -> None:
-        """Return normally, or raise :class:`JobDispatchError` with a reason."""
+    def admit(self, workload_id: str, payload: dict, entry_point: str | None = None) -> None:
+        """Return normally, or raise :class:`JobDispatchError` with a reason.
+
+        An ``entry_point`` the workload does not publish is a refusal here, so
+        a mistyped address is answered in the submitting call.
+        """
 
 
 @runtime_checkable

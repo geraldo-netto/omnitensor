@@ -17,6 +17,13 @@
       "minLength": 1,
       "maxLength": 80
     },
+    "entryPointId": {
+      "description": "One of the workload's published entryPoints, when the job asks for that product rather than the workload's own answer (OMNI-0508). The payload is still the workload's, and the job counts against the workload's queue, GPU, permissions and policy. Absent asks for the workload's own answer.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 1,
+      "maxLength": 80
+    },
     "payload": {
       "type": "object",
       "maxProperties": 64

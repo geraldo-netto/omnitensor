@@ -249,6 +249,7 @@ def execute_frame(request: PluginRequest) -> IPCFrame:
             "payload": dict(request.payload),
             "submittedAt": request.submitted_at_ms,
             "deadlineAt": request.deadline_at_ms,
+            "entryPoint": request.entry_point,
         },
     )
 
@@ -260,7 +261,14 @@ def parse_execute(
     _require_frame_version(frame, protocol_version)
     if frame.type is not WorkerMessageType.EXECUTE or frame.request_id is None:
         raise IPCProtocolError("invalid-execute", "expected a correlated execute frame")
-    if set(frame.payload) != {"pluginId", "trigger", "payload", "submittedAt", "deadlineAt"}:
+    if set(frame.payload) != {
+        "pluginId",
+        "trigger",
+        "payload",
+        "submittedAt",
+        "deadlineAt",
+        "entryPoint",
+    }:
         raise IPCProtocolError("invalid-execute", "execute fields do not match the contract")
     request = PluginRequest(
         frame.request_id,
@@ -269,6 +277,7 @@ def parse_execute(
         frame.payload["payload"],
         frame.payload["submittedAt"],
         frame.payload["deadlineAt"],
+        frame.payload["entryPoint"],
     )
     _validate_request(request)
     return request
@@ -586,6 +595,7 @@ def _validate_request(request: PluginRequest) -> None:
         raise IPCProtocolError("invalid-execute", "request trigger is invalid")
     if not isinstance(request.payload, dict):
         raise IPCProtocolError("invalid-execute", "request payload must be an object")
+    _validate_entry_point(request.entry_point)
     if (
         isinstance(request.submitted_at_ms, bool)
         or not isinstance(request.submitted_at_ms, int)
@@ -599,6 +609,14 @@ def _validate_request(request: PluginRequest) -> None:
         or deadline < request.submitted_at_ms
     ):
         raise IPCProtocolError("invalid-execute", "request deadline is invalid")
+
+
+def _validate_entry_point(entry_point: object) -> None:
+    """``None`` for the plugin's own answer, or one of its entry point ids."""
+    if entry_point is not None and (
+        not isinstance(entry_point, str) or _PLUGIN_ID.fullmatch(entry_point) is None
+    ):
+        raise IPCProtocolError("invalid-execute", "request entry point is invalid")
 
 
 def _validate_progress(progress: PluginProgress) -> None:

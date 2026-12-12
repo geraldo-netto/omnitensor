@@ -60,13 +60,15 @@ class _DenyAllAuthorizer:
 class UnavailableJobDispatcher:
     """Fail-closed wiring used until a verified inference dispatcher is injected."""
 
-    def admit(self, workload_id: str, payload: dict) -> None:
+    def admit(self, workload_id: str, payload: dict, entry_point: str | None = None) -> None:
         # Also refused at admission: with no verified dispatcher there is
         # nothing that could succeed later, so accepting the job would promise
         # a result that a caller then has to poll for to be told this.
         raise JobDispatchError("dispatch-unavailable", _UNAVAILABLE_DISPATCHER)
 
-    def dispatch(self, job_id: str, workload_id: str, payload: dict) -> Awaitable[object]:
+    def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None = None
+    ) -> Awaitable[object]:
         raise JobDispatchError("dispatch-unavailable", _UNAVAILABLE_DISPATCHER)
 
 
@@ -181,6 +183,7 @@ class JobSubmissionService:
                 document["requestId"],
                 document["workloadId"],
                 copy.deepcopy(document["payload"]),
+                document.get("entryPointId"),
             )
             if not self._accepting:
                 # Before authorization: neither answer is
@@ -207,7 +210,7 @@ class JobSubmissionService:
                 # Before an id is minted and before anything is queued, so a
                 # refused job leaves nothing behind for a caller to poll and
                 # occupies no scheduler slot.
-                self._admission.admit(request.workload_id, request.payload)
+                self._admission.admit(request.workload_id, request.payload, request.entry_point)
             started_job_id = job_id = self._begin_job(request, owner)
             return self._reply(
                 request.request_id,
@@ -251,7 +254,9 @@ class JobSubmissionService:
         _validate_identifier("generated job ID", job_id)
         if job_id in self._active:
             raise RuntimeError("job ID collision")
-        operation = self._dispatcher.dispatch(job_id, request.workload_id, request.payload)
+        operation = self._dispatcher.dispatch(
+            job_id, request.workload_id, request.payload, request.entry_point
+        )
         task = asyncio.ensure_future(operation)
         self._active[job_id] = _ActiveJob(request.workload_id, task, owner)
         # Attached before anything else can raise.  A failure between the

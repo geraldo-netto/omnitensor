@@ -17,7 +17,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "omnitensor-training"
-version = "0.1.15"
+version = "0.1.16"
 description = "Model production and local training for OmniTensor: recipes, trainers, exporters, and the forecast producers."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,7 +28,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Geraldo Netto", email = "geraldonetto@gmail.com"}]
 dependencies = [
-    "omnitensor==0.1.15",
+    "omnitensor==0.1.16",
 ]
 
 [project.optional-dependencies]

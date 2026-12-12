@@ -152,6 +152,31 @@ artifacts, or provider version makes startup fail closed. Generating a new
 fixture set does not rewrite that historical evidence: the new manifest must
 be qualified and archived by a fresh hardware run.
 
+## Reading text alone (OMNI-0508)
+
+The manifest declares one entry point, `read-text`. It answers with the exact
+text an image, scan, page, slide or video frame shows, and where each line
+sits, in `media-text-reading-result.schema.json`. A job asks for it with
+`workloadId` `media-transcription` and `entryPointId` `read-text`, and sends the
+same one-file payload. It runs in this worker, on this workload's GPU, queue
+and permissions.
+
+A text read uses VulkanOCR alone. The worker gives it its own ports, built
+from the OCR engine and nothing else, so no part of a text read can reach the
+vision model. Speech is never transcribed, and a recording is refused with
+`modality-unsupported`. A page's text layer and a slide's own text come first,
+followed by what OCR read on the rendered page or embedded image. Regions
+carry pixel coordinates of the picture that was read. Rendered document pages
+carry them, and so does the host transcription's `ocrLines` for each page.
+Slides carry text but no regions yet: one slide can hold several images, each
+with its own coordinate frame (OMNI-0710). A refused OCR read fails the job
+with the engine's `ocr-*` code, because "no text" and "could not read" must
+not look the same.
+
+The worker still proves both models load when it starts. A text read that
+starts the worker therefore pays that preflight, which loads and releases the
+vision model once (OMNI-0709).
+
 ## The OCR enrichment lane (OMNI-0607..0614)
 
 Every visual frame — image, video sample, slide, document page — is read by

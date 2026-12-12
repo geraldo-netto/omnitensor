@@ -110,7 +110,7 @@ class InferenceJobDispatcher:
         # Denied by default: referencing a file is a capability, not a default.
         self._input_roots = input_roots or DenyAllInputRoots()
 
-    def admit(self, workload_id: str, payload: dict) -> None:
+    def admit(self, workload_id: str, payload: dict, entry_point: str | None = None) -> None:
         """Refuse, in the submitting call, what a running job would refuse later.
 
         The pipeline reaches this dispatcher from its infer stage, long after
@@ -124,6 +124,7 @@ class InferenceJobDispatcher:
         condition of the runtime at dispatch time, and answering it at
         submission would refuse jobs that would have run.
         """
+        _refuse_entry_point(workload_id, entry_point)
         workload = self._runnable(workload_id)
         self._pinned(workload)
         specs = declared_inputs(workload.model)
@@ -167,8 +168,11 @@ class InferenceJobDispatcher:
         if mismatch is not None:
             raise JobDispatchError("input-contract-mismatch", mismatch)
 
-    def dispatch(self, job_id: str, workload_id: str, payload: dict) -> asyncio.Future:
+    def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None = None
+    ) -> asyncio.Future:
         """Prepare and queue one job in a single non-interleaved call."""
+        _refuse_entry_point(workload_id, entry_point)
         workload = self._runnable(workload_id)
         inputs = self._inputs(payload)
         prepared, model = self._prepare_lane(workload_id, workload)
@@ -613,3 +617,16 @@ def _encode_tensor(value: object, budget: _ElementBudget) -> object:
         "executor-result-invalid",
         f"Inference result contains an unencodable {type(value).__name__}",
     )
+
+
+def _refuse_entry_point(workload_id: str, entry_point: str | None) -> None:
+    """A model profile publishes no entry points, so none can be addressed.
+
+    Entry points are declared by plugins (OMNI-0508); answering one here with
+    the profile's own tensors would hand back a result in a shape the caller
+    did not ask for.
+    """
+    if entry_point is not None:
+        raise JobDispatchError(
+            "entry-point-unknown", f"{workload_id} publishes no entry point {entry_point}"
+        )

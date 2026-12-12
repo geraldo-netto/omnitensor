@@ -28,6 +28,7 @@ from omnitensor.plugins.media_transcription import (
     MediaProviderIdentity,
     MediaTranscriptionPlugin,
     SpeechTranscript,
+    TextReadingPorts,
 )
 from omnitensor.plugins.protocol import PluginContext
 
@@ -99,6 +100,7 @@ def _plugin(speech):
         vision=_Vision(),
         presentations=_Pages(),
         documents=_Pages(),
+        reading=TextReadingPorts(_Vision(), _Pages(), _Pages()),
         preflight=nothing,
     )
 

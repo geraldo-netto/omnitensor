@@ -61,6 +61,17 @@ instead of guessing.
 Secrets never live in configuration. Mark the field `x-omnitensor-secret` and
 persist a host secret reference; see [plugin-sdk.md](plugin-sdk.md).
 
+A worker that can answer more than one product declares the others as
+`plugin.entryPoints`: each has an `id`, a `title`, an `icon`, a `description`
+and a `resultSchema` naming a canonical schema in `schemas/`. The inventory
+publishes the list, and a client shows each one as its own item. A job
+addresses one with the plugin's id as `workloadId` and the entry point's id as
+`entryPointId`; the payload is the plugin's own input. The worker reads
+`PluginRequest.entry_point` (`None` for the plugin's own answer) and
+dispatches on it, and the runtime validates the answer against the entry
+point's `resultSchema`. An entry point is the plugin's work: it uses the same
+worker, queue, GPU, permissions and policy, and has none of its own.
+
 ## 4. Permissions
 
 Declare every permission in the manifest. Declaring is not granting: the host

@@ -221,6 +221,14 @@
             "minLength": 3,
             "maxLength": 160
           }
+        },
+        "entryPoints": {
+          "description": "Further products this plugin's worker answers, each one its own item to a person (OMNI-0508). Not to be confused with `entryPoint`, the provider this worker is loaded from. An entry point runs in this plugin's worker with this plugin's input schema, artifacts, permissions, queue, GPU and policy; it has none of its own. The worker is told which entry point a job addressed, and the runtime validates the answer against the entry point's own result schema rather than the plugin's. Absent means the plugin offers none.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/entryPoint"
+          }
         }
       }
     },
@@ -537,6 +545,48 @@
     }
   },
   "$defs": {
+    "entryPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "icon",
+        "description",
+        "resultSchema"
+      ],
+      "properties": {
+        "id": {
+          "description": "Unique among this plugin's entry points; a job addresses it beside the plugin's own id.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*-symbolic$",
+          "minLength": 10,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "resultSchema": {
+          "description": "The canonical schema, by file name, an answer from this entry point is validated against.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.schema\\.json$",
+          "maxLength": 120
+        }
+      }
+    },
     "model": {
       "type": "object",
       "additionalProperties": false,

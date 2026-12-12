@@ -321,7 +321,7 @@ class BlockingDispatcher:
         self.cancelled = []
         self.release = asyncio.Event()
 
-    def dispatch(self, job_id, workload_id, payload):
+    def dispatch(self, job_id, workload_id, payload, entry_point):
         self.calls.append((job_id, workload_id, payload))
 
         async def operation():
@@ -336,7 +336,7 @@ class BlockingDispatcher:
 
 
 class ImmediateDispatcher:
-    def dispatch(self, job_id, workload_id, payload):
+    def dispatch(self, job_id, workload_id, payload, entry_point):
         async def operation():
             return (job_id, workload_id, payload)
 
@@ -551,7 +551,7 @@ class UncancellableDispatcher:
     def __init__(self):
         self.future = None
 
-    def dispatch(self, job_id, workload_id, payload):
+    def dispatch(self, job_id, workload_id, payload, entry_point):
         self.future = UncancellableFuture()
         return self.future
 
@@ -714,7 +714,7 @@ class SwallowingDispatcher:
     def __init__(self, outcome):
         self._outcome = outcome
 
-    def dispatch(self, job_id, workload_id, payload):
+    def dispatch(self, job_id, workload_id, payload, entry_point):
         async def operation():
             try:
                 await asyncio.Event().wait()
@@ -878,7 +878,7 @@ def test_a_failed_job_reports_why_rather_than_vanishing():
     from omnitensor.plugins.job_results import JobResultStore
 
     class FailingDispatcher:
-        def dispatch(self, job_id, workload_id, payload):
+        def dispatch(self, job_id, workload_id, payload, entry_point):
             async def fail():
                 raise RuntimeError("the accelerator went away")
 
@@ -1193,7 +1193,7 @@ def test_progress_after_a_result_does_not_reopen_a_finished_job():
 
 
 class InstantDispatcher:
-    def dispatch(self, job_id, workload_id, payload):
+    def dispatch(self, job_id, workload_id, payload, entry_point):
         async def work():
             return {"outputs": []}
 
@@ -1206,7 +1206,7 @@ class RefusingAdmission:
         self._code = code
         self._message = message
 
-    def admit(self, workload_id, payload):
+    def admit(self, workload_id, payload, entry_point):
         self.calls.append((workload_id, payload))
         raise JobDispatchError(self._code, self._message)
 
@@ -1215,7 +1215,7 @@ class AcceptingAdmission:
     def __init__(self):
         self.calls = []
 
-    def admit(self, workload_id, payload):
+    def admit(self, workload_id, payload, entry_point):
         self.calls.append((workload_id, payload))
 
 

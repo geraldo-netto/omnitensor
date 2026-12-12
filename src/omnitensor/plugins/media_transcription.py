@@ -34,6 +34,11 @@ READ_PERMISSION = "files:read-selected"
 # this repository's to narrow.
 SPEECH_LANGUAGE_SETTING = "speechLanguage"
 AUTOMATIC_LANGUAGE = "auto"
+# The entry point that reads the text a file shows with OCR alone (OMNI-0508):
+# declared in this plugin's manifest, answered by this worker, and never a
+# reason to load the vision model.
+READ_TEXT_ENTRY_POINT = "read-text"
+TEXT_READING_SCHEMA = "media-text-reading-result.schema.json"
 # A bound on what a person selected, which is legitimate; there are
 # deliberately no bounds on how much of it they are told back. A ten-minute
 # ceiling on a recording, or sixty-four pages on a deck, refused the eleventh
@@ -192,6 +197,32 @@ class DocumentTranscriber(Protocol):
     ) -> tuple[VisualTranscript, ...]: ...
 
 
+@dataclass(frozen=True, slots=True)
+class TextReadingPorts:
+    """What the read-text entry point runs on: OCR alone (OMNI-0508).
+
+    Separate ports rather than a flag on the host's, so that no code path of
+    a text read can reach the vision model: ``frames`` reads one image or
+    video frame, and ``presentations`` and ``documents`` read every slide and
+    page through it. Each answers ``VisualTranscript`` values whose
+    ``ocr_lines`` are the regions and whose ``visible_text`` is the text, and
+    a refused OCR read raises rather than answering nothing.
+    """
+
+    frames: VisualTranscriber
+    presentations: PresentationTranscriber
+    documents: DocumentTranscriber
+
+
+def _require_reading(candidate: object) -> TextReadingPorts:
+    if not isinstance(candidate, TextReadingPorts):
+        raise TypeError("Text reading port is required")
+    _require_port(candidate.frames, VisualTranscriber, "Text reading frame")
+    _require_port(candidate.presentations, PresentationTranscriber, "Text reading slide")
+    _require_port(candidate.documents, DocumentTranscriber, "Text reading page")
+    return candidate
+
+
 def _require_port(candidate: object, protocol: type[Protocol], label: str):
     if not isinstance(candidate, protocol):
         raise TypeError(f"{label} port is required")
@@ -234,6 +265,7 @@ class MediaTranscriptionPlugin(ManagedPlugin):
         vision: VisualTranscriber,
         presentations: PresentationTranscriber,
         documents: DocumentTranscriber,
+        reading: TextReadingPorts,
         preflight: Callable[[], object] | None = None,
         clock_ms: Callable[[], int] | None = None,
     ) -> None:
@@ -247,6 +279,7 @@ class MediaTranscriptionPlugin(ManagedPlugin):
             presentations, PresentationTranscriber, "Presentation transcription"
         )
         self._documents = _require_port(documents, DocumentTranscriber, "Document transcription")
+        self._reading = _require_reading(reading)
         if preflight is not None and not callable(preflight):
             raise TypeError("Media provider preflight must be callable")
         if clock_ms is not None and not callable(clock_ms):
@@ -284,7 +317,7 @@ class MediaTranscriptionPlugin(ManagedPlugin):
     ) -> PluginResult:
         return await workload_result(
             request,
-            lambda: self._transcribe(request, cancellation, progress),
+            lambda: self._answer(request, cancellation, progress),
             completed_at_ms=self._clock_ms,
             cancelled_detail="media transcription cancelled",
             # Exception last and deliberately: a decoder or a model may raise
@@ -293,6 +326,76 @@ class MediaTranscriptionPlugin(ManagedPlugin):
             failures=(MediaTranscriptionError, SDKContractError, Exception),
             detail_of=lambda error: str(getattr(error, "code", "media-transcription-failed")),
         )
+
+    async def _answer(
+        self,
+        request: PluginRequest,
+        cancellation: CancellationToken,
+        progress: ProgressReporter,
+    ) -> PluginResult:
+        """The product the job addressed: the transcription, or one entry point."""
+        entry_point = getattr(request, "entry_point", None)
+        if entry_point is None:
+            return await self._transcribe(request, cancellation, progress)
+        if entry_point == READ_TEXT_ENTRY_POINT:
+            return await self._read_text(request, cancellation, progress)
+        raise MediaTranscriptionError("entry-point-unknown", "this worker answers no such entry")
+
+    async def _read_text(
+        self,
+        request: PluginRequest,
+        cancellation: CancellationToken,
+        progress: ProgressReporter,
+    ) -> PluginResult:
+        """The text the file shows and where it sits, read by OCR alone.
+
+        No speech and no vision model: every image, frame, page and slide goes
+        through the reading ports, which hold the OCR engine and nothing else
+        (OMNI-0508). A recording has no text to read and is refused.
+        """
+        frames: tuple[VisualFrame, ...] = ()
+        reader = self._reading
+        try:
+            source = self._selected_source(request)
+            await self._report(request, progress, "inspect", 0.05)
+            media = _validated_media(await self._probe.inspect(source))
+            cancellation.raise_if_cancelled()
+            if media.modality is MediaModality.AUDIO:
+                raise MediaTranscriptionError(
+                    "modality-unsupported", "a recording shows no text to read"
+                )
+            if media.modality is MediaModality.PRESENTATION:
+                await self._report(request, progress, "slides", 0.1)
+                readings = await reader.presentations.transcribe(
+                    source, cancellation, self._part_observer(request, progress, "slides")
+                )
+            elif media.modality is MediaModality.DOCUMENT:
+                await self._report(request, progress, "pages", 0.1)
+                readings = await reader.documents.transcribe(
+                    source, cancellation, self._part_observer(request, progress, "pages")
+                )
+            else:
+                await self._report(request, progress, "frames", 0.1)
+                frames = await self._frames.sample(source, media, cancellation)
+                readings = await self._transcribe_frames(
+                    request, frames, cancellation, progress, reader.frames, "ocr", described=False
+                )
+            visuals = _validated_visuals(
+                tuple(_validated_visual(item, described=False) for item in readings), media
+            )
+            output = text_reading_result(request.job_id, source, media, self._identity, visuals)
+            await self._report(request, progress, "terminal", 1.0)
+            return succeeded_result(
+                request,
+                output,
+                completed_at_ms=self._clock_ms(),
+                detail="text reading ready",
+            )
+        finally:
+            with contextlib.suppress(Exception):
+                await self._frames.discard(frames)
+            with contextlib.suppress(Exception):
+                await reader.frames.release()
 
     async def _transcribe(
         self,
@@ -333,7 +436,9 @@ class MediaTranscriptionPlugin(ManagedPlugin):
             elif media.modality is not MediaModality.AUDIO:
                 await self._report(request, progress, "frames", 0.55)
                 frames = await self._frames.sample(source, media, cancellation)
-                visuals = await self._transcribe_frames(request, frames, cancellation, progress)
+                visuals = await self._transcribe_frames(
+                    request, frames, cancellation, progress, self._vision, "vision", described=True
+                )
             visuals = _validated_visuals(visuals, media)
             output = media_result(
                 request.job_id,
@@ -384,6 +489,10 @@ class MediaTranscriptionPlugin(ManagedPlugin):
         frames: tuple[VisualFrame, ...],
         cancellation: CancellationToken,
         progress: ProgressReporter,
+        transcriber: VisualTranscriber,
+        stage: str,
+        *,
+        described: bool,
     ) -> tuple[VisualTranscript, ...]:
         # No ceiling on the sample count. The frame count is the sampling
         # cadence applied to the video's length; capping it at twelve dropped
@@ -393,12 +502,12 @@ class MediaTranscriptionPlugin(ManagedPlugin):
         result = []
         for index, frame in enumerate(frames):
             cancellation.raise_if_cancelled()
-            visual = await self._vision.transcribe(frame, cancellation)
-            result.append(_validated_visual(visual))
+            visual = await transcriber.transcribe(frame, cancellation)
+            result.append(_validated_visual(visual, described=described))
             await self._report(
                 request,
                 progress,
-                "vision",
+                stage,
                 0.6 + (0.35 * (index + 1) / len(frames)),
             )
         return tuple(result)
@@ -575,7 +684,9 @@ def _validated_speech(value: object, media: MediaInfo) -> SpeechTranscript:
     return SpeechTranscript(language, tuple(segments))
 
 
-def _validated_visual(value: object) -> VisualTranscript:
+def _validated_visual(value: object, *, described: bool = True) -> VisualTranscript:
+    """One visual answer, checked. ``described`` is False for a text read,
+    which has no vision model and so nothing that describes the picture."""
     if not isinstance(value, VisualTranscript) or (
         value.timestamp_ms is not None
         and (
@@ -610,7 +721,7 @@ def _validated_visual(value: object) -> VisualTranscript:
     return VisualTranscript(
         value.timestamp_ms,
         _bounded_content(value.visible_text, required=False),
-        _bounded_content(value.description, required=True),
+        _bounded_content(value.description, required=described),
         value.slide_number,
         value.page_number,
         lines,
@@ -680,6 +791,53 @@ def _valid_document_visuals(items: tuple[VisualTranscript, ...], page_count: int
     )
 
 
+def _source_document(source: Path, media: MediaInfo) -> dict:
+    """Which file was answered, by name and digest, never by path."""
+    try:
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    except OSError as error:
+        raise MediaTranscriptionError(
+            "source-unavailable", "selected media became unavailable"
+        ) from error
+    return {
+        "fileName": source.name,
+        "sourceSha256": digest,
+        "modality": str(media.modality),
+        "durationMs": media.duration_ms,
+    }
+
+
+def text_reading_result(
+    request_id: str,
+    source: Path,
+    media: MediaInfo,
+    identity: MediaProviderIdentity,
+    readings: Sequence[VisualTranscript],
+) -> dict:
+    """Build and schema-validate the read-text entry point's answer (OMNI-0508)."""
+    document = {
+        "version": 1,
+        "requestId": request_id,
+        "providerId": identity.provider_id,
+        "accelerator": identity.accelerator,
+        "source": _source_document(source, media),
+        "readings": [
+            {
+                "timestampMs": item.timestamp_ms,
+                "slideNumber": item.slide_number,
+                "pageNumber": item.page_number,
+                "text": item.visible_text,
+                "regions": [_region_document(line) for line in item.ocr_lines],
+            }
+            for item in readings
+        ],
+    }
+    violations = validate_document(TEXT_READING_SCHEMA, document)
+    if violations:
+        raise MediaTranscriptionError("result-invalid", violations[0])
+    return document
+
+
 def media_result(
     request_id: str,
     source: Path,
@@ -688,24 +846,13 @@ def media_result(
     speech: SpeechTranscript,
     visuals: Sequence[VisualTranscript],
 ) -> dict:
-    """Build and schema-validate the only public media result shape."""
-    try:
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    except OSError as error:
-        raise MediaTranscriptionError(
-            "source-unavailable", "selected media became unavailable"
-        ) from error
+    """Build and schema-validate the transcription's public result shape."""
     document = {
         "version": 1,
         "requestId": request_id,
         "providerId": identity.provider_id,
         "accelerator": identity.accelerator,
-        "source": {
-            "fileName": source.name,
-            "sourceSha256": digest,
-            "modality": str(media.modality),
-            "durationMs": media.duration_ms,
-        },
+        "source": _source_document(source, media),
         "speech": {
             "language": speech.language,
             "segments": [
@@ -732,31 +879,33 @@ def _visual_document(item: VisualTranscript) -> dict:
     if item.ocr_lines:
         # Emitted only when the lane answered: absent and empty read the
         # same to a consumer, and old documents stay byte-identical.
-        document["ocrLines"] = [
-            {
-                "text": line.text,
-                # Clamped at the schema boundary (OMNI-0623): the engine's
-                # confidence is a probability for the pinned models, but no
-                # contract guarantees a future port's head stays one — and a
-                # single 1.0000001 must not fail the whole job as
-                # result-invalid after the work was done.
-                "confidence": min(1.0, max(0.0, line.confidence)),
-                "boxScore": min(1.0, max(0.0, line.box_score)),
-                "centerX": line.center_x,
-                "centerY": line.center_y,
-                "thickness": line.thickness,
-                "length": line.length,
-                "angle": line.angle,
-                "vertical": line.vertical,
-            }
-            for line in item.ocr_lines
-        ]
+        document["ocrLines"] = [_region_document(line) for line in item.ocr_lines]
         for entry, line in zip(document["ocrLines"], item.ocr_lines, strict=True):
             if line.verdict:
                 entry["verdict"] = line.verdict
         if item.model_only_text:
             document["modelOnlyText"] = item.model_only_text
     return document
+
+
+def _region_document(line: RecognisedLine) -> dict:
+    """Where one OCR line sits, in the shape both result schemas share."""
+    return {
+        "text": line.text,
+        # Clamped at the schema boundary (OMNI-0623): the engine's
+        # confidence is a probability for the pinned models, but no
+        # contract guarantees a future port's head stays one — and a
+        # single 1.0000001 must not fail the whole job as
+        # result-invalid after the work was done.
+        "confidence": min(1.0, max(0.0, line.confidence)),
+        "boxScore": min(1.0, max(0.0, line.box_score)),
+        "centerX": line.center_x,
+        "centerY": line.center_y,
+        "thickness": line.thickness,
+        "length": line.length,
+        "angle": line.angle,
+        "vertical": line.vertical,
+    }
 
 
 __all__ = [
@@ -774,12 +923,16 @@ __all__ = [
     "MediaTranscriptionError",
     "MediaTranscriptionPlugin",
     "PresentationTranscriber",
+    "READ_TEXT_ENTRY_POINT",
+    "TEXT_READING_SCHEMA",
     "SPEECH_LANGUAGE_SETTING",
     "SpeechSegment",
     "SpeechTranscript",
     "SpeechTranscriber",
     "VisualFrame",
     "VisualTranscript",
+    "TextReadingPorts",
     "VisualTranscriber",
     "media_result",
+    "text_reading_result",
 ]

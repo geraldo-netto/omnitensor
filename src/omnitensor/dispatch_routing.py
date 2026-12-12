@@ -33,16 +33,17 @@ def admit_plugin_job(
     plugin_ids_provider: Callable[[], frozenset[str]],
     workload_id: str,
     payload: dict,
+    entry_point: str | None = None,
 ) -> None:
     # No queue length is checked here: a plugin job waits for a slot however
     # many wait before it (OMNI-0699).
     if workload_id in plugin_ids_provider():
         if not isinstance(plugins, JobAdmission):
             raise RuntimeError("plugin runtime does not implement admission")
-        plugins.admit(workload_id, payload)
+        plugins.admit(workload_id, payload, entry_point)
         return
     if isinstance(inference, JobAdmission):
-        inference.admit(workload_id, payload)
+        inference.admit(workload_id, payload, entry_point)
 
 
 class PluginAwareDispatcher:
@@ -69,20 +70,23 @@ class PluginAwareDispatcher:
             return frozenset()
         return frozenset(self._plugins.plugin_ids())
 
-    def dispatch(self, job_id: str, workload_id: str, payload: dict):
+    def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None = None
+    ):
         if workload_id in self._plugin_ids():
             if not isinstance(self._plugins, JobDispatcher):
                 raise RuntimeError("plugin runtime does not implement dispatch")
             if self._queue is None:
-                return self._plugins.dispatch(job_id, workload_id, payload)
+                return self._plugins.dispatch(job_id, workload_id, payload, entry_point)
             # The worker call is started by the queue, once this profile's
             # weight has earned it a slot — never here, or the pool would bound
-            # nothing and weight would order nothing.
+            # nothing and weight would order nothing. An entry point waits in
+            # its host workload's queue: it is that workload's work.
             return self._queue.run(
                 workload_id,
-                lambda: self._plugins.dispatch(job_id, workload_id, payload),
+                lambda: self._plugins.dispatch(job_id, workload_id, payload, entry_point),
             )
-        return self._inference.dispatch(job_id, workload_id, payload)
+        return self._inference.dispatch(job_id, workload_id, payload, entry_point)
 
     def prepare_lane(self, workload_id: str):
         return self._prepared_inference(workload_id).prepare_lane(workload_id)

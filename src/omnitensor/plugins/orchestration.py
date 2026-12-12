@@ -29,7 +29,7 @@ from typing import Protocol
 
 from ..dispatch_lane import PreparedDispatchLane
 from ..forecastresult import forecast_reading
-from ..job_ports import JobDispatcher, PreparedLaneDispatcher
+from ..job_ports import JobDispatcher, JobDispatchError, PreparedLaneDispatcher
 from ..outputcontract import declared_output, parse_labels, reduce_output
 from ..registry import Workload
 from ..stable_error import StableError
@@ -557,11 +557,19 @@ class RunnerBackedDispatcher:
     def runners(self) -> RunnerSet:
         return self._runners
 
-    def dispatch(self, job_id: str, workload_id: str, payload: dict):
+    def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None = None
+    ):
         if self._runners.get(workload_id) is None:
             # A profile with no runner is not an error: it has no model and is
             # dispatched exactly as it was before runners existed.
-            return self._fallback.dispatch(job_id, workload_id, payload)
+            return self._fallback.dispatch(job_id, workload_id, payload, entry_point)
+        if entry_point is not None:
+            # A pipeline answers in its profile's one shape; entry points are
+            # a plugin's (OMNI-0508), and admission refuses this first.
+            raise JobDispatchError(
+                "entry-point-unknown", f"{workload_id} publishes no entry point {entry_point}"
+            )
         return self._run(job_id, workload_id, payload)
 
     async def _run(self, job_id: str, workload_id: str, payload: dict) -> dict:

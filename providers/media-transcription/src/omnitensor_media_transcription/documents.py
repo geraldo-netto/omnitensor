@@ -90,6 +90,10 @@ class DocumentPageTranscriber(DocumentTranscriber):
                         visual.description,
                         None,
                         page_number,
+                        # Where each line OCR read sits on the rendered page:
+                        # one picture per page, so its coordinates are the
+                        # page's (OMNI-0508).
+                        visual.ocr_lines,
                     )
                 )
                 await _reported(on_part, page_number, document.page_count)

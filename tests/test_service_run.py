@@ -47,10 +47,10 @@ def test_plugin_dispatcher_routes_profiles_and_refuses_an_incomplete_plugin_runt
             self.admissions = []
             self.dispatches = []
 
-        def admit(self, workload_id, payload):
+        def admit(self, workload_id, payload, entry_point):
             self.admissions.append((workload_id, payload))
 
-        def dispatch(self, job_id, workload_id, payload):
+        def dispatch(self, job_id, workload_id, payload, entry_point):
             self.dispatches.append((job_id, workload_id, payload))
             return job_id, workload_id, payload
 
@@ -62,10 +62,10 @@ def test_plugin_dispatcher_routes_profiles_and_refuses_an_incomplete_plugin_runt
         def plugin_ids(self):
             return frozenset({"events"})
 
-        def admit(self, workload_id, payload):
+        def admit(self, workload_id, payload, entry_point):
             self.admissions.append((workload_id, payload))
 
-        def dispatch(self, job_id, workload_id, payload):
+        def dispatch(self, job_id, workload_id, payload, entry_point):
             self.dispatches.append((job_id, workload_id, payload))
             return {"events": []}
 
@@ -146,7 +146,7 @@ def test_plugin_admission_helper_routes_exact_ports_directly():
         def __init__(self):
             self.calls = []
 
-        def admit(self, workload_id, payload):
+        def admit(self, workload_id, payload, entry_point):
             self.calls.append((workload_id, payload))
 
         def dispatch(self, *_arguments):
@@ -156,7 +156,7 @@ def test_plugin_admission_helper_routes_exact_ports_directly():
         def __init__(self):
             self.calls = []
 
-        def admit(self, workload_id, payload):
+        def admit(self, workload_id, payload, entry_point):
             self.calls.append((workload_id, payload))
 
     inference = Inference()

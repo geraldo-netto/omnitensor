@@ -19,6 +19,7 @@ from typing import Protocol, runtime_checkable
 import jsonschema
 
 from ..job_ports import JobDispatchError
+from ..registry import validate_document
 from . import loading_staging as _staging
 from .configuration_spec import manifest_configuration_spec
 from .discovery import PluginSource, discover_plugin_metadata
@@ -57,6 +58,12 @@ STAGING_PROGRESS_INTERVAL_SECONDS = 5.0
 # the next request starts the worker again and is answered in full.
 WORKER_IDLE_TIMEOUT_S = 300.0
 IDLE_EXIT_DETAIL = "worker stopped after being idle; starts on demand"
+
+
+def _entry_point(plugin: ResolvedPlugin, entry_point: str) -> dict | None:
+    """The manifest's declaration of one entry point, or ``None``."""
+    declared = plugin.manifest["plugin"].get("entryPoints", ())
+    return next((entry for entry in declared if entry["id"] == entry_point), None)
 
 
 async def _cleanup_abandoned_staging(staging: asyncio.Task) -> None:
@@ -312,11 +319,15 @@ class InstalledPluginRuntime:
         """What this plugin was actually granted when its worker started."""
         return self._granted.get(plugin_id, frozenset())
 
-    def admit(self, plugin_id: str, payload: dict) -> None:
+    def admit(self, plugin_id: str, payload: dict, entry_point: str | None = None) -> None:
         """Refuse jobs synchronously unless the declared worker is ready."""
         plugin = self._plugin(plugin_id)
         if plugin is None:
             raise JobDispatchError("workload-unknown", f"No installed plugin: {plugin_id}")
+        if entry_point is not None and _entry_point(plugin, entry_point) is None:
+            raise JobDispatchError(
+                "entry-point-unknown", f"{plugin_id} publishes no entry point {entry_point}"
+            )
         status = next(
             (item for item in self._supervisor.statuses() if item.plugin_id == plugin_id), None
         )
@@ -380,27 +391,59 @@ class InstalledPluginRuntime:
         if current != self.granted_permissions(plugin_id) or declared - current:
             raise JobDispatchError("consent-missing", "Plugin permissions are not granted")
 
-    def dispatch(self, job_id: str, plugin_id: str, payload: dict):
-        self.admit(plugin_id, payload)
-        return self._dispatch(job_id, plugin_id, payload)
+    def dispatch(self, job_id: str, plugin_id: str, payload: dict, entry_point: str | None = None):
+        self.admit(plugin_id, payload, entry_point)
+        return self._dispatch(job_id, plugin_id, payload, entry_point)
 
-    async def _dispatch(self, job_id: str, plugin_id: str, payload: dict) -> dict:
+    async def _dispatch(
+        self, job_id: str, plugin_id: str, payload: dict, entry_point: str | None
+    ) -> dict:
         await self._acquire_worker(plugin_id)
         try:
-            result = await self._dispatch_to_worker(job_id, plugin_id, payload)
+            result = await self._dispatch_to_worker(job_id, plugin_id, payload, entry_point)
         finally:
             self._release_worker(plugin_id)
         if result.status is PluginResultStatus.SUCCEEDED:
-            return dict(result.output)
+            output = dict(result.output)
+            if entry_point is not None:
+                self._check_entry_point_answer(plugin_id, entry_point, output)
+            return output
         if result.status is PluginResultStatus.CANCELLED:
             raise asyncio.CancelledError(result.detail)
         raise PluginWorkerError("plugin-failed", result.detail or "plugin request failed")
 
-    async def _dispatch_to_worker(self, job_id: str, plugin_id: str, payload: dict):
+    def _check_entry_point_answer(self, plugin_id: str, entry_point: str, output: dict) -> None:
+        """Refuse an entry point's answer that is not in its declared shape.
+
+        The host plugin validates its own answer before it leaves the worker;
+        an entry point's answer is checked here, by the runtime, against the
+        schema the manifest names for it (OMNI-0508), so a worker that
+        answered in the host's shape — or any other — is a failed job rather
+        than a result a client cannot read.
+        """
+        plugin = self._plugin(plugin_id)
+        declared = None if plugin is None else _entry_point(plugin, entry_point)
+        if declared is None:
+            raise PluginWorkerError("entry-point-unknown", "the entry point is no longer installed")
+        violations = validate_document(declared["resultSchema"], output)
+        if violations:
+            raise PluginWorkerError("result-invalid", violations[0])
+
+    async def _dispatch_to_worker(
+        self, job_id: str, plugin_id: str, payload: dict, entry_point: str | None
+    ):
         worker_payload, staged = await self._stage_payload(job_id, plugin_id, payload)
         try:
             return await self._execute_with_live_grants(
-                PluginRequest(job_id, plugin_id, "manual", worker_payload, self._clock_ms(), None)
+                PluginRequest(
+                    job_id,
+                    plugin_id,
+                    "manual",
+                    worker_payload,
+                    self._clock_ms(),
+                    None,
+                    entry_point,
+                )
             )
         finally:
             if staged is not None:

@@ -7,6 +7,7 @@ import asyncio
 from omnitensor.plugins.media_transcription import (
     MediaProviderIdentity,
     MediaTranscriptionPlugin,
+    TextReadingPorts,
 )
 from omnitensor.sdk import current_plugin_bootstrap
 
@@ -17,6 +18,7 @@ from .formats import AvMediaAdapter
 from .models import QwenVulkanVisualTranscriber, VulkanLease, WhisperVulkanTranscriber
 from .ocr import VulkanOcr
 from .presentations import PresentationArchiveTranscriber
+from .reading import OcrTextReader
 
 PLUGIN_ID = "media-transcription"
 PROVIDER_ID = "media-transcription-vulkan"
@@ -73,6 +75,9 @@ def create() -> MediaTranscriptionPlugin:
         ocr_rec.path.parent / "labels.txt" if ocr_rec is not None else None,
     )
     visual = EnrichedVisualTranscriber(ocr, qwen)
+    # The read-text entry point (OMNI-0508) gets the OCR engine alone, so a
+    # text read never loads the vision model.
+    reader = OcrTextReader(ocr)
 
     async def preflight() -> None:
         await asyncio.to_thread(qwen._runtime)
@@ -87,6 +92,11 @@ def create() -> MediaTranscriptionPlugin:
         vision=visual,
         presentations=PresentationArchiveTranscriber(visual),
         documents=DocumentPageTranscriber(visual),
+        reading=TextReadingPorts(
+            frames=reader,
+            presentations=PresentationArchiveTranscriber(reader),
+            documents=DocumentPageTranscriber(reader),
+        ),
         preflight=preflight,
     )
 

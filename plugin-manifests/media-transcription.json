@@ -140,6 +140,15 @@
   "permissions": [
    "accelerator:gpu",
    "files:read-selected"
+  ],
+  "entryPoints": [
+   {
+    "id": "read-text",
+    "title": "Read text",
+    "icon": "insert-text-symbolic",
+    "description": "The exact text an image, scan, page, slide or video frame shows, and where each line sits, read by OCR alone",
+    "resultSchema": "media-text-reading-result.schema.json"
+   }
   ]
  },
  "requirements": {

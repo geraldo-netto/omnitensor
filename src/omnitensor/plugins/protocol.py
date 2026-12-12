@@ -75,6 +75,9 @@ class PluginRequest:
     payload: JsonObject
     submitted_at_ms: int
     deadline_at_ms: int | None
+    # The plugin's entry point the job addressed, or ``None`` for the
+    # plugin's own answer (OMNI-0508). A worker dispatches on it.
+    entry_point: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

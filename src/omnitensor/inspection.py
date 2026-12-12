@@ -153,6 +153,10 @@ def plugin_inventory_entry(
         # Verbatim from the manifest, so a consumer can build the payload a
         # job submission is validated against. Every manifest declares one.
         "inputSchema": copy.deepcopy(input_schema),
+        # Every further product this worker answers, as the manifest declares
+        # it, so a client builds each item from what the runtime published
+        # rather than from a list of its own (OMNI-0508).
+        "entryPoints": copy.deepcopy(list(declaration.get("entryPoints", ()))),
         # The stored values this workload actually runs on, with every
         # secret-marked key withheld — a stored value can be a resolved
         # secret reference. Absent, never null, when the manifest declares

@@ -694,7 +694,7 @@ def test_a_profile_with_a_runner_is_dispatched_through_its_pipeline(tmp_path):
         def __init__(self):
             self.calls = []
 
-        def dispatch(self, job_id, workload_id, payload):
+        def dispatch(self, job_id, workload_id, payload, entry_point):
             self.calls.append(job_id)
             future = asyncio.get_running_loop().create_future()
             future.set_result({})
@@ -720,7 +720,7 @@ def test_a_profile_without_a_runner_falls_back_to_direct_dispatch(tmp_path):
         def __init__(self):
             self.calls = []
 
-        def dispatch(self, job_id, workload_id, payload):
+        def dispatch(self, job_id, workload_id, payload, entry_point):
             self.calls.append(workload_id)
             return "dispatched-directly"
 

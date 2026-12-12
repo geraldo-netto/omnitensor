@@ -18,6 +18,9 @@ class JobRequest:
     request_id: str
     workload_id: str
     payload: dict
+    # The workload's entry point the job addressed, or ``None`` for the
+    # workload's own answer (OMNI-0508).
+    entry_point: str | None
 
 
 class _RequestError(ValueError):

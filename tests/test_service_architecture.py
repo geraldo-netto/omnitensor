@@ -676,10 +676,10 @@ def test_runtime_and_plugin_ports_match_the_calls_made_through_them():
         def plugin_ids(self):
             return frozenset({"events"})
 
-        def admit(self, _workload_id, _payload):
+        def admit(self, _workload_id, _payload, _entry_point):
             return None
 
-        async def dispatch(self, _job_id, _workload_id, _payload):
+        async def dispatch(self, _job_id, _workload_id, _payload, _entry_point):
             return {}
 
         def granted_permissions(self, _plugin_id):

@@ -26,6 +26,46 @@
     }
   },
   "$defs": {
+    "entryPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "icon",
+        "description",
+        "resultSchema"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*-symbolic$",
+          "minLength": 10,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "resultSchema": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.schema\\.json$",
+          "maxLength": 120
+        }
+      }
+    },
     "plugin": {
       "type": "object",
       "additionalProperties": false,
@@ -42,7 +82,8 @@
         "permissions",
         "configurationSchema",
         "secretConfigurationKeys",
-        "inputSchema"
+        "inputSchema",
+        "entryPoints"
       ],
       "properties": {
         "id": {
@@ -210,6 +251,13 @@
         "inputSchema": {
           "description": "Verbatim copy of the manifest's plugin.schemas.input: what this workload accepts as a job payload. Every manifest declares one, so every entry carries it.",
           "type": "object"
+        },
+        "entryPoints": {
+          "description": "The further products this plugin's worker answers, verbatim from the manifest's plugin.entryPoints (OMNI-0508). Each is its own item to a person: a job addresses one with this plugin's id as workloadId and the entry point's id as entryPointId, sends a payload this plugin's inputSchema accepts, and is answered in the entry point's resultSchema. It runs in this plugin's worker under this plugin's queue, GPU, permissions and policy. Empty when the plugin offers none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entryPoint"
+          }
         },
         "configuration": {
           "description": "The stored configuration values this workload actually runs on, with every key named in secretConfigurationKeys withheld. Optional: absent when the manifest declares no configuration contract.",

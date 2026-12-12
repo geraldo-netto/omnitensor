@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/omnitensor/media-text-reading-result.schema.json",
+  "title": "The text a selected file shows, read by OCR alone",
+  "description": "The answer of the media-transcription worker's read-text entry point (OMNI-0508): the verbatim text the OCR engine read on every image, frame, page or slide, and where each line sits. No vision model is involved, so there is no description and no verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "requestId",
+    "providerId",
+    "accelerator",
+    "source",
+    "readings"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,120}$"
+    },
+    "providerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "accelerator": {
+      "enum": [
+        "gpu",
+        "npu"
+      ]
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "readings": {
+      "description": "One entry per image, sampled video frame, page or slide, in the order they appear.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/reading"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fileName",
+        "sourceSha256",
+        "modality",
+        "durationMs"
+      ],
+      "properties": {
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "sourceSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "modality": {
+          "description": "Audio is absent: there is no text to read in a recording.",
+          "enum": [
+            "document",
+            "image",
+            "video",
+            "presentation"
+          ]
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timestampMs",
+        "slideNumber",
+        "pageNumber",
+        "text",
+        "regions"
+      ],
+      "properties": {
+        "timestampMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "slideNumber": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "pageNumber": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "text": {
+          "description": "Everything read here, verbatim, one line per region in reading order; a page's own text layer and a slide's own text come first. Empty when nothing was found.",
+          "type": "string"
+        },
+        "regions": {
+          "description": "Where each line OCR read sits, in pixels of the image it was read from. Empty when the text came from the file's own text layer or nothing was found.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/region"
+          }
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "confidence",
+        "boxScore",
+        "centerX",
+        "centerY",
+        "thickness",
+        "length",
+        "angle",
+        "vertical"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "boxScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "centerX": {
+          "type": "number"
+        },
+        "centerY": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "length": {
+          "type": "number",
+          "minimum": 0
+        },
+        "angle": {
+          "type": "number"
+        },
+        "vertical": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

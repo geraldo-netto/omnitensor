@@ -293,7 +293,30 @@ def validate_workload_document(document: object) -> list[str]:
     if violations or not isinstance(document, dict):
         return violations
     disagreement = declared_models_error(document)
-    return [] if disagreement is None else [f"requirements: {disagreement}"]
+    if disagreement is not None:
+        return [f"requirements: {disagreement}"]
+    unanswerable = entry_points_error(document)
+    return [] if unanswerable is None else [f"plugin.entryPoints: {unanswerable}"]
+
+
+def entry_points_error(manifest: dict) -> str | None:
+    """Why a plugin's entry points cannot be addressed or answered, or ``None``.
+
+    A schema says each entry is well formed. It cannot say two entries do not
+    share an id, which would make a job's address ambiguous, nor that the
+    result schema an entry names is one this build ships, which would leave
+    every answer from it unvalidatable (OMNI-0508).
+    """
+    declared = manifest.get("plugin", {}).get("entryPoints", ())
+    identifiers = [entry["id"] for entry in declared]
+    duplicated = sorted({name for name in identifiers if identifiers.count(name) > 1})
+    if duplicated:
+        return f"{', '.join(duplicated)} declared more than once"
+    shipped = set(schema_names())
+    unknown = sorted({entry["resultSchema"] for entry in declared} - shipped)
+    if unknown:
+        return f"no canonical schema named {', '.join(unknown)}"
+    return None
 
 
 def load_workloads(root: Path, *, strict: bool = True) -> dict[str, Workload]:

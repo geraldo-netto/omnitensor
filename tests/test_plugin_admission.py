@@ -385,16 +385,20 @@ class _RecordingPlugins:
     def plugin_ids(self) -> frozenset[str]:
         return frozenset({"file-organizer", "media-transcription"})
 
-    def admit(self, workload_id: str, payload: dict) -> None:
+    def admit(self, workload_id: str, payload: dict, entry_point: str | None) -> None:
         self.admitted.append(workload_id)
 
-    async def dispatch(self, job_id: str, workload_id: str, payload: dict) -> dict:
+    async def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None
+    ) -> dict:
         self.dispatched.append((job_id, workload_id))
         return {"ok": True}
 
 
 class _NoInference:
-    async def dispatch(self, job_id: str, workload_id: str, payload: dict) -> dict:
+    async def dispatch(
+        self, job_id: str, workload_id: str, payload: dict, entry_point: str | None
+    ) -> dict:
         raise AssertionError("inference dispatch is not part of the plugin pool")
 
 

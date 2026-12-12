@@ -17,6 +17,7 @@ from omnitensor.plugins.media_transcription import (
     MediaTranscriptionPlugin,
     SpeechSegment,
     SpeechTranscript,
+    TextReadingPorts,
     VisualFrame,
     VisualTranscript,
     _bounded_content,
@@ -152,6 +153,7 @@ async def running(
     vision=None,
     presentations=None,
     documents=None,
+    reading=None,
     preflight=None,
 ):
     ports = {
@@ -165,6 +167,7 @@ async def running(
         "vision": vision or Vision(),
         "presentations": presentations or Presentations(),
         "documents": documents or Documents(),
+        "reading": reading or TextReadingPorts(Vision(), Presentations(), Documents()),
     }
     plugin = MediaTranscriptionPlugin(
         identity=MediaProviderIdentity("media-vulkan", "gpu"),
@@ -338,6 +341,7 @@ async def test_start_requires_permission_ports_identity_and_preflight(tmp_path):
         vision=Vision(),
         presentations=Presentations(),
         documents=Documents(),
+        reading=TextReadingPorts(Vision(), Presentations(), Documents()),
     )
     with pytest.raises(MediaTranscriptionError, match="provider-invalid"):
         MediaTranscriptionPlugin(identity=MediaProviderIdentity("Bad", "cpu"), **good)
