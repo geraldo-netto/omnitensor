@@ -1,0 +1,549 @@
+{
+  "recordedAt": "2026-12-12",
+  "sourceCommit": "4c23480e3959e48a1d72ea27f00eaeb68ef8ca12",
+  "beforeCommit": "888e24769f4a1d85abde37001a46415a95424cf6",
+  "scope": "Six approved boundary shards in seven files",
+  "engine": "mutmut 3.7.0",
+  "operatorPolicy": "Project launcher, string literal mutations disabled",
+  "thresholdPercentPerCallable": 80,
+  "manifestSha256": "4e46a4c3ba14cc81fb017a47db4ce04b2b939f188a231f1a618839899c84239a",
+  "beforeResultsSha256": "0ad0dedcedf69c43d3de5cd5a44b175ec8a304bf2e617272093e08bdacdc8b90",
+  "resultsSha256": "6c2301b1bdc12fe476989874bcd8c2114ffa52e4089eb6f8d0aaf9118dbe89c1",
+  "mutants": 746,
+  "killed": 699,
+  "survived": 47,
+  "shards": [
+    {
+      "name": "artifact-io",
+      "callables": [
+        {
+          "selector": "omnitensor.atomicio.x_fsync_directory",
+          "mutants": 16,
+          "beforeKilled": 13,
+          "killed": 13,
+          "survivingMutationIds": [
+            10,
+            13,
+            14
+          ]
+        },
+        {
+          "selector": "omnitensor.atomicio.x_read_bytes_bounded",
+          "mutants": 13,
+          "beforeKilled": 13,
+          "killed": 13,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.atomicio.x_read_json_bounded",
+          "mutants": 5,
+          "beforeKilled": 5,
+          "killed": 5,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.atomicio.x_remove_durable",
+          "mutants": 2,
+          "beforeKilled": 2,
+          "killed": 2,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.atomicio.x_write_bytes_atomic",
+          "mutants": 46,
+          "beforeKilled": 41,
+          "killed": 41,
+          "survivingMutationIds": [
+            16,
+            39,
+            42,
+            43,
+            44
+          ]
+        },
+        {
+          "selector": "omnitensor.atomicio.x_write_json_atomic",
+          "mutants": 15,
+          "beforeKilled": 12,
+          "killed": 12,
+          "survivingMutationIds": [
+            10,
+            14,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "name": "job-codec",
+      "callables": [
+        {
+          "selector": "omnitensor.job_codec.x__acknowledgement_reply",
+          "mutants": 14,
+          "beforeKilled": 9,
+          "killed": 13,
+          "survivingMutationIds": [
+            10
+          ]
+        },
+        {
+          "selector": "omnitensor.job_codec.x__parse_request",
+          "mutants": 51,
+          "beforeKilled": 50,
+          "killed": 50,
+          "survivingMutationIds": [
+            15
+          ]
+        },
+        {
+          "selector": "omnitensor.job_codec.x__record_reply",
+          "mutants": 22,
+          "beforeKilled": 18,
+          "killed": 18,
+          "survivingMutationIds": [
+            6,
+            15,
+            18,
+            22
+          ]
+        },
+        {
+          "selector": "omnitensor.job_codec.x__reject_json_constant",
+          "mutants": 1,
+          "beforeKilled": 1,
+          "killed": 1,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.job_codec.x__request_id",
+          "mutants": 3,
+          "beforeKilled": 3,
+          "killed": 3,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.job_codec.x__request_id_from_text",
+          "mutants": 7,
+          "beforeKilled": 5,
+          "killed": 7,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.job_codec.x__result_reply",
+          "mutants": 9,
+          "beforeKilled": 7,
+          "killed": 8,
+          "survivingMutationIds": [
+            3
+          ]
+        },
+        {
+          "selector": "omnitensor.job_codec.x__valid_identifier",
+          "mutants": 10,
+          "beforeKilled": 10,
+          "killed": 10,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.job_codec.x__validate_identifier",
+          "mutants": 3,
+          "beforeKilled": 3,
+          "killed": 3,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.job_codec.x__validated_result_reply",
+          "mutants": 12,
+          "beforeKilled": 8,
+          "killed": 12,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.job_codec.x\u01c1_RequestError\u01c1__init__",
+          "mutants": 4,
+          "beforeKilled": 4,
+          "killed": 4,
+          "survivingMutationIds": []
+        }
+      ]
+    },
+    {
+      "name": "registry",
+      "callables": [
+        {
+          "selector": "omnitensor.registry.x__binding_changes_profile",
+          "mutants": 13,
+          "beforeKilled": 12,
+          "killed": 12,
+          "survivingMutationIds": [
+            9
+          ]
+        },
+        {
+          "selector": "omnitensor.registry.x__feature_contract_error",
+          "mutants": 15,
+          "beforeKilled": 14,
+          "killed": 14,
+          "survivingMutationIds": [
+            9
+          ]
+        },
+        {
+          "selector": "omnitensor.registry.x__load_manifest",
+          "mutants": 14,
+          "beforeKilled": 14,
+          "killed": 14,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x__schema_path",
+          "mutants": 9,
+          "beforeKilled": 7,
+          "killed": 9,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x__schema_revision",
+          "mutants": 4,
+          "beforeKilled": 3,
+          "killed": 4,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x__validator",
+          "mutants": 21,
+          "beforeKilled": 20,
+          "killed": 20,
+          "survivingMutationIds": [
+            18
+          ]
+        },
+        {
+          "selector": "omnitensor.registry.x_apply_model_bindings",
+          "mutants": 21,
+          "beforeKilled": 17,
+          "killed": 17,
+          "survivingMutationIds": [
+            11,
+            17,
+            19,
+            20
+          ]
+        },
+        {
+          "selector": "omnitensor.registry.x_bundled_workloads_path",
+          "mutants": 3,
+          "beforeKilled": 3,
+          "killed": 3,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_canonical_data_roots",
+          "mutants": 5,
+          "beforeKilled": 5,
+          "killed": 5,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_declared_models_error",
+          "mutants": 32,
+          "beforeKilled": 27,
+          "killed": 27,
+          "survivingMutationIds": [
+            3,
+            5,
+            26,
+            28,
+            30
+          ]
+        },
+        {
+          "selector": "omnitensor.registry.x_load_schema",
+          "mutants": 2,
+          "beforeKilled": 2,
+          "killed": 2,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_load_workload_catalog",
+          "mutants": 24,
+          "beforeKilled": 22,
+          "killed": 22,
+          "survivingMutationIds": [
+            12,
+            21
+          ]
+        },
+        {
+          "selector": "omnitensor.registry.x_load_workloads",
+          "mutants": 25,
+          "beforeKilled": 25,
+          "killed": 25,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_merge_workloads",
+          "mutants": 8,
+          "beforeKilled": 8,
+          "killed": 8,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_schema_names",
+          "mutants": 8,
+          "beforeKilled": 8,
+          "killed": 8,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_validate_document",
+          "mutants": 5,
+          "beforeKilled": 5,
+          "killed": 5,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_validate_workload_document",
+          "mutants": 10,
+          "beforeKilled": 10,
+          "killed": 10,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.registry.x_workload_model_contract_schemas",
+          "mutants": 5,
+          "beforeKilled": 4,
+          "killed": 4,
+          "survivingMutationIds": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "runtime-contract",
+      "callables": [
+        {
+          "selector": "omnitensor.contract.x__declared_version",
+          "mutants": 12,
+          "beforeKilled": 8,
+          "killed": 12,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.contract.x_build_contract_document",
+          "mutants": 2,
+          "beforeKilled": 2,
+          "killed": 2,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.contract.x_capabilities_document_text",
+          "mutants": 16,
+          "beforeKilled": 14,
+          "killed": 14,
+          "survivingMutationIds": [
+            14,
+            16
+          ]
+        },
+        {
+          "selector": "omnitensor.contract.x_contract_document_text",
+          "mutants": 16,
+          "beforeKilled": 13,
+          "killed": 13,
+          "survivingMutationIds": [
+            5,
+            14,
+            16
+          ]
+        },
+        {
+          "selector": "omnitensor.contract.x_schema_versions",
+          "mutants": 9,
+          "beforeKilled": 9,
+          "killed": 9,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.contract.x_wire_schema_names",
+          "mutants": 3,
+          "beforeKilled": 3,
+          "killed": 3,
+          "survivingMutationIds": []
+        }
+      ]
+    },
+    {
+      "name": "snapshot",
+      "callables": [
+        {
+          "selector": "omnitensor.snapshot.x__metric",
+          "mutants": 8,
+          "beforeKilled": 7,
+          "killed": 7,
+          "survivingMutationIds": [
+            8
+          ]
+        },
+        {
+          "selector": "omnitensor.snapshot.x__now_ms",
+          "mutants": 8,
+          "beforeKilled": 8,
+          "killed": 8,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.snapshot.x__roots_document",
+          "mutants": 6,
+          "beforeKilled": 6,
+          "killed": 6,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.snapshot.x__validate_snapshot",
+          "mutants": 11,
+          "beforeKilled": 11,
+          "killed": 11,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.snapshot.x_build_snapshot",
+          "mutants": 12,
+          "beforeKilled": 12,
+          "killed": 12,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.snapshot.x_input_roots_document",
+          "mutants": 8,
+          "beforeKilled": 7,
+          "killed": 7,
+          "survivingMutationIds": [
+            4
+          ]
+        },
+        {
+          "selector": "omnitensor.snapshot.x_remove_snapshot",
+          "mutants": 1,
+          "beforeKilled": 1,
+          "killed": 1,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.snapshot.x_selected_files_document",
+          "mutants": 8,
+          "beforeKilled": 6,
+          "killed": 8,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.snapshot.x_write_snapshot",
+          "mutants": 6,
+          "beforeKilled": 5,
+          "killed": 5,
+          "survivingMutationIds": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tensor-output",
+      "callables": [
+        {
+          "selector": "omnitensor.outputcontract.x__entry",
+          "mutants": 3,
+          "beforeKilled": 3,
+          "killed": 3,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.outputcontract.x__scores",
+          "mutants": 16,
+          "beforeKilled": 16,
+          "killed": 16,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.outputcontract.x_declared_output",
+          "mutants": 26,
+          "beforeKilled": 24,
+          "killed": 24,
+          "survivingMutationIds": [
+            9,
+            11
+          ]
+        },
+        {
+          "selector": "omnitensor.outputcontract.x_parse_labels",
+          "mutants": 6,
+          "beforeKilled": 6,
+          "killed": 6,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.outputcontract.x_reduce_output",
+          "mutants": 32,
+          "beforeKilled": 32,
+          "killed": 32,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x__input_spec",
+          "mutants": 12,
+          "beforeKilled": 12,
+          "killed": 12,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x__preprocess_spec",
+          "mutants": 14,
+          "beforeKilled": 14,
+          "killed": 14,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x__rectangular_shape",
+          "mutants": 10,
+          "beforeKilled": 10,
+          "killed": 10,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x__resize_spec",
+          "mutants": 6,
+          "beforeKilled": 6,
+          "killed": 6,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x_contract_error",
+          "mutants": 23,
+          "beforeKilled": 19,
+          "killed": 19,
+          "survivingMutationIds": [
+            4,
+            10,
+            13,
+            14
+          ]
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x_declared_inputs",
+          "mutants": 13,
+          "beforeKilled": 13,
+          "killed": 13,
+          "survivingMutationIds": []
+        },
+        {
+          "selector": "omnitensor.tensorcontract.x_measured_shape",
+          "mutants": 2,
+          "beforeKilled": 2,
+          "killed": 2,
+          "survivingMutationIds": []
+        }
+      ]
+    }
+  ]
+}
