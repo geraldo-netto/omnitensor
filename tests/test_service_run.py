@@ -1110,14 +1110,14 @@ def test_profile_statuses_with_model_track_running_state(tmp_path):
     assert watching["sample-workload"] == {
         "status": "watching",
         "queued": 0,
-        "detail": "Serving on tpu",
+        "detail": "Ready on the TPU",
         "reason": "serving",
     }
     running = profile_statuses(workloads, executors, StatsOnlyScheduler(2, queued=3), policy)
     assert running["sample-workload"] == {
         "status": "running",
         "queued": 3,
-        "detail": "Serving on tpu",
+        "detail": "Running on the TPU",
         "reason": "serving",
     }
     # Queued-but-not-running is watching, with the real queue depth surfaced.
@@ -1125,12 +1125,12 @@ def test_profile_statuses_with_model_track_running_state(tmp_path):
     assert backlog["sample-workload"] == {
         "status": "watching",
         "queued": 5,
-        "detail": "Serving on tpu",
+        "detail": "Ready on the TPU",
         "reason": "serving",
     }
 
     # OMNI-0434: a backend that failed outside job execution used to publish
-    # "Serving on tpu" while failing every job handed to it.
+    # a serving status while failing every job handed to it.
     class DegradedScheduler(StatsOnlyScheduler):
         def degraded_backends(self):
             return {"tpu": "ZeroDivisionError"}
@@ -1139,7 +1139,7 @@ def test_profile_statuses_with_model_track_running_state(tmp_path):
     assert degraded["sample-workload"] == {
         "status": "unavailable",
         "queued": 0,
-        "detail": "tpu scheduling failed: ZeroDivisionError",
+        "detail": "Stopped taking work on the TPU: ZeroDivisionError",
         "reason": "runtime-unusable",
     }
 
@@ -1325,13 +1325,13 @@ def test_profile_statuses_do_not_leak_running_state_across_profiles():
     assert statuses["busy-profile"] == {
         "status": "running",
         "queued": 2,
-        "detail": "Serving on tpu",
+        "detail": "Running on the TPU",
         "reason": "serving",
     }
     assert statuses["idle-profile"] == {
         "status": "watching",
         "queued": 0,
-        "detail": "Serving on tpu",
+        "detail": "Ready on the TPU",
         "reason": "serving",
     }
 

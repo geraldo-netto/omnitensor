@@ -467,7 +467,7 @@ having a `.tflite` source alone does not mean it is compiled for the device.
 
 ### Installing a model
 
-A profile with no model reports `Ready on gpu; no model bundled` and runs
+A profile with no model reports `Ready, but no model is installed` and runs
 nothing. Giving it one is two steps: install the artifact, then declare it in
 the profile's manifest.
 

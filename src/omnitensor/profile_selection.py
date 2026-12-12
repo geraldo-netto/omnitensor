@@ -78,6 +78,16 @@ def profile_statuses(
     }
 
 
+# How a person reads the accelerator a profile runs on. The detail text is a
+# sentence a client draws as published, so it names the device the way a
+# person would ("the GPU"), not the way the routing table keys it ("gpu").
+_ACCELERATOR_NAMES = {"gpu": "the GPU", "npu": "the NPU", "tpu": "the TPU"}
+
+
+def _accelerator(backend: str) -> str:
+    return _ACCELERATOR_NAMES.get(backend, backend)
+
+
 def policy_hold(
     profile_id: str, queued: int, policy: PolicyState, reasons: ReasonCodes
 ) -> dict | None:
@@ -136,19 +146,19 @@ def profile_status(
     failure = (degraded or {}).get(choice.backend)
     if failure is not None:
         # The backend loop failed outside job execution and every queued job
-        # was failed with it. Saying "Serving on gpu" here showed a healthy
+        # was failed with it. Saying "Ready on the GPU" here showed a healthy
         # profile that refuses every job it is given.
         return {
             "status": "unavailable",
             "queued": queued,
-            "detail": f"{choice.backend} scheduling failed: {failure}",
+            "detail": f"Stopped taking work on {_accelerator(choice.backend)}: {failure}",
             "reason": reasons.backend_degraded,
         }
     if not workload.models:
         return {
             "status": "idle",
             "queued": queued,
-            "detail": f"Ready on {choice.backend}; no model bundled",
+            "detail": "Ready, but no model is installed",
             "reason": reasons.no_model,
         }
     ungranted = permissions_missing(workload) if permissions_missing is not None else ()
@@ -165,13 +175,14 @@ def profile_status(
             return {
                 "status": "unavailable",
                 "queued": queued,
-                "detail": f"{choice.backend}: {reason}",
+                "detail": f"Cannot run on {_accelerator(choice.backend)}: {reason}",
                 "reason": reasons.artifact_unavailable,
             }
+    running = counts["running"] > 0
     return {
-        "status": "running" if counts["running"] > 0 else "watching",
+        "status": "running" if running else "watching",
         "queued": queued,
-        "detail": f"Serving on {choice.backend}",
+        "detail": f"{'Running' if running else 'Ready'} on {_accelerator(choice.backend)}",
         "reason": reasons.serving,
     }
 
@@ -232,9 +243,9 @@ def plugin_profile_status(
     running = counts["running"]
     weight = profile_policy.weight if profile_policy is not None else 1
     detail = (
-        f"Running in a plugin worker; {queued} waiting at weight {weight}"
+        f"Running; {queued} more waiting at weight {weight}"
         if running
-        else "Ready; runs in a plugin worker when asked"
+        else "Ready; starts when asked"
     )
     return {
         "status": "running" if running else "idle",
