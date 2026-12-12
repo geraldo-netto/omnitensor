@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/omnitensor/runtime-resolve-alert-reply.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "status"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "resolved",
+        "request-invalid",
+        "not-found",
+        "unavailable"
+      ]
+    },
+    "alertId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    }
+  },
+  "if": {
+    "properties": {
+      "status": {
+        "const": "resolved"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "alertId"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "alertId"
+      ]
+    }
+  }
+}

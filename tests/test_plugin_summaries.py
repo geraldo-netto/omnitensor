@@ -147,6 +147,25 @@ def test_resolution_is_idempotent_and_unknown_alert_is_stable():
     assert excinfo.value.detail == "alert was not found"
 
 
+def test_omni_0554_only_acknowledged_alerts_expire_after_thirty_days():
+    now = [0.0]
+    ids = iter(("old", "new", "active"))
+    instance = ResultSummaryRegistry(alert_id_factory=lambda: next(ids), clock=lambda: now[0])
+    for job in ("first", "second", "third"):
+        publish(instance, job_id=job)
+    instance.resolve("old")
+    now[0] = 29 * 86400
+    instance.resolve("new")
+    instance.resolve("old")
+    assert len(instance.documents()) == 3
+    now[0] = 30 * 86400
+    assert {item.alert_id for item in instance.summaries()} == {"new", "active"}
+    now[0] = 60 * 86400
+    with pytest.raises(SummaryError, match="alert was not found"):
+        instance.resolve("new")
+    assert [item.alert_id for item in instance.summaries()] == ["active"]
+
+
 def test_documents_are_newest_first_with_alert_id_tie_break():
     instance = registry("alert-z", "alert-b", "alert-a")
     publish(instance, timestamp_ms=2)

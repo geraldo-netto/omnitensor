@@ -43,6 +43,9 @@ class RecordingHandler:
     async def apply_command_text(self, text):
         return await self._answer("apply-command", text)
 
+    async def resolve_alert_text(self, text):
+        return await self._answer("resolve-alert", text)
+
     async def submit_job_text(self, text):
         return await self._answer("submit-job", text)
 
@@ -470,3 +473,65 @@ def test_no_service_is_a_stable_code_not_a_bare_oserror(tmp_path):
     with pytest.raises(ControlSocketError) as refused:
         asyncio.run(call_control("describe-contract", {}, socket_path=stale))
     assert refused.value.code == "connect-failed"
+
+
+def test_omni_0554_service_acknowledges_only_the_selected_alert_over_the_socket(
+    socket_path, tmp_path
+):
+    from test_plugin_summaries import publish
+    from test_service_run import build_service
+
+    from omnitensor.registry import validate_document
+
+    service = build_service(tmp_path)
+    first, second = [publish(service.result_summaries) for _ in range(2)]
+
+    async def scenario():
+        async with serve(service.runtime_api, socket_path):
+            for identifier, status in (
+                (first.alert_id, "resolved"),
+                (first.alert_id, "resolved"),
+                ("unknown", "not-found"),
+                ("", "request-invalid"),
+            ):
+                answer = await call_control(
+                    "resolve-alert", {"version": 1, "alertId": identifier}, socket_path=socket_path
+                )
+                assert answer["status"] == status
+                assert not validate_document("runtime-resolve-alert-reply.schema.json", answer)
+                assert answer.get("alertId") == (identifier if status == "resolved" else None)
+
+    asyncio.run(scenario())
+    assert {entry.alert_id: entry.resolved for entry in service.result_summaries.summaries()} == {
+        first.alert_id: True,
+        second.alert_id: False,
+    }
+
+
+def test_omni_0554_missing_handler_and_bad_requests_have_distinct_replies():
+    from omnitensor.runtime_api import RuntimeAPI
+
+    api = RuntimeAPI(None, None)
+    for payload, expected in (
+        ("{", "request-invalid"),
+        ('{"version":1,"alertId":"a"}', "unavailable"),
+    ):
+        assert json.loads(asyncio.run(api.resolve_alert_text(payload))) == {
+            "version": 1,
+            "status": expected,
+        }
+
+
+@pytest.mark.parametrize("failure", [ValueError("internal"), RuntimeError("internal")])
+def test_omni_0554_resolver_failure_is_not_an_invalid_request(failure):
+    from omnitensor.runtime_api import RuntimeAPI
+
+    def fail(_alert_id):
+        raise failure
+
+    with pytest.raises(type(failure), match="internal"):
+        asyncio.run(
+            RuntimeAPI(None, None, resolve_alert=fail).resolve_alert_text(
+                '{"version":1,"alertId":"a"}'
+            )
+        )

@@ -272,7 +272,8 @@ class OmniTensorService:
             ),
         )
         self.runtime_api = RuntimeAPI(
-            self.control, self.jobs, self._describe_plugins, self._callers
+            self.control, self.jobs, self._describe_plugins, self._callers,
+            resolve_alert=self._resolve_alert,
         )
         self.result_summaries = result_summaries
         self._summary_observer = observation.ResultSummaryObserver(
@@ -595,6 +596,10 @@ class OmniTensorService:
     def publish_once(self) -> dict:
         """Synchronously build and publish one snapshot (test/adapter API)."""
         return self._publish.publish_once()
+
+    def _resolve_alert(self, alert_id: str) -> None:
+        self.result_summaries.resolve(alert_id)
+        self.request_publish()
 
     def request_publish(self) -> None:
         """Ask the publisher for a tick now rather than at its next deadline."""

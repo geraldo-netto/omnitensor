@@ -10,6 +10,7 @@ SNAPSHOT_ENVIRONMENT = "OMNITENSOR_STATE_PATH"
 
 
 class RuntimeMethod(StrEnum):
+    RESOLVE_ALERT = "resolve-alert"
     APPLY_COMMAND = "apply-command"
     SUBMIT_JOB = "submit-job"
     CANCEL_JOB = "cancel-job"
@@ -27,7 +28,9 @@ def cinnamon_module():
         "snapshotEnvironment": SNAPSHOT_ENVIRONMENT,
         "snapshotVersion": SNAPSHOT_VERSION,
     }
-    return '"use strict";\n\nmodule.exports = Object.freeze(' + json.dumps(fields, indent=4) + ');\n'
+    return (
+        '"use strict";\n\nmodule.exports = Object.freeze(' + json.dumps(fields, indent=4) + ");\n"
+    )
 
 
 if __name__ == "__main__":

@@ -98,6 +98,9 @@ class RuntimeHandler(CommandHandler, Protocol):
     an envelope error, never as the method's result.
     """
 
+    async def resolve_alert_text(self, text: str) -> str:
+        """Acknowledge one alert by its public identifier."""
+
     async def submit_job_text(self, text: str) -> str:
         """Submit one versioned job request and return an acknowledgement."""
 

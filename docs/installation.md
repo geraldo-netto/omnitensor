@@ -846,3 +846,12 @@ any policy.
 Run this before provisioning use cases. Which accelerator lanes the host can
 then qualify against is a separate question — see
 [use-cases.md](use-cases.md).
+
+### Acknowledging alerts
+
+XPU Workload Manager’s Health page can acknowledge one alert by its published ID.
+The same-user control socket accepts `resolve-alert` with `{"version":1,"alertId":"…"}`.
+Success returns the same ID and publishes the change. Repeating an acknowledgement
+during retention succeeds without extending it. The runtime keeps unresolved alerts
+for its process lifetime and drops acknowledged entries thirty days after the first
+acknowledgement. Restarting the process clears this in-memory history.

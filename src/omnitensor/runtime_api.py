@@ -21,6 +21,8 @@ from .control import ControlService
 from .guard import ControlGuard, guarded
 from .inspection import PLUGIN_INVENTORY_VERSION
 from .jobs import JobSubmissionService
+from .plugins.summaries import SummaryError
+from .registry import validate_document
 
 
 def no_inventory() -> str:
@@ -41,12 +43,33 @@ class RuntimeAPI:
         inspector: Callable[[], str] | None = None,
         callers: CallerIdentityResolver | None = None,
         guard: ControlGuard | None = None,
+        *,
+        resolve_alert: Callable[[str], None] | None = None,
     ) -> None:
+        self._resolve_alert = resolve_alert
         self._control = control
         self._jobs = jobs
         self._inspector = inspector or no_inventory
         self._callers = callers or CallerIdentityResolver()
         self._guard = guard or ControlGuard()
+
+    async def resolve_alert_text(self, text: str) -> str:
+        with guarded(self._guard, "resolve-alert", self._callers.owner_token(), text):
+            try:
+                request = json.loads(text)
+            except (ValueError, RecursionError):
+                return json.dumps({"version": 1, "status": "request-invalid"})
+            if validate_document("runtime-resolve-alert.schema.json", request):
+                return json.dumps({"version": 1, "status": "request-invalid"})
+            if self._resolve_alert is None:
+                return json.dumps({"version": 1, "status": "unavailable"})
+            try:
+                self._resolve_alert(request["alertId"])
+            except SummaryError as error:
+                if error.code != "alert-not-found":
+                    raise
+                return json.dumps({"version": 1, "status": "not-found"})
+            return json.dumps({"version": 1, "status": "resolved", "alertId": request["alertId"]})
 
     async def apply_command_text(self, text: str) -> str:
         return await self._guarded("apply-command", text, self._control.apply_command_text)

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 import re
+import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -15,6 +17,7 @@ from .protocol import valid_plugin_id
 
 MAX_JOB_ID_CHARS = 120
 MAX_ALERT_ID_CHARS = 120
+RESOLVED_RETENTION_SECONDS = 30 * 86400
 ADVISORY_RISK_MAX = 0.5
 WARNING_RISK_MAX = 0.8
 _PUBLIC_ID = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -67,17 +70,19 @@ class ResultSummaryRegistry:
     """Keep only the allowlisted public fields; never retain full output.
 
     Redaction, not length, is the privacy control here, and alerts are the
-    runtime's only channel for "something went wrong" — so a summary is kept
-    whole and every alert is retained. A count or a character ceiling would
-    discard signal exactly during the incident that produced it.
+    runtime's only channel for "something went wrong" — so each unresolved
+    alert stays visible for the process lifetime.
+    Acknowledgement starts a thirty-day retention period for its summary.
     """
 
-    def __init__(self, *, alert_id_factory: Callable[[], str]) -> None:
+    def __init__(self, *, alert_id_factory: Callable[[], str], clock=time.monotonic) -> None:
         if not callable(alert_id_factory):
             raise TypeError("alert_id_factory must be callable")
         self._alert_id_factory = alert_id_factory
         self._summaries: dict[str, ResultSummary] = {}
         self._lock = Lock()
+        self._clock = clock
+        self._resolved_expirations: deque[tuple[float, str]] = deque()
 
     def publish(
         self,
@@ -115,6 +120,7 @@ class ResultSummaryRegistry:
             job_id,
         )
         with self._lock:
+            self._expire_resolved()
             if alert_id in self._summaries:
                 raise SummaryError("alert-id-collision", "generated alert ID already exists")
             self._summaries[alert_id] = item
@@ -123,6 +129,7 @@ class ResultSummaryRegistry:
     def resolve(self, alert_id: str) -> ResultSummary:
         _validate_public_id("alert ID", alert_id, MAX_ALERT_ID_CHARS)
         with self._lock:
+            self._expire_resolved()
             try:
                 current = self._summaries[alert_id]
             except KeyError as error:
@@ -130,12 +137,21 @@ class ResultSummaryRegistry:
             if current.resolved:
                 return current
             resolved = replace(current, resolved=True)
+            deadline = self._clock() + RESOLVED_RETENTION_SECONDS
+            self._resolved_expirations.append((deadline, alert_id))
             self._summaries[alert_id] = resolved
             return resolved
 
     def summaries(self) -> tuple[ResultSummary, ...]:
         with self._lock:
+            self._expire_resolved()
             return tuple(sorted(self._summaries.values(), key=_display_order))
+
+    def _expire_resolved(self) -> None:
+        now = self._clock()
+        while self._resolved_expirations and self._resolved_expirations[0][0] <= now:
+            _, alert_id = self._resolved_expirations.popleft()
+            del self._summaries[alert_id]
 
     def documents(self) -> list[dict]:
         return [summary.document() for summary in self.summaries()]

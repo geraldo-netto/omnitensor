@@ -161,6 +161,7 @@ def _dispatch_table(handler: RuntimeHandler) -> dict[str, Callable[[str], Awaita
         return handler.describe_capabilities_text()
 
     table: dict[str, Callable[[str], Awaitable[str]]] = {
+        RuntimeMethod.RESOLVE_ALERT: handler.resolve_alert_text,
         RuntimeMethod.APPLY_COMMAND: handler.apply_command_text,
         RuntimeMethod.SUBMIT_JOB: handler.submit_job_text,
         RuntimeMethod.CANCEL_JOB: handler.cancel_job_text,

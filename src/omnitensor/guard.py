@@ -112,6 +112,7 @@ DEFAULT_QUOTAS: Mapping[str, MethodQuota] = {
     # the smallest of any method — but it must exist, because an unlisted
     # method is refused, and a client refused the handshake cannot tell an
     # older service from a busy one, which is the confusion it exists to end.
+    "resolve-alert": MethodQuota(max_bytes=1024, max_calls=120, max_concurrent=4),
     "describe-capabilities": MethodQuota(max_bytes=1, max_calls=20, max_concurrent=4),
     "describe-contract": MethodQuota(max_bytes=1, max_calls=20, max_concurrent=4),
 }

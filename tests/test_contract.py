@@ -25,6 +25,7 @@ def dispatched_control_methods() -> set[str]:
         async def apply_command_text(self, text):
             raise NotImplementedError
 
+        resolve_alert_text = apply_command_text
         submit_job_text = cancel_job_text = job_result_text = apply_command_text
 
         def describe_plugins_text(self):
@@ -111,6 +112,8 @@ def test_the_runtime_schema_prefix_surface_is_exact_and_sorted():
         "runtime-job-result.schema.json",
         "runtime-job-submit.schema.json",
         "runtime-refusal.schema.json",
+        "runtime-resolve-alert-reply.schema.json",
+        "runtime-resolve-alert.schema.json",
         "runtime-snapshot.schema.json",
     )
 

@@ -44,6 +44,8 @@ REQUIRED_SCHEMAS = (
     "low-light-configuration.schema.json",
     "plugin-inventory.schema.json",
     "runtime-refusal.schema.json",
+    "runtime-resolve-alert.schema.json",
+    "runtime-resolve-alert-reply.schema.json",
     "runtime-job-result-request.schema.json",
     "runtime-job-result.schema.json",
     "media-similarity-result.schema.json",
