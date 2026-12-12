@@ -141,6 +141,16 @@ rebuilt on the new one. Choose a card that does not drive the monitors: a hung
 compute submission resets the whole card, and the display server on it dies
 with the reset.
 
+With no default stored and no pin, the runtime chooses for itself: the first
+GPU that drives no display — its `boot_vga` reads 0 and none of its connectors
+is connected — and only when every GPU drives one, the first render node. The
+published device list keeps its discovery order; the choice is not made by
+reordering it. A monitor plugged into or pulled from a card can move that
+choice, and the plugin workers following it are rebuilt on the new card. Tools
+that load a model outside the service (the benchmark, the prompt trial, the
+document-model and numeric producers) read the stored default from the policy
+file and fall back to the same rule.
+
 For a host-wide default, set its published runtime ID rather than a
 Vulkan/OpenVINO enumeration index:
 
@@ -155,7 +165,9 @@ systemctl --user restart omnitensor.service
 ```
 
 Each setting is optional and independent. The GPU setting orders the matching
-GPU first while still publishing every detected GPU for per-profile selection;
+GPU first while still publishing every detected GPU for per-profile selection,
+but the runtime's own choice still skips a GPU that drives a display while
+another does not; prefer `set-default-device`, which a client can change;
 a stale, mistyped, or wrong-host ID matches no preferred device. Remove the
 override to restore automatic ordering. Core executors follow rediscovery and
 installed external workers are automatically rebuilt when the selected device

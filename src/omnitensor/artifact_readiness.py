@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from .dispatch import declared_artifact_reference
+from .gpu_choice import gpu_for
 from .plugins.artifacts import (
     ArtifactReference,
     ArtifactResolution,
@@ -164,12 +165,9 @@ def plugin_accelerator_devices(
     gpu_device_id: str | None = None,
 ) -> dict[str, Path]:
     paths: dict[str, Path] = {}
+    wanted = gpu_for([device for device in devices if device.kind == "dri"], gpu_device_id)
     for device in devices:
-        if (
-            device.backend == "gpu"
-            and device.kind == "dri"
-            and (gpu_device_id is None or device.id == gpu_device_id)
-        ):
+        if device.backend == "gpu" and device.kind == "dri" and device.id == wanted:
             paths.setdefault("gpu", Path("/dev/dri") / device.id.removeprefix("gpu-"))
         elif device.backend == "npu" and device.kind == "accel":
             paths.setdefault("npu", Path("/dev/accel") / device.id.removeprefix("npu-"))

@@ -61,6 +61,7 @@ from .device_lanes import DeviceLanes
 from .device_registry import DeviceRegistry
 from .execution import build_executors as build_executors
 from .execution import close_executors
+from .gpu_choice import gpu_for
 from .host import FileSnapshotPublisher as FileSnapshotPublisher
 from .host import HostPorts
 from .host import SysfsDeviceDiscovery as SysfsDeviceDiscovery
@@ -349,6 +350,13 @@ class OmniTensorService:
         """
         if profile_id in self._plugin_ids():
             self._schedule_plugin_reload({profile_id})
+
+    def _automatic_followers(self) -> set[str]:
+        """The plugin workers on the runtime's own choice of GPU: no pin, no default."""
+        state = self.control.state
+        if state.default_device is not None:
+            return set()
+        return self._plugin_ids() - set(state.device_choices)
 
     def _effective_devices(self) -> tuple[str | None, dict[str, str]]:
         state = self.control.state
@@ -756,6 +764,10 @@ class OmniTensorService:
         devices = self._discovery.detect()
         previous = list(self._devices.devices)
         devices_changed = self._devices.replace(devices)
+        # A monitor plugged into or pulled from a card leaves the device list
+        # equal but can move the runtime's own choice of GPU; a worker's
+        # device mount is immutable, so that move is a change like any other.
+        automatic_moved = gpu_for(previous, None) != gpu_for(devices, None)
         self._executors = build_executors(
             devices,
             previous_devices=previous,
@@ -765,6 +777,9 @@ class OmniTensorService:
         if devices_changed:
             self.request_publish()
             self._schedule_plugin_reload()
+        elif automatic_moved:
+            self.request_publish()
+            self._schedule_plugin_reload(self._automatic_followers())
 
     async def _close_discovery(self) -> None:
         """Release the discovery event source, when the adapter holds one."""

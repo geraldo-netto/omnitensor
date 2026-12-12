@@ -9,7 +9,7 @@ from .executors.base import DEVICE_ABSENT, RUNTIME_UNUSABLE, Availability, close
 from .executors.gpu import CompositeGpuExecutor, GpuExecutor
 from .executors.npu import NpuExecutor
 from .executors.vulkan import VulkanGpuExecutor
-from .gpu_choice import vulkan_request
+from .gpu_choice import gpu_for, vulkan_request
 
 
 class _UnavailableExecutor:
@@ -59,11 +59,14 @@ class ExecutorSet(dict):
         return lanes
 
     def lane_key(self, backend: str, gpu_device_id: str | None) -> str:
+        """The queue a job runs in: its card's own lane, chosen by the shared rule.
+
+        With no card named, that is a GPU that drives no display, so the
+        runtime's own choice cannot put a compute job on the monitor's card.
+        """
         if backend != "gpu":
             return backend
-        if gpu_device_id is not None:
-            return gpu_device_id
-        return self._gpu_ids[0] if self._gpu_ids else "gpu"
+        return gpu_for(self.devices, gpu_device_id) or "gpu"
 
     def device_id(self, backend: str, gpu_device_id: str | None) -> str | None:
         if backend == "gpu":
@@ -162,8 +165,9 @@ def build_executors(
         bindings = _device_bindings(
             unique_devices.values(), aliases, previous_by_id, existing_by_id, create
         )
-        if "gpu" in first:
-            aliases["gpu"] = bindings[first["gpu"].id]
+        automatic = gpu_for(tuple(unique_devices.values()), None)
+        if automatic is not None:
+            aliases["gpu"] = bindings[automatic]
         built = ExecutorSet({key: aliases[key] for key in BACKENDS}, current_devices, bindings)
         pending.pop_all()
     close_replaced(previous_executors, built)

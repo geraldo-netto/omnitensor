@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -239,6 +240,39 @@ def build_service(tmp_path, manifests=(), **kwargs):
         workloads_path=workloads_root,
         **kwargs,
     )
+
+
+def test_omni_0678_a_monitor_moving_the_automatic_gpu_rebuilds_its_followers(tmp_path):
+    """The device list is unchanged; the card the runtime would choose is not.
+
+    A worker's device mount is immutable, so the workers on the runtime's own
+    choice are replaced; a pinned one, and every one when a default is stored,
+    stays where it is.
+    """
+    quiet = Device("gpu-renderD128", "gpu", "GPU A", "dri")
+    other = Device("gpu-renderD129", "gpu", "GPU B", "dri")
+    discovery = FakeDiscovery([quiet, other])
+    service = build_service(tmp_path, discovery=discovery)
+    service._apply_discovery()
+    reloads = []
+    service._schedule_plugin_reload = lambda profile_ids=None: reloads.append(profile_ids)
+    service._plugin_ids = lambda: frozenset({"follower", "pinned"})
+    service.control.state.device_choices["pinned"] = other.id
+
+    discovery.devices = [replace(quiet, drives_display=True), other]
+    service._apply_discovery()
+
+    assert reloads == [{"follower"}]
+    assert service._executors.lane_key("gpu", None) == other.id
+
+    service.control.state.default_device = other.id
+    discovery.devices = [quiet, other]
+    service._apply_discovery()
+
+    assert reloads == [{"follower"}, set()]
+
+    service._apply_discovery()
+    assert len(reloads) == 2, "nothing moved, nothing is rebuilt"
 
 
 def test_service_resolves_prepared_devices_by_exact_physical_identity(tmp_path):
