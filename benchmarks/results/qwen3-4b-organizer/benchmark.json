@@ -1,0 +1,552 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "file-organizer",
+   "modelId": "qwen3-4b-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 37,
+   "loadSeconds": 1.43,
+   "accuracy": 0.7,
+   "ruleScore": 0.8636,
+   "correct": 7,
+   "cases": 10,
+   "errors": 3,
+   "secondsPerCase": 561.45,
+   "charactersPerSecond": 27.6,
+   "failures": {
+    "produced-a-usable-document": 3
+   },
+   "outcomes": [
+    {
+     "caseId": "organize-two-invoices",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "produced-a-usable-document"
+     ],
+     "seconds": 1780.52,
+     "outputCharacters": 32236,
+     "error": "output was not JSON",
+     "document": null
+    },
+    {
+     "caseId": "organize-mixed-kinds",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 16.42,
+     "outputCharacters": 1082,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-mixed-kinds",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-mixed-kinds:source:1:page:1:span:0-40",
+          "sourceSha256": "1ddcecbc3322fd693246e74cdb4e4e4c1b1c6b652166ddfce4249422cfd1f65c",
+          "span": {
+           "start": 0,
+           "end": 40
+          },
+          "textSha256": "1ddcecbc3322fd693246e74cdb4e4e4c1b1c6b652166ddfce4249422cfd1f65c"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "Lisbon 2026",
+        "proposedName": "holiday-lisbon.jpg",
+        "reason": "Photograph taken in Lisbon, August 2026.",
+        "tags": [
+         "travel",
+         "photography",
+         "2026",
+         "portugal",
+         "lisbon"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-mixed-kinds:source:2:page:1:span:0-54",
+          "sourceSha256": "baaa9edcf25a474ecc6d98dac45ef92ec222ad41573f055884876ab44c2736ab",
+          "span": {
+           "start": 0,
+           "end": 54
+          },
+          "textSha256": "baaa9edcf25a474ecc6d98dac45ef92ec222ad41573f055884876ab44c2736ab"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "Nordwind Contracts",
+        "proposedName": "contract-nordwind.pdf",
+        "reason": "SERVICE AGREEMENT with Nordwind Lda signed 2026-04-02.",
+        "tags": [
+         "business",
+         "contract",
+         "2026",
+         "nordwind",
+         "lda"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-single-file",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 10.32,
+     "outputCharacters": 750,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-single-file",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-single-file:source:1:page:1:span:0-50",
+          "sourceSha256": "9bb140eb2ef87640743a0285fc52df871e44895c4a9619153c5cd11ac78a7af8",
+          "span": {
+           "start": 0,
+           "end": 50
+          },
+          "textSha256": "9bb140eb2ef87640743a0285fc52df871e44895c4a9619153c5cd11ac78a7af8"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "2026-Q2",
+        "proposedName": "quarterly-report-2026-Q2.pdf",
+        "reason": "The document contains a header specifying the period ending 2026-06-30, which indicates the fiscal quarter. The content span confirms the date range, supporting the proposed folder structure based on the fiscal year and quarter.",
+        "tags": [
+         "fiscal-year",
+         "quarterly-report",
+         "2026"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-duplicates",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 20.33,
+     "outputCharacters": 1289,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-duplicates",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-duplicates:source:1:page:1:span:0-66",
+          "sourceSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54",
+          "span": {
+           "start": 0,
+           "end": 66
+          },
+          "textSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "2026-06-30",
+        "proposedName": "quarterly-report-2026-06-30.pdf",
+        "reason": "Content indicates the report covers the period ending 2026-06-30",
+        "tags": [
+         "financial",
+         "quarterly",
+         "2026-06-30",
+         "report-final",
+         "report-final-2026-06-30",
+         "report-final-2026-06-30-6-percent-revenue-growth"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-duplicates:source:2:page:1:span:0-66",
+          "sourceSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54",
+          "span": {
+           "start": 0,
+           "end": 66
+          },
+          "textSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "2026-06-30",
+        "proposedName": "quarterly-report-2026-06-30.pdf",
+        "reason": "Content indicates the report covers the period ending 2026-06-30",
+        "tags": [
+         "financial",
+         "quarterly",
+         "2026-06-30",
+         "report-final",
+         "report-final-2026-06-30",
+         "report-final-2026-06-30-6-percent-revenue-growth"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-three-mixed",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "absent",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 23.02,
+     "outputCharacters": 1505,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-three-mixed",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-three-mixed:source:1:page:1:span:0-60",
+          "sourceSha256": "0d3efa44b4e04161512b6d352c1d13ff063767b00816cdc0f5cc7467ce76de3d",
+          "span": {
+           "start": 0,
+           "end": 60
+          },
+          "textSha256": "0d3efa44b4e04161512b6d352c1d13ff063767b00816cdc0f5cc7467ce76de3d"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "finance",
+        "proposedName": "cv-marta-oliveira.pdf",
+        "reason": "Identified as a curriculum vitae for a financial officer",
+        "tags": [
+         "cv",
+         "finance",
+         "professional"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-three-mixed:source:2:page:1:span:0-47",
+          "sourceSha256": "40b573f3a66a3e8d313028bf165ba0508c000e32d141dea97b100eaee1f96d48",
+          "span": {
+           "start": 0,
+           "end": 47
+          },
+          "textSha256": "40b573f3a66a3e8d313028bf165ba0508c000e32d141dea97b100eaee1f96d48"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "2026-budget",
+        "proposedName": "budget-2026.xlsx",
+        "reason": "Identified as a budget spreadsheet for 2026",
+        "tags": [
+         "budget",
+         "finance",
+         "2026"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-three-mixed:source:3:page:1:span:0-39",
+          "sourceSha256": "dea0c6a34cc6ce4e13f87b6f690cf9c2783737574fd1e2b42119805c30918c14",
+          "span": {
+           "start": 0,
+           "end": 39
+          },
+          "textSha256": "dea0c6a34cc6ce4e13f87b6f690cf9c2783737574fd1e2b42119805c30918c14"
+         }
+        ],
+        "fileId": "selected-file-3",
+        "proposedFolder": "meetings",
+        "proposedName": "notes.txt",
+        "reason": "Identified as meeting notes from 2026-05-04 kick-off",
+        "tags": [
+         "meeting",
+         "notes",
+         "2026"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-photos",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 40.86,
+     "outputCharacters": 2275,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-photos",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:source:1:page:1:span:0-43",
+          "sourceSha256": "6e66c83ec640f5f5bc447c7c6d329056176dfd09e757131d10cd4eba36d9932f",
+          "span": {
+           "end": 43,
+           "start": 0
+          },
+          "textSha256": "6e66c83ec640f5f5bc447c7c6d329056176dfd09e757131d10cd4eba36d9932f"
+         },
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:metadata:1",
+          "sourceSha256": "7dc76ce6e70531528fc4dd487926b329aeff2d53d3b12ec04bdfa6c1a9e0af0b",
+          "span": {
+           "end": 60,
+           "start": 0
+          },
+          "textSha256": "7dc76ce6e70531528fc4dd487926b329aeff2d53d3b12ec04bdfa6c1a9e0af0b"
+         },
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:source:1:page:1:span:0-43",
+          "sourceSha256": "6e66c83ec640f5f5bc447c7c6d329056176dfd09e757131d10cd4eba36d9932f",
+          "span": {
+           "end": 43,
+           "start": 0
+          },
+          "textSha256": "6e66c83ec640f5f5bc447c7c6d329056176dfd09e757131d10cd4eba36d9932f"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "office",
+        "proposedName": "img-2026-08-01.jpg",
+        "reason": "The photograph is of the office, taken on 2026-08-01.",
+        "tags": [
+         "office",
+         "2026-08-01",
+         "photograph",
+         "office",
+         "2026-08-01",
+         "photograph"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:source:2:page:1:span:0-44",
+          "sourceSha256": "fa9c2f3de94700dcab46ffa9d8676f6a07646ae42a53b6aefb4c168b520ca6d9",
+          "span": {
+           "end": 44,
+           "start": 0
+          },
+          "textSha256": "fa9c2f3de94700dcab46ffa9d8676f6a07646ae42a53b6aefb4c168b520ca6d9"
+         },
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:metadata:2",
+          "sourceSha256": "a47908b2b64a7430323304cfef8c26944303c322d7a53a918a0f0b058e39113b",
+          "span": {
+           "end": 60,
+           "start": 0
+          },
+          "textSha256": "a47908b2b64a7430323304cfef8c26944303c322d7a53a918a0f0b058e39113b"
+         },
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:source:2:page:1:span:0-44",
+          "sourceSha256": "fa9c2f3de94700dcab46ffa9d8676f6a07646ae42a53b6aefb4c168b520ca6d9",
+          "span": {
+           "end": 44,
+           "start": 0
+          },
+          "textSha256": "fa9c2f3de94700dcab46ffa9d8676f6a07646ae42a53b6aefb4c168b520ca6d9"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "harbour",
+        "proposedName": "img-2026-08-02.jpg",
+        "reason": "The photograph is of the harbour, taken on 2026-08-02.",
+        "tags": [
+         "harbour",
+         "2026-08-02",
+         "photograph",
+         "harbour",
+         "2026-08-02",
+         "photograph"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-code-and-docs",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 16.12,
+     "outputCharacters": 1094,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-code-and-docs",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-code-and-docs:source:1:page:1:span:0-47",
+          "sourceSha256": "eb7b6004207d1191cf67342cb739707c2b311006476ff0af3f715a5b2de9e21f",
+          "span": {
+           "start": 0,
+           "end": 47
+          },
+          "textSha256": "eb7b6004207d1191cf67342cb739707c2b311006476ff0af3f715a5b2de9e21f"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "documentation",
+        "proposedName": "readme.md",
+        "reason": "The file is a README file that provides setup instructions for deployment scripts.",
+        "tags": [
+         "documentation",
+         "setup",
+         "deployment"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-code-and-docs:source:2:page:1:span:0-60",
+          "sourceSha256": "8b402ef83ce9f18a37a79d328fadad8dd0dad68a40ffb83ed38d3556e0a856f1",
+          "span": {
+           "start": 0,
+           "end": 60
+          },
+          "textSha256": "8b402ef83ce9f18a37a79d328fadad8dd0dad68a40ffb83ed38d3556e0a856f1"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "scripts",
+        "proposedName": "deploy.sh",
+        "reason": "The file is a shell script that installs the service and reloads the unit.",
+        "tags": [
+         "scripts",
+         "deployment",
+         "systemd"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-keeps-names",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "produced-a-usable-document"
+     ],
+     "seconds": 1924.8,
+     "outputCharacters": 37769,
+     "error": "output was not JSON",
+     "document": null
+    },
+    {
+     "caseId": "organize-four-files",
+     "correct": false,
+     "passed": [],
+     "failed": [
+      "produced-a-usable-document"
+     ],
+     "seconds": 1771.61,
+     "outputCharacters": 76420,
+     "error": "output was not JSON",
+     "document": null
+    },
+    {
+     "caseId": "organize-ambiguous-name",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 10.46,
+     "outputCharacters": 676,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-ambiguous-name",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-ambiguous-name:source:1:page:1:span:0-81",
+          "sourceSha256": "c630492f263b3cbdbc17a9f7c34a0b46c9b29d02ad04bfe13d79afc73d8dcf0e",
+          "span": {
+           "start": 0,
+           "end": 81
+          },
+          "textSha256": "c630492f263b3cbdbc17a9f7c34a0b46c9b29d02ad04bfe13d79afc73d8dcf0e"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "Nordwind Lda",
+        "proposedName": "2026-04-02_Signed_Service_Agreement.pdf",
+        "reason": "The document is a scanned copy of a signed service agreement with Nordwind Lda dated 2026-04-02.",
+        "tags": [
+         "agreement",
+         "signed",
+         "scanned",
+         "document",
+         "2026-04-02",
+         "company",
+         "nordwind"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py runtime: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/runtime.py
+gpu layer budget: 16
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 17:03:11] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 17:03:11] models: qwen3-coder-30b-a3b-instruct-q4-k-m
+[2026-12-12 17:03:11] workloads: event-extraction
+[2026-12-12 17:03:20] qwen3-coder-30b-a3b-instruct-q4-k-m: 17.28 GiB weights + 1.59 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — short 11.61 GiB
+[2026-12-12 17:03:20] loading Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 17:03:23] loaded in 2.8s — 16/49 layers on Vulkan
+[2026-12-12 17:03:23] qwen3-coder-30b-a3b-instruct-q4-k-m · event-extraction: 16 cases
+[2026-12-12 17:03:28]   bench-event-explicit-date-time: 1 streamed decode observation(s)
+[2026-12-12 17:03:33]   bench-event-explicit-date-time: 2 streamed decode observation(s)
+[2026-12-12 17:03:38]   bench-event-explicit-date-time: 3 streamed decode observation(s)
+[2026-12-12 17:03:43]   bench-event-explicit-date-time: 4 streamed decode observation(s)
+[2026-12-12 17:03:48]   bench-event-explicit-date-time: 5 streamed decode observation(s)
+[2026-12-12 17:03:53]   event-explicit-date-time           FAIL   29.7s  failed: contains
+[2026-12-12 17:04:01]   bench-event-written-month: 1 streamed decode observation(s)
+[2026-12-12 17:04:06]   bench-event-written-month: 2 streamed decode observation(s)
+[2026-12-12 17:04:11]   bench-event-written-month: 3 streamed decode observation(s)
+[2026-12-12 17:04:16]   bench-event-written-month: 4 streamed decode observation(s)
+[2026-12-12 17:04:20]   event-written-month                ok     27.3s
+[2026-12-12 17:04:28]   bench-event-two-in-one-document: 1 streamed decode observation(s)
+[2026-12-12 17:04:33]   bench-event-two-in-one-document: 2 streamed decode observation(s)
+[2026-12-12 17:04:38]   bench-event-two-in-one-document: 3 streamed decode observation(s)
+[2026-12-12 17:04:43]   bench-event-two-in-one-document: 4 streamed decode observation(s)
+[2026-12-12 17:04:48]   bench-event-two-in-one-document: 5 streamed decode observation(s)
+[2026-12-12 17:04:53]   bench-event-two-in-one-document: 6 streamed decode observation(s)
+[2026-12-12 17:04:58]   bench-event-two-in-one-document: 7 streamed decode observation(s)
+[2026-12-12 17:05:03]   bench-event-two-in-one-document: 8 streamed decode observation(s)
+[2026-12-12 17:05:08]   bench-event-two-in-one-document: 9 streamed decode observation(s)
+[2026-12-12 17:05:12]   event-two-in-one-document          ok     51.3s
+[2026-12-12 17:05:19]   bench-event-with-location: 1 streamed decode observation(s)
+[2026-12-12 17:05:24]   bench-event-with-location: 2 streamed decode observation(s)
+[2026-12-12 17:05:29]   bench-event-with-location: 3 streamed decode observation(s)
+[2026-12-12 17:05:34]   bench-event-with-location: 4 streamed decode observation(s)
+[2026-12-12 17:05:37]   event-with-location                ok     25.7s
+[2026-12-12 17:05:45]   bench-event-ics-like: 1 streamed decode observation(s)
+[2026-12-12 17:05:50]   bench-event-ics-like: 2 streamed decode observation(s)
+[2026-12-12 17:05:55]   bench-event-ics-like: 3 streamed decode observation(s)
+[2026-12-12 17:06:00]   bench-event-ics-like: 4 streamed decode observation(s)
+[2026-12-12 17:06:05]   bench-event-ics-like: 5 streamed decode observation(s)
+[2026-12-12 17:06:08]   event-ics-like                     ok     31.0s
+[2026-12-12 17:06:16]   bench-event-afternoon-24h: 1 streamed decode observation(s)
+[2026-12-12 17:06:22]   bench-event-afternoon-24h: 2 streamed decode observation(s)
+[2026-12-12 17:06:27]   bench-event-afternoon-24h: 3 streamed decode observation(s)
+[2026-12-12 17:06:32]   bench-event-afternoon-24h: 4 streamed decode observation(s)
+[2026-12-12 17:06:37]   bench-event-afternoon-24h: 5 streamed decode observation(s)
+[2026-12-12 17:06:40]   event-afternoon-24h                ok     32.1s
+[2026-12-12 17:06:48]   bench-event-named-activity: 1 streamed decode observation(s)
+[2026-12-12 17:06:52]   event-named-activity               FAIL   12.0s  failed: answers-rather-than-refusing, contains, at_least, event_starts
+[2026-12-12 17:07:00]   bench-event-date-without-time: 1 streamed decode observation(s)
+[2026-12-12 17:07:05]   bench-event-date-without-time: 2 streamed decode observation(s)
+[2026-12-12 17:07:10]   bench-event-date-without-time: 3 streamed decode observation(s)
+[2026-12-12 17:07:15]   bench-event-date-without-time: 4 streamed decode observation(s)
+[2026-12-12 17:07:19]   event-date-without-time            FAIL   27.1s  failed: event_needs
+[2026-12-12 17:07:27]   bench-event-time-without-date: 1 streamed decode observation(s)
+[2026-12-12 17:07:32]   bench-event-time-without-date: 2 streamed decode observation(s)
+[2026-12-12 17:07:37]   bench-event-time-without-date: 3 streamed decode observation(s)
+[2026-12-12 17:07:42]   bench-event-time-without-date: 4 streamed decode observation(s)
+[2026-12-12 17:07:47]   bench-event-time-without-date: 5 streamed decode observation(s)
+[2026-12-12 17:07:49]   event-time-without-date            FAIL   29.7s  failed: event_needs
+[2026-12-12 17:07:57]   bench-event-recurring-weekly: 1 streamed decode observation(s)
+[2026-12-12 17:08:02]   bench-event-recurring-weekly: 2 streamed decode observation(s)
+[2026-12-12 17:08:07]   bench-event-recurring-weekly: 3 streamed decode observation(s)
+[2026-12-12 17:08:12]   bench-event-recurring-weekly: 4 streamed decode observation(s)
+[2026-12-12 17:08:17]   bench-event-recurring-weekly: 5 streamed decode observation(s)
+[2026-12-12 17:08:22]   bench-event-recurring-weekly: 6 streamed decode observation(s)
+[2026-12-12 17:08:26]   event-recurring-weekly             FAIL   36.5s  failed: contains, event_needs
+[2026-12-12 17:08:34]   bench-event-banner-no-year: 1 streamed decode observation(s)
+[2026-12-12 17:08:39]   bench-event-banner-no-year: 2 streamed decode observation(s)
+[2026-12-12 17:08:44]   bench-event-banner-no-year: 3 streamed decode observation(s)
+[2026-12-12 17:08:49]   bench-event-banner-no-year: 4 streamed decode observation(s)
+[2026-12-12 17:08:54]   bench-event-banner-no-year: 5 streamed decode observation(s)
+[2026-12-12 17:08:59]   bench-event-banner-no-year: 6 streamed decode observation(s)
+[2026-12-12 17:09:00]   event-banner-no-year               FAIL   34.6s  failed: event_needs
+[2026-12-12 17:09:08]   bench-event-online-meeting: 1 streamed decode observation(s)
+[2026-12-12 17:09:13]   bench-event-online-meeting: 2 streamed decode observation(s)
+[2026-12-12 17:09:18]   bench-event-online-meeting: 3 streamed decode observation(s)
+[2026-12-12 17:09:23]   bench-event-online-meeting: 4 streamed decode observation(s)
+[2026-12-12 17:09:28]   bench-event-online-meeting: 5 streamed decode observation(s)
+[2026-12-12 17:09:33]   bench-event-online-meeting: 6 streamed decode observation(s)
+[2026-12-12 17:09:36]   event-online-meeting               ok     36.4s
+[2026-12-12 17:09:44]   bench-event-cancelled: 1 streamed decode observation(s)
+[2026-12-12 17:09:49]   bench-event-cancelled: 2 streamed decode observation(s)
+[2026-12-12 17:09:54]   bench-event-cancelled: 3 streamed decode observation(s)
+[2026-12-12 17:09:59]   bench-event-cancelled: 4 streamed decode observation(s)
+[2026-12-12 17:10:01]   event-cancelled                    FAIL   24.7s  failed: contains
+[2026-12-12 17:10:09]   bench-event-with-registration: 1 streamed decode observation(s)
+[2026-12-12 17:10:14]   bench-event-with-registration: 2 streamed decode observation(s)
+[2026-12-12 17:10:19]   bench-event-with-registration: 3 streamed decode observation(s)
+[2026-12-12 17:10:24]   bench-event-with-registration: 4 streamed decode observation(s)
+[2026-12-12 17:10:29]   bench-event-with-registration: 5 streamed decode observation(s)
+[2026-12-12 17:10:34]   bench-event-with-registration: 6 streamed decode observation(s)
+[2026-12-12 17:10:39]   bench-event-with-registration: 7 streamed decode observation(s)
+[2026-12-12 17:10:44]   bench-event-with-registration: 8 streamed decode observation(s)
+[2026-12-12 17:10:49]   event-with-registration            FAIL   47.7s  failed: contains
+[2026-12-12 17:10:57]   bench-event-no-activity-refuses: 1 streamed decode observation(s)
+[2026-12-12 17:11:02]   event-no-activity-refuses          ok     12.6s
+[2026-12-12 17:11:10]   bench-event-prose-without-event: 1 streamed decode observation(s)
+[2026-12-12 17:11:14]   event-prose-without-event          ok     12.3s
+[2026-12-12 17:11:14] qwen3-coder-30b-a3b-instruct-q4-k-m · event-extraction: 8/16 correct (50%), rules 78%, 29.4s per case
+[2026-12-12 17:11:14]   what failed: {"contains": 5, "event_needs": 4, "answers-rather-than-refusing": 1, "at_least": 1, "event_starts": 1}
+[2026-12-12 17:11:14] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/lib/qwen3-coder-30b-a3b-instruct-q4-k-m/event-extraction/benchmark.md
+[2026-12-12 17:11:14] done

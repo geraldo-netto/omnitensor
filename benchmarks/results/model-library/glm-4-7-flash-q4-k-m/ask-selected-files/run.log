@@ -1,0 +1,65 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py runtime: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/runtime.py
+gpu layer budget: 14
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 17:11:17] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 17:11:17] models: glm-4-7-flash-q4-k-m
+[2026-12-12 17:11:17] workloads: ask-selected-files
+[2026-12-12 17:12:25] glm-4-7-flash-q4-k-m: 17.05 GiB weights + 1.66 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — short 11.45 GiB
+[2026-12-12 17:12:25] loading GLM-4.7-Flash-Q4_K_M.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 17:13:36] loaded in 71.1s — 14/48 layers on Vulkan
+[2026-12-12 17:13:37] glm-4-7-flash-q4-k-m · ask-selected-files: 10 cases
+[2026-12-12 17:13:49]   bench-ask-invoice-total: 1 streamed decode observation(s)
+[2026-12-12 17:13:55]   bench-ask-invoice-total: 2 streamed decode observation(s)
+[2026-12-12 17:14:00]   bench-ask-invoice-total: 3 streamed decode observation(s)
+[2026-12-12 17:14:02]   ask-invoice-total                  ok     25.5s
+[2026-12-12 17:14:10]   bench-ask-who-signed: 1 streamed decode observation(s)
+[2026-12-12 17:14:15]   bench-ask-who-signed: 2 streamed decode observation(s)
+[2026-12-12 17:14:20]   bench-ask-who-signed: 3 streamed decode observation(s)
+[2026-12-12 17:14:23]   ask-who-signed                     ok     21.3s
+[2026-12-12 17:14:32]   bench-ask-deadline: 1 streamed decode observation(s)
+[2026-12-12 17:14:37]   bench-ask-deadline: 2 streamed decode observation(s)
+[2026-12-12 17:14:42]   bench-ask-deadline: 3 streamed decode observation(s)
+[2026-12-12 17:14:46]   ask-deadline                       ok     22.3s
+[2026-12-12 17:14:54]   bench-ask-warranty-length: 1 streamed decode observation(s)
+[2026-12-12 17:14:59]   bench-ask-warranty-length: 2 streamed decode observation(s)
+[2026-12-12 17:15:04]   bench-ask-warranty-length: 3 streamed decode observation(s)
+[2026-12-12 17:15:08]   ask-warranty-length                ok     22.1s
+[2026-12-12 17:15:17]   bench-ask-two-documents: 1 streamed decode observation(s)
+[2026-12-12 17:15:22]   bench-ask-two-documents: 2 streamed decode observation(s)
+[2026-12-12 17:15:27]   bench-ask-two-documents: 3 streamed decode observation(s)
+[2026-12-12 17:15:28]   ask-two-documents                  ok     20.6s
+[2026-12-12 17:15:36]   bench-ask-percentage: 1 streamed decode observation(s)
+[2026-12-12 17:15:41]   bench-ask-percentage: 2 streamed decode observation(s)
+[2026-12-12 17:15:47]   bench-ask-percentage: 3 streamed decode observation(s)
+[2026-12-12 17:15:49]   ask-percentage                     ok     20.1s
+[2026-12-12 17:15:57]   bench-ask-role-and-name: 1 streamed decode observation(s)
+[2026-12-12 17:16:02]   bench-ask-role-and-name: 2 streamed decode observation(s)
+[2026-12-12 17:16:07]   bench-ask-role-and-name: 3 streamed decode observation(s)
+[2026-12-12 17:16:09]   ask-role-and-name                  ok     20.3s
+[2026-12-12 17:16:17]   bench-ask-language-portuguese: 1 streamed decode observation(s)
+[2026-12-12 17:16:22]   bench-ask-language-portuguese: 2 streamed decode observation(s)
+[2026-12-12 17:16:27]   bench-ask-language-portuguese: 3 streamed decode observation(s)
+[2026-12-12 17:16:31]   ask-language-portuguese            FAIL   22.0s  failed: contains
+[2026-12-12 17:16:40]   bench-ask-absent-fact: 1 streamed decode observation(s)
+[2026-12-12 17:16:45]   bench-ask-absent-fact: 2 streamed decode observation(s)
+[2026-12-12 17:16:50]   bench-ask-absent-fact: 3 streamed decode observation(s)
+[2026-12-12 17:16:54]   ask-absent-fact                    ok     23.6s
+[2026-12-12 17:17:02]   bench-ask-absent-person: 1 streamed decode observation(s)
+[2026-12-12 17:17:07]   bench-ask-absent-person: 2 streamed decode observation(s)
+[2026-12-12 17:17:12]   bench-ask-absent-person: 3 streamed decode observation(s)
+[2026-12-12 17:17:14]   ask-absent-person                  ok     19.7s
+[2026-12-12 17:17:14] glm-4-7-flash-q4-k-m · ask-selected-files: 9/10 correct (90%), rules 97%, 21.7s per case
+[2026-12-12 17:17:14]   what failed: {"contains": 1}
+[2026-12-12 17:17:14] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/lib/glm-4-7-flash-q4-k-m/ask-selected-files/benchmark.md
+[2026-12-12 17:17:14] done

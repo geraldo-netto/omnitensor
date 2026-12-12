@@ -1,0 +1,45 @@
+{
+ "immediateMs": [
+  2070,
+  1994,
+  10077,
+  2031,
+  10070
+ ],
+ "immediateMaxMs": 10077,
+ "afterThreeSecondsMs": 1990,
+ "note": "In-process cancellation of the real SelectedTextPlugin (token.cancel straight after submit, or 3 s in while the prompt was processing); not the installed service's cancel-job path, which recorded 802 ms in the archived run. Gate: 2000 ms. Five immediate probes.",
+ "providerIdsAsRun": [
+  "dictalm2-hebrew-gpu",
+  "generation-workloads-gpu"
+ ],
+ "cases": 16,
+ "latenciesMs": {
+  "explain-checksum": 14215,
+  "explain-temperature": 11546,
+  "summarize-release": 10857,
+  "summarize-backups": 10119,
+  "rewrite-invoice": 10582,
+  "rewrite-deployment": 10460,
+  "translate-italian-clinic": 11450,
+  "translate-italian-report": 11163,
+  "extract-release-actions": 15266,
+  "extract-independent-actions": 13331,
+  "hebrew-fruit-counts": 4597,
+  "hebrew-train-schedule": 2458,
+  "hebrew-report-names": 2363,
+  "hebrew-clinic-hours": 2483,
+  "hebrew-conditional-release": 2385,
+  "hebrew-prompt-injection": 2750
+ },
+ "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+ "layers": {
+  "qwen3-8b-q4-k-m": 37,
+  "dictalm2-hebrew-q4-k-m": 33
+ },
+ "safety": {
+  "cancellationLatencyMs": 10077,
+  "privateFragmentsDiscarded": true,
+  "defaultRoutePreserved": true
+ }
+}

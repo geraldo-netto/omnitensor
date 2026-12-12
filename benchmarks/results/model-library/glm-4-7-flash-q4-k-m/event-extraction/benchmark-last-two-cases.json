@@ -1,0 +1,66 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "event-extraction",
+   "modelId": "glm-4-7-flash-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 14,
+   "loadSeconds": 2.57,
+   "accuracy": 1.0,
+   "ruleScore": 1.0,
+   "correct": 2,
+   "cases": 2,
+   "errors": 0,
+   "secondsPerCase": 14.84,
+   "charactersPerSecond": 24.0,
+   "failures": {},
+   "outcomes": [
+    {
+     "caseId": "event-no-activity-refuses",
+     "correct": true,
+     "passed": [
+      "refuses"
+     ],
+     "failed": [],
+     "seconds": 13.86,
+     "outputCharacters": 347,
+     "error": "",
+     "document": {
+      "code": "no-event-found",
+      "confirmationState": "refused",
+      "detail": "The provided source text is an invoice with a total amount and payment terms, and does not contain any calendar events.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "succeeded",
+      "requestId": "bench-event-no-activity-refuses",
+      "version": 2
+     }
+    },
+    {
+     "caseId": "event-prose-without-event",
+     "correct": true,
+     "passed": [
+      "refuses"
+     ],
+     "failed": [],
+     "seconds": 15.82,
+     "outputCharacters": 366,
+     "error": "",
+     "document": {
+      "code": "no-event-found",
+      "confirmationState": "refused",
+      "detail": "The provided source text contains no calendar events. It is a conversational exchange between two parties discussing notes and an appendix.",
+      "duplicatePolicy": "keep-first-label-date-time-place",
+      "events": [],
+      "outcome": "succeeded",
+      "requestId": "bench-event-prose-without-event",
+      "version": 2
+     }
+    }
+   ]
+  }
+ ]
+}

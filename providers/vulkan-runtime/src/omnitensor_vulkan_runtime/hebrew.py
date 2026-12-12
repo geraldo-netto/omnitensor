@@ -13,7 +13,7 @@ from omnitensor.plugins.generation import (
 )
 from omnitensor.plugins.protocol import CancellationToken
 
-from .runtime import LlamaVulkanRuntime, _output_token_limit
+from .runtime import LlamaVulkanRuntime, _DecodeBeat, _output_token_limit
 
 HEBREW_TARGET = "hebrew"
 _HEBREW = re.compile(r"[\u0590-\u05ff]")
@@ -37,6 +37,7 @@ class HebrewTranslationRuntime(LlamaVulkanRuntime):
         task: GenerationTask,
         request: GenerationRequest,
         cancellation: CancellationToken,
+        beat: _DecodeBeat | None = None,
     ) -> str:
         llama = self._llama
         if llama is None:
@@ -51,6 +52,7 @@ class HebrewTranslationRuntime(LlamaVulkanRuntime):
             _output_token_limit(task.limits.output_tokens),
             cancellation,
             self._tuning.message(),
+            beat,
         )
         return json.dumps(
             answer(request, selection, _validated_hebrew(translation)),
@@ -146,6 +148,7 @@ def _complete_translation(
     output_tokens: int,
     cancellation: CancellationToken,
     tuning: dict[str, str] | None = None,
+    beat: _DecodeBeat | None = None,
 ) -> str:
     """One user turn, plus the person's own tuning when they set any.
 
@@ -167,6 +170,8 @@ def _complete_translation(
     )
     chunks: list[str] = []
     for reply_chunk in reply:
+        if beat is not None:
+            beat()
         cancellation.raise_if_cancelled()
         choices = reply_chunk.get("choices") if isinstance(reply_chunk, Mapping) else None
         delta = choices[0].get("delta") if isinstance(choices, list) and choices else None

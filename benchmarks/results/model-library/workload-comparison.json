@@ -245,6 +245,557 @@
       "schemaInvalidDocuments": 0,
       "benchmarkSha256": "1d5a97cbda18903730eededa78bd1f7020da669f737c6098d025cfb292799b78",
       "usableForSelection": true
+    },
+    {
+      "workload": "ask-selected-files",
+      "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 27.9,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "e9a33233b366109ef27d8a2051c4e79e4ebfaa67f31f23ea129caeed8c71f868",
+      "usableForSelection": true
+    },
+    {
+      "workload": "event-extraction",
+      "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 16,
+      "correct": 5,
+      "errors": 0,
+      "secondsPerCase": 21.98,
+      "totalLayers": 49,
+      "returnedDocuments": 16,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "2701fd05dc3d39ce913a835c5e371407252b2e7fb3e54decdad2eca2a0c41272",
+      "usableForSelection": true
+    },
+    {
+      "workload": "file-organizer",
+      "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 10,
+      "correct": 9,
+      "errors": 0,
+      "secondsPerCase": 59.5,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "4c6a60410ca184d7929f0265995afba58b95cda1c48e564274c7df63c581857f",
+      "usableForSelection": true
+    },
+    {
+      "workload": "selected-text-tools",
+      "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 23.9,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "13dc6afe7186c4b32f5dbe5e736040e0d47d90f4615f928e6a8eaac4611429a1",
+      "usableForSelection": true
+    },
+    {
+      "workload": "ask-selected-files",
+      "modelId": "glm-4-7-flash-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 14,
+      "cases": 10,
+      "correct": 9,
+      "errors": 0,
+      "secondsPerCase": 21.75,
+      "totalLayers": 48,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "e47181aa9669315564922f622de280d5aa48debac08e86007c6c022d4fee62a6",
+      "usableForSelection": true
+    },
+    {
+      "workload": "file-organizer",
+      "modelId": "glm-4-7-flash-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 14,
+      "cases": 9,
+      "correct": 9,
+      "errors": 0,
+      "secondsPerCase": 46.1,
+      "totalLayers": 48,
+      "returnedDocuments": 9,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "2b5a2c1a7b84ead9f076164983fd340898842c27df3d9c578a8f45b3444b0fbf",
+      "usableForSelection": true,
+      "note": "9 of 10 cases: organize-keeps-names generated for 74 minutes (877 decode observations, no answer) until the owner stopped it; the other nine were rerun with that case excluded through a case directory (the first run's cases 1 to 7 passed 25 to 60 s each too). Per-case seconds exclude loading.",
+      "excludedCases": [
+        "organize-keeps-names"
+      ]
+    },
+    {
+      "workload": "selected-text-tools",
+      "modelId": "glm-4-7-flash-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 14,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 26.24,
+      "totalLayers": 48,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "dced59d4e0914e853961ef1150138fe367d0d44c8f13eb4396903268a53c58fe",
+      "usableForSelection": true
+    },
+    {
+      "workload": "ask-selected-files",
+      "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 24.37,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "ecfadc53d2fb01382c690e3bb45edaf58b1eaa853e29ef36cc64e469165a94c6",
+      "usableForSelection": true
+    },
+    {
+      "workload": "event-extraction",
+      "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 16,
+      "correct": 8,
+      "errors": 0,
+      "secondsPerCase": 29.41,
+      "totalLayers": 49,
+      "returnedDocuments": 16,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "30fbc9ea00b84e48c27fe874ffa215854ea0d145ee5b3064d8828ea025f379ae",
+      "usableForSelection": true
+    },
+    {
+      "workload": "file-organizer",
+      "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 10,
+      "correct": 9,
+      "errors": 0,
+      "secondsPerCase": 57.04,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "f21264b4eaeab60e35f22ae5ec518803023cf472107dbdf7793e0dd70584a0f2",
+      "usableForSelection": true
+    },
+    {
+      "workload": "selected-text-tools",
+      "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 16,
+      "cases": 10,
+      "correct": 7,
+      "errors": 0,
+      "secondsPerCase": 25.39,
+      "totalLayers": 49,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "29cd2121752d276eac564a6dad1e2d942cfa799fe5545ee8565cf30e7dcdd244",
+      "usableForSelection": true
+    },
+    {
+      "workload": "event-extraction",
+      "modelId": "glm-4-7-flash-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 14,
+      "totalLayers": 48,
+      "cases": 14,
+      "correct": 2,
+      "errors": 0,
+      "secondsPerCase": null,
+      "returnedDocuments": null,
+      "schemaInvalidDocuments": null,
+      "benchmarkSha256": "64ca796ca6c0b651f36b4a02ec9a3bb47b256e7d80b1136d687545bb61f71865",
+      "usableForSelection": false,
+      "exclusion": "14 of 16 cases measured, 2 correct (the two refusal cases; all 12 positive cases failed). event-banner-no-year generated 71 to 74 minutes (857 decode observations) and event-with-registration 25 minutes (295) without an answer and were stopped by this lane; results are read from the run logs, which write no benchmark.json when a run is stopped."
+    },
+    {
+      "workload": "ask-selected-files",
+      "modelId": "qwen3-6-27b-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 20,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 101.04,
+      "totalLayers": 65,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "57e0d1c4d019e0b57b0a5ad81c57ab04f77bd65a043fb9724a58da14fed10e18",
+      "usableForSelection": true
+    },
+    {
+      "workload": "file-organizer",
+      "modelId": "qwen3-6-27b-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 20,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 279.27,
+      "totalLayers": 65,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "78d8c56c52bd9a6280055799784ea83b0b6aafea86e0b14bcb1dd2068da2905f",
+      "usableForSelection": true
+    },
+    {
+      "workload": "selected-text-tools",
+      "modelId": "qwen3-6-27b-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 20,
+      "cases": 10,
+      "correct": 9,
+      "errors": 0,
+      "secondsPerCase": 96.62,
+      "totalLayers": 65,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "7a11a78baefa09964cdb918942128ade4cfac3b26f7965e59064cf38fed9849b",
+      "usableForSelection": true
+    },
+    {
+      "workload": "event-extraction",
+      "modelId": "qwen3-6-27b-q4-k-m",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 20,
+      "totalLayers": 65,
+      "cases": 9,
+      "correct": 3,
+      "errors": 1,
+      "secondsPerCase": 116.89,
+      "returnedDocuments": null,
+      "schemaInvalidDocuments": null,
+      "benchmarkSha256": "1766430fdfc41457e60a62d306f0d19a1acb926c342fbce6527dc0f6f7951313",
+      "usableForSelection": false,
+      "exclusion": "disqualified on event-extraction: generation did not end. Case event-time-without-date ran 1220 s (234 decode observations) without an answer, over stopped after more than max(600, 6 x slowest finished case) seconds; the run was stopped by this lane and the model's remaining cases were not run. The 8 finished cases are counted."
     }
-  ]
+  ],
+  "rankingRule": "Per workload, rank only fit models: a model is fit when its newest usable run answered every case (errors 0, no excluded or stopped case, full case count of the workload). Order: 1) correct/cases as an exact fraction, higher first; 2) rules score, higher first (a run that records no rules score counts as 0); 3) secondsPerCase, lower first; 4) modelId, alphabetical. No weighting of accuracy against speed. Models that are not fit are listed under notFit with the reason and have no rank.",
+  "ranking": {
+    "ask-selected-files": [
+      {
+        "rank": 1,
+        "modelId": "qwen3-5-4b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 15.91,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 2,
+        "modelId": "qwen3-5-9b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 17.02,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 3,
+        "modelId": "qwen3-5-9b-iq4-xs",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 18.56,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 4,
+        "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 24.37,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      },
+      {
+        "rank": 5,
+        "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 27.9,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      },
+      {
+        "rank": 6,
+        "modelId": "qwen3-6-27b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 101.04,
+        "layersOffloaded": 20,
+        "totalLayers": 65
+      },
+      {
+        "rank": 7,
+        "modelId": "glm-4-7-flash-q4-k-m",
+        "correct": 9,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 21.75,
+        "layersOffloaded": 14,
+        "totalLayers": 48
+      }
+    ],
+    "event-extraction": [
+      {
+        "rank": 1,
+        "modelId": "qwen3-5-9b-iq4-xs",
+        "correct": 8,
+        "cases": 16,
+        "rulesScore": null,
+        "secondsPerCase": 17.33,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 2,
+        "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+        "correct": 8,
+        "cases": 16,
+        "rulesScore": null,
+        "secondsPerCase": 29.41,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      },
+      {
+        "rank": 3,
+        "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+        "correct": 5,
+        "cases": 16,
+        "rulesScore": null,
+        "secondsPerCase": 21.98,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      },
+      {
+        "rank": 4,
+        "modelId": "qwen3-5-4b-q4-k-m",
+        "correct": 2,
+        "cases": 16,
+        "rulesScore": null,
+        "secondsPerCase": 14.72,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      }
+    ],
+    "file-organizer": [
+      {
+        "rank": 1,
+        "modelId": "qwen3-5-9b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 45.04,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 2,
+        "modelId": "qwen3-5-9b-iq4-xs",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 47.6,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 3,
+        "modelId": "qwen3-6-27b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 279.27,
+        "layersOffloaded": 20,
+        "totalLayers": 65
+      },
+      {
+        "rank": 4,
+        "modelId": "qwen3-5-4b-q4-k-m",
+        "correct": 9,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 36.18,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 5,
+        "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+        "correct": 9,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 57.04,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      },
+      {
+        "rank": 6,
+        "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+        "correct": 9,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 59.5,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      }
+    ],
+    "selected-text-tools": [
+      {
+        "rank": 1,
+        "modelId": "qwen3-5-4b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 15.8,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 2,
+        "modelId": "qwen3-5-9b-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 17.88,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 3,
+        "modelId": "qwen3-5-9b-iq4-xs",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 18.87,
+        "layersOffloaded": 33,
+        "totalLayers": null
+      },
+      {
+        "rank": 4,
+        "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 23.9,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      },
+      {
+        "rank": 5,
+        "modelId": "glm-4-7-flash-q4-k-m",
+        "correct": 10,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 26.24,
+        "layersOffloaded": 14,
+        "totalLayers": 48
+      },
+      {
+        "rank": 6,
+        "modelId": "qwen3-6-27b-q4-k-m",
+        "correct": 9,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 96.62,
+        "layersOffloaded": 20,
+        "totalLayers": 65
+      },
+      {
+        "rank": 7,
+        "modelId": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+        "correct": 7,
+        "cases": 10,
+        "rulesScore": null,
+        "secondsPerCase": 25.39,
+        "layersOffloaded": 16,
+        "totalLayers": 49
+      }
+    ]
+  },
+  "notFit": {
+    "event-extraction": [
+      {
+        "modelId": "glm-4-7-flash-q4-k-m",
+        "reason": "14 of 16 cases measured, 2 correct (the two refusal cases; all 12 positive cases failed). event-banner-no-year generated 71 to 74 minutes (857 decode observations) and event-with-registration 25 minutes (295) without an answer and were stopped by this lane; results are read from the run logs, which write no benchmark.json when a run is stopped."
+      },
+      {
+        "modelId": "qwen3-5-9b-q4-k-m",
+        "reason": "1 of 16 cases ended without an answer"
+      },
+      {
+        "modelId": "qwen3-6-27b-q4-k-m",
+        "reason": "disqualified on event-extraction: generation did not end. Case event-time-without-date ran 1220 s (234 decode observations) without an answer, over stopped after more than max(600, 6 x slowest finished case) seconds; the run was stopped by this lane and the model's remaining cases were not run. The 8 finished cases are counted."
+      }
+    ],
+    "file-organizer": [
+      {
+        "modelId": "glm-4-7-flash-q4-k-m",
+        "reason": "generation did not end: 9 of 10 cases: organize-keeps-names generated for 74 minutes (877 decode observations, no answer) until the owner stopped it; the other nine were rerun with that case excluded through a case directory (the first run's cases 1 to 7 passed 25 to 60 s each too). Per-case seconds exclude loading."
+      }
+    ]
+  }
 }

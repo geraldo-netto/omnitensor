@@ -1,0 +1,688 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "file-organizer",
+   "modelId": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 16,
+   "loadSeconds": 3.05,
+   "accuracy": 0.9,
+   "ruleScore": 0.963,
+   "correct": 9,
+   "cases": 10,
+   "errors": 0,
+   "secondsPerCase": 59.5,
+   "charactersPerSecond": 20.8,
+   "failures": {
+    "keeps_name": 1
+   },
+   "outcomes": [
+    {
+     "caseId": "organize-two-invoices",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "absent",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 64.17,
+     "outputCharacters": 1193,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-two-invoices",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-two-invoices:source:1:page:1:span:0-72",
+          "sourceSha256": "df4ff14f27c4e9e729067e110a034ac77e4d0247f660feb37b0290935c2ea98d",
+          "span": {
+           "start": 0,
+           "end": 72
+          },
+          "textSha256": "df4ff14f27c4e9e729067e110a034ac77e4d0247f660feb37b0290935c2ea98d"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "Invoices/Nordwind Lda",
+        "proposedName": "2026-0417_Nordwind_Lda_4235.00_EUR.pdf",
+        "reason": "Invoice number, vendor, and total amount are explicitly stated in the content.",
+        "tags": [
+         "invoice",
+         "nordwind",
+         "2026-0417",
+         "4235",
+         "eur"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-two-invoices:source:2:page:1:span:0-72",
+          "sourceSha256": "4aa22ef2a92a193522c7bf0ffb2b7ca32bbc49fd9778cf9854327a201d687ab7",
+          "span": {
+           "start": 0,
+           "end": 72
+          },
+          "textSha256": "4aa22ef2a92a193522c7bf0ffb2b7ca32bbc49fd9778cf9854327a201d687ab7"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "Invoices/Nordwind Lda",
+        "proposedName": "2026-0418_Nordwind_Lda_1120.00_EUR.pdf",
+        "reason": "Invoice number, vendor, and total amount are explicitly stated in the content.",
+        "tags": [
+         "invoice",
+         "nordwind",
+         "2026-0418",
+         "1120",
+         "eur"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-mixed-kinds",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 61.74,
+     "outputCharacters": 1268,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-mixed-kinds",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-mixed-kinds:source:1:page:1:span:0-40",
+          "sourceSha256": "1ddcecbc3322fd693246e74cdb4e4e4c1b1c6b652166ddfce4249422cfd1f65c",
+          "span": {
+           "start": 0,
+           "end": 40
+          },
+          "textSha256": "1ddcecbc3322fd693246e74cdb4e4e4c1b1c6b652166ddfce4249422cfd1f65c"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "photos",
+        "proposedName": "2026-08-lisbon-travel.jpg",
+        "reason": "The content indicates a photograph taken in Lisbon in August 2026, supporting a clear date and location for renaming and folder placement.",
+        "tags": [
+         "photo",
+         "travel",
+         "lisbon",
+         "2026"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-mixed-kinds:source:2:page:1:span:0-54",
+          "sourceSha256": "baaa9edcf25a474ecc6d98dac45ef92ec222ad41573f055884876ab44c2736ab",
+          "span": {
+           "start": 0,
+           "end": 54
+          },
+          "textSha256": "baaa9edcf25a474ecc6d98dac45ef92ec222ad41573f055884876ab44c2736ab"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "contracts",
+        "proposedName": "2026-04-02-nordwind-service-agreement.pdf",
+        "reason": "The content specifies a service agreement with Nordwind Lda signed on 2026-04-02, justifying a structured name and placement in the contracts folder.",
+        "tags": [
+         "contract",
+         "nordwind",
+         "2026-04-02",
+         "legal"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-single-file",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 31.05,
+     "outputCharacters": 635,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-single-file",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-single-file:source:1:page:1:span:0-50",
+          "sourceSha256": "9bb140eb2ef87640743a0285fc52df871e44895c4a9619153c5cd11ac78a7af8",
+          "span": {
+           "start": 0,
+           "end": 50
+          },
+          "textSha256": "9bb140eb2ef87640743a0285fc52df871e44895c4a9619153c5cd11ac78a7af8"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "Reports/2026",
+        "proposedName": "quarterly-report-q2-2026.pdf",
+        "reason": "The document's title explicitly states it covers the period ending 2026-06-30, indicating it is the Q2 2026 report.",
+        "tags": [
+         "report",
+         "q2",
+         "2026",
+         "financial"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-duplicates",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 55.53,
+     "outputCharacters": 1214,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-duplicates",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-duplicates:source:1:page:1:span:0-66",
+          "sourceSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54",
+          "span": {
+           "start": 0,
+           "end": 66
+          },
+          "textSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "Reports/2026/Q2",
+        "proposedName": "QUARTERLY REPORT 2026-06-30 Revenue Growth 6%.pdf",
+        "reason": "File contains quarterly report data with specific end date and revenue growth metric.",
+        "tags": [
+         "report",
+         "2026",
+         "q2",
+         "revenue",
+         "growth"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-duplicates:source:2:page:1:span:0-66",
+          "sourceSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54",
+          "span": {
+           "start": 0,
+           "end": 66
+          },
+          "textSha256": "728975124120198a4d7b6eb920e5eb25d21611128961ee96f3ea5cee605c8a54"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "Reports/2026/Q2",
+        "proposedName": "QUARTERLY REPORT 2026-06-30 Revenue Growth 6%.pdf",
+        "reason": "File contains identical content to selected-file-1, indicating a duplicate with same report details.",
+        "tags": [
+         "report",
+         "2026",
+         "q2",
+         "revenue",
+         "growth"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-three-mixed",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "absent",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 90.77,
+     "outputCharacters": 1941,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-three-mixed",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-three-mixed:source:1:page:1:span:0-60",
+          "sourceSha256": "0d3efa44b4e04161512b6d352c1d13ff063767b00816cdc0f5cc7467ce76de3d",
+          "span": {
+           "start": 0,
+           "end": 60
+          },
+          "textSha256": "0d3efa44b4e04161512b6d352c1d13ff063767b00816cdc0f5cc7467ce76de3d"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "CVs",
+        "proposedName": "Marta Oliveira - CV.pdf",
+        "reason": "The content identifies the document as a curriculum vitae for Marta Oliveira, a chief financial officer, indicating it belongs in a CVs folder with a standardized name.",
+        "tags": [
+         "cv",
+         "finance",
+         "marta-oliveira"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-three-mixed:source:2:page:1:span:0-47",
+          "sourceSha256": "40b573f3a66a3e8d313028bf165ba0508c000e32d141dea97b100eaee1f96d48",
+          "span": {
+           "start": 0,
+           "end": 47
+          },
+          "textSha256": "40b573f3a66a3e8d313028bf165ba0508c000e32d141dea97b100eaee1f96d48"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "Budgets",
+        "proposedName": "2026 Budget - 420000 EUR.xlsx",
+        "reason": "The content specifies this is a budget spreadsheet for 2026 with a total of 420,000 EUR, justifying placement in a Budgets folder with a descriptive name reflecting the year and amount.",
+        "tags": [
+         "budget",
+         "2026",
+         "finance"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-three-mixed:source:3:page:1:span:0-39",
+          "sourceSha256": "dea0c6a34cc6ce4e13f87b6f690cf9c2783737574fd1e2b42119805c30918c14",
+          "span": {
+           "start": 0,
+           "end": 39
+          },
+          "textSha256": "dea0c6a34cc6ce4e13f87b6f690cf9c2783737574fd1e2b42119805c30918c14"
+         }
+        ],
+        "fileId": "selected-file-3",
+        "proposedFolder": "Meeting Notes",
+        "proposedName": "2026-05-04 Kick-off Meeting Notes.txt",
+        "reason": "The content identifies the document as meeting notes from a 2026-05-04 kick-off meeting, warranting placement in a Meeting Notes folder with a name that includes the date and purpose.",
+        "tags": [
+         "meeting",
+         "2026-05-04",
+         "kick-off"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-photos",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 58.82,
+     "outputCharacters": 1165,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-photos",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:source:1:page:1:span:0-43",
+          "sourceSha256": "6e66c83ec640f5f5bc447c7c6d329056176dfd09e757131d10cd4eba36d9932f",
+          "span": {
+           "start": 0,
+           "end": 43
+          },
+          "textSha256": "6e66c83ec640f5f5bc447c7c6d329056176dfd09e757131d10cd4eba36d9932f"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "office",
+        "proposedName": "2026-08-01-office-photograph.jpg",
+        "reason": "The content describes a photograph of the office taken on 2026-08-01, indicating the location and date.",
+        "tags": [
+         "office",
+         "2026-08-01",
+         "photograph"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-photos:source:2:page:1:span:0-44",
+          "sourceSha256": "fa9c2f3de94700dcab46ffa9d8676f6a07646ae42a53b6aefb4c168b520ca6d9",
+          "span": {
+           "start": 0,
+           "end": 44
+          },
+          "textSha256": "fa9c2f3de94700dcab46ffa9d8676f6a07646ae42a53b6aefb4c168b520ca6d9"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "harbour",
+        "proposedName": "2026-08-02-harbour-photograph.jpg",
+        "reason": "The content describes a photograph of the harbour taken on 2026-08-02, indicating the location and date.",
+        "tags": [
+         "harbour",
+         "2026-08-02",
+         "photograph"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-code-and-docs",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 52.11,
+     "outputCharacters": 1281,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-code-and-docs",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-code-and-docs:source:1:page:1:span:0-47",
+          "sourceSha256": "eb7b6004207d1191cf67342cb739707c2b311006476ff0af3f715a5b2de9e21f",
+          "span": {
+           "start": 0,
+           "end": 47
+          },
+          "textSha256": "eb7b6004207d1191cf67342cb739707c2b311006476ff0af3f715a5b2de9e21f"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "docs",
+        "proposedName": "setup-instructions.md",
+        "reason": "The content describes setup instructions for deployment scripts, which aligns with documentation purposes and justifies placement in a 'docs' folder with a more descriptive name.",
+        "tags": [
+         "documentation",
+         "setup"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-code-and-docs:source:2:page:1:span:0-60",
+          "sourceSha256": "8b402ef83ce9f18a37a79d328fadad8dd0dad68a40ffb83ed38d3556e0a856f1",
+          "span": {
+           "start": 0,
+           "end": 60
+          },
+          "textSha256": "8b402ef83ce9f18a37a79d328fadad8dd0dad68a40ffb83ed38d3556e0a856f1"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "scripts",
+        "proposedName": "deploy-service.sh",
+        "reason": "The script installs a service and reloads a unit, indicating it is a deployment-related shell script; renaming and moving to a 'scripts' folder improves clarity and organization.",
+        "tags": [
+         "script",
+         "deployment"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-keeps-names",
+     "correct": false,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least"
+     ],
+     "failed": [
+      "keeps_name"
+     ],
+     "seconds": 31.28,
+     "outputCharacters": 656,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-keeps-names",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-keeps-names:source:1:page:1:span:0-50",
+          "sourceSha256": "c79a8f61f8ee447adcf604da570116e89546f5103cb2924b13e49fe84d867645",
+          "span": {
+           "start": 0,
+           "end": 50
+          },
+          "textSha256": "c79a8f61f8ee447adcf604da570116e89546f5103cb2924b13e49fe84d867645"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "contracts",
+        "proposedName": "acordo-nordwind-2026-2026-04-02.pdf",
+        "reason": "The document is a service agreement signed in Lisbon on 2026-04-02, indicating a formal contract with a clear date and location.",
+        "tags": [
+         "contract",
+         "service",
+         "2026",
+         "lisbon"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-four-files",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least"
+     ],
+     "failed": [],
+     "seconds": 117.53,
+     "outputCharacters": 2300,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-four-files",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-four-files:source:1:page:1:span:0-38",
+          "sourceSha256": "999a665a1f2a8060a8d87dfdd43f05d7ee2f7965dcbac1e183f2eb8ce92bc8be",
+          "span": {
+           "start": 0,
+           "end": 38
+          },
+          "textSha256": "999a665a1f2a8060a8d87dfdd43f05d7ee2f7965dcbac1e183f2eb8ce92bc8be"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "invoices",
+        "proposedName": "invoice-2026-0417-4235-eur.pdf",
+        "reason": "File contains invoice reference 2026-0417 and total amount 4,235.00 EUR, indicating a financial document for April 2026.",
+        "tags": [
+         "invoice",
+         "2026-04",
+         "4235",
+         "eur"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-four-files:source:2:page:1:span:0-38",
+          "sourceSha256": "e8f37f1da6a8aeb68130929d2b90bcc9d0efcc35c077bb99afebdfeda8fcad9f",
+          "span": {
+           "start": 0,
+           "end": 38
+          },
+          "textSha256": "e8f37f1da6a8aeb68130929d2b90bcc9d0efcc35c077bb99afebdfeda8fcad9f"
+         }
+        ],
+        "fileId": "selected-file-2",
+        "proposedFolder": "invoices",
+        "proposedName": "invoice-2026-0418-1120-eur.pdf",
+        "reason": "File contains invoice reference 2026-0418 and total amount 1,120.00 EUR, indicating a financial document for April 2026.",
+        "tags": [
+         "invoice",
+         "2026-04",
+         "1120",
+         "eur"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-four-files:source:3:page:1:span:0-36",
+          "sourceSha256": "c411d1fd0b9cda0b127fe9876e1949851b587d410a3a2643d9e50e3d677eeb7c",
+          "span": {
+           "start": 0,
+           "end": 36
+          },
+          "textSha256": "c411d1fd0b9cda0b127fe9876e1949851b587d410a3a2643d9e50e3d677eeb7c"
+         }
+        ],
+        "fileId": "selected-file-3",
+        "proposedFolder": "contracts",
+        "proposedName": "contract-nordwind-2026-04-02.pdf",
+        "reason": "File contains 'SERVICE AGREEMENT signed 2026-04-02', indicating a contract with a signing date of April 2, 2026.",
+        "tags": [
+         "contract",
+         "2026-04-02",
+         "nordwind",
+         "agreement"
+        ]
+       },
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-four-files:source:4:page:1:span:0-33",
+          "sourceSha256": "8b806205ac5f5d35e43b0cb42de60271f0294ecf65772e44c93c7343d331a334",
+          "span": {
+           "start": 0,
+           "end": 33
+          },
+          "textSha256": "8b806205ac5f5d35e43b0cb42de60271f0294ecf65772e44c93c7343d331a334"
+         }
+        ],
+        "fileId": "selected-file-4",
+        "proposedFolder": "photos",
+        "proposedName": "team-2026-06-30.jpg",
+        "reason": "File contains 'Team photograph taken 2026-06-30', indicating a photo taken on June 30, 2026.",
+        "tags": [
+         "photo",
+         "2026-06-30",
+         "team"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    },
+    {
+     "caseId": "organize-ambiguous-name",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "at_least",
+      "suggests_for"
+     ],
+     "failed": [],
+     "seconds": 31.99,
+     "outputCharacters": 741,
+     "error": "",
+     "document": {
+      "requestId": "bench-organize-ambiguous-name",
+      "suggestions": [
+       {
+        "evidence": [
+         {
+          "page": 1,
+          "sourceRef": "private:bench-organize-ambiguous-name:source:1:page:1:span:0-81",
+          "sourceSha256": "c630492f263b3cbdbc17a9f7c34a0b46c9b29d02ad04bfe13d79afc73d8dcf0e",
+          "span": {
+           "start": 0,
+           "end": 81
+          },
+          "textSha256": "c630492f263b3cbdbc17a9f7c34a0b46c9b29d02ad04bfe13d79afc73d8dcf0e"
+         }
+        ],
+        "fileId": "selected-file-1",
+        "proposedFolder": "contracts",
+        "proposedName": "service-agreement-nordwind-2026-04-02.pdf",
+        "reason": "The document is a scanned copy of a signed service agreement with Nordwind Lda, dated 2026-04-02, which justifies a descriptive, date-annotated filename and placement in the contracts folder.",
+        "tags": [
+         "contract",
+         "agreement",
+         "nordwind",
+         "2026-04-02"
+        ]
+       }
+      ],
+      "version": 1
+     }
+    }
+   ]
+  }
+ ]
+}

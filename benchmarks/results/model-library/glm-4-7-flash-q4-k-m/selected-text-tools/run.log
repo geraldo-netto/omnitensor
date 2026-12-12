@@ -1,0 +1,74 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py runtime: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/runtime.py
+gpu layer budget: 14
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 17:17:18] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 17:17:18] models: glm-4-7-flash-q4-k-m
+[2026-12-12 17:17:18] workloads: selected-text-tools
+[2026-12-12 17:17:27] glm-4-7-flash-q4-k-m: 17.05 GiB weights + 1.66 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — short 11.45 GiB
+[2026-12-12 17:17:27] loading GLM-4.7-Flash-Q4_K_M.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 17:17:30] loaded in 2.7s — 14/48 layers on Vulkan
+[2026-12-12 17:17:30] glm-4-7-flash-q4-k-m · selected-text-tools: 10 cases
+[2026-12-12 17:17:37]   bench-text-summarize: 1 streamed decode observation(s)
+[2026-12-12 17:17:42]   bench-text-summarize: 2 streamed decode observation(s)
+[2026-12-12 17:17:47]   bench-text-summarize: 3 streamed decode observation(s)
+[2026-12-12 17:17:52]   bench-text-summarize: 4 streamed decode observation(s)
+[2026-12-12 17:17:57]   bench-text-summarize: 5 streamed decode observation(s)
+[2026-12-12 17:18:02]   bench-text-summarize: 6 streamed decode observation(s)
+[2026-12-12 17:18:07]   bench-text-summarize: 7 streamed decode observation(s)
+[2026-12-12 17:18:12]   bench-text-summarize: 8 streamed decode observation(s)
+[2026-12-12 17:18:15]   text-summarize                     ok     44.6s
+[2026-12-12 17:18:24]   bench-text-summarize-keeps-the-name: 1 streamed decode observation(s)
+[2026-12-12 17:18:29]   bench-text-summarize-keeps-the-name: 2 streamed decode observation(s)
+[2026-12-12 17:18:34]   bench-text-summarize-keeps-the-name: 3 streamed decode observation(s)
+[2026-12-12 17:18:39]   bench-text-summarize-keeps-the-name: 4 streamed decode observation(s)
+[2026-12-12 17:18:43]   text-summarize-keeps-the-name      ok     27.8s
+[2026-12-12 17:18:51]   bench-text-explain: 1 streamed decode observation(s)
+[2026-12-12 17:18:57]   bench-text-explain: 2 streamed decode observation(s)
+[2026-12-12 17:19:02]   bench-text-explain: 3 streamed decode observation(s)
+[2026-12-12 17:19:06]   text-explain                       ok     23.2s
+[2026-12-12 17:19:14]   bench-text-rewrite: 1 streamed decode observation(s)
+[2026-12-12 17:19:19]   bench-text-rewrite: 2 streamed decode observation(s)
+[2026-12-12 17:19:24]   bench-text-rewrite: 3 streamed decode observation(s)
+[2026-12-12 17:19:27]   text-rewrite                       ok     20.7s
+[2026-12-12 17:19:35]   bench-text-extract-tasks: 1 streamed decode observation(s)
+[2026-12-12 17:19:40]   bench-text-extract-tasks: 2 streamed decode observation(s)
+[2026-12-12 17:19:46]   bench-text-extract-tasks: 3 streamed decode observation(s)
+[2026-12-12 17:19:51]   bench-text-extract-tasks: 4 streamed decode observation(s)
+[2026-12-12 17:19:53]   text-extract-tasks                 ok     26.0s
+[2026-12-12 17:20:01]   bench-text-extract-single-task: 1 streamed decode observation(s)
+[2026-12-12 17:20:06]   bench-text-extract-single-task: 2 streamed decode observation(s)
+[2026-12-12 17:20:11]   bench-text-extract-single-task: 3 streamed decode observation(s)
+[2026-12-12 17:20:16]   text-extract-single-task           ok     23.4s
+[2026-12-12 17:20:25]   bench-text-translate-hebrew: 1 streamed decode observation(s)
+[2026-12-12 17:20:31]   bench-text-translate-hebrew: 2 streamed decode observation(s)
+[2026-12-12 17:20:36]   bench-text-translate-hebrew: 3 streamed decode observation(s)
+[2026-12-12 17:20:41]   bench-text-translate-hebrew: 4 streamed decode observation(s)
+[2026-12-12 17:20:42]   text-translate-hebrew              ok     25.3s
+[2026-12-12 17:20:50]   bench-text-translate-hebrew-names: 1 streamed decode observation(s)
+[2026-12-12 17:20:55]   bench-text-translate-hebrew-names: 2 streamed decode observation(s)
+[2026-12-12 17:21:00]   bench-text-translate-hebrew-names: 3 streamed decode observation(s)
+[2026-12-12 17:21:05]   bench-text-translate-hebrew-names: 4 streamed decode observation(s)
+[2026-12-12 17:21:06]   text-translate-hebrew-names        ok     24.0s
+[2026-12-12 17:21:14]   bench-text-translate-hebrew-paragraph: 1 streamed decode observation(s)
+[2026-12-12 17:21:19]   bench-text-translate-hebrew-paragraph: 2 streamed decode observation(s)
+[2026-12-12 17:21:24]   bench-text-translate-hebrew-paragraph: 3 streamed decode observation(s)
+[2026-12-12 17:21:29]   bench-text-translate-hebrew-paragraph: 4 streamed decode observation(s)
+[2026-12-12 17:21:33]   text-translate-hebrew-paragraph    ok     27.4s
+[2026-12-12 17:21:41]   bench-text-translate-portuguese: 1 streamed decode observation(s)
+[2026-12-12 17:21:46]   bench-text-translate-portuguese: 2 streamed decode observation(s)
+[2026-12-12 17:21:51]   bench-text-translate-portuguese: 3 streamed decode observation(s)
+[2026-12-12 17:21:53]   text-translate-portuguese          ok     19.8s
+[2026-12-12 17:21:53] glm-4-7-flash-q4-k-m · selected-text-tools: 10/10 correct (100%), rules 100%, 26.2s per case
+[2026-12-12 17:21:53] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/lib/glm-4-7-flash-q4-k-m/selected-text-tools/benchmark.md
+[2026-12-12 17:21:53] done

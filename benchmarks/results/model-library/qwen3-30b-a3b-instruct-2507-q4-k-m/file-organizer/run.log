@@ -1,0 +1,139 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py runtime: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/runtime.py
+gpu layer budget: 16
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 16:26:02] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 16:26:02] models: qwen3-30b-a3b-instruct-2507-q4-k-m
+[2026-12-12 16:26:02] workloads: file-organizer
+[2026-12-12 16:26:11] qwen3-30b-a3b-instruct-2507-q4-k-m: 17.28 GiB weights + 1.59 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — short 11.61 GiB
+[2026-12-12 16:26:11] loading Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 16:26:14] loaded in 3.0s — 16/49 layers on Vulkan
+[2026-12-12 16:26:14] qwen3-30b-a3b-instruct-2507-q4-k-m · file-organizer: 10 cases
+[2026-12-12 16:26:23]   bench-organize-two-invoices: 1 streamed decode observation(s)
+[2026-12-12 16:26:28]   bench-organize-two-invoices: 2 streamed decode observation(s)
+[2026-12-12 16:26:33]   bench-organize-two-invoices: 3 streamed decode observation(s)
+[2026-12-12 16:26:39]   bench-organize-two-invoices: 4 streamed decode observation(s)
+[2026-12-12 16:26:44]   bench-organize-two-invoices: 5 streamed decode observation(s)
+[2026-12-12 16:26:49]   bench-organize-two-invoices: 6 streamed decode observation(s)
+[2026-12-12 16:26:54]   bench-organize-two-invoices: 7 streamed decode observation(s)
+[2026-12-12 16:26:59]   bench-organize-two-invoices: 8 streamed decode observation(s)
+[2026-12-12 16:27:04]   bench-organize-two-invoices: 9 streamed decode observation(s)
+[2026-12-12 16:27:09]   bench-organize-two-invoices: 10 streamed decode observation(s)
+[2026-12-12 16:27:14]   bench-organize-two-invoices: 11 streamed decode observation(s)
+[2026-12-12 16:27:18]   organize-two-invoices              ok     64.2s
+[2026-12-12 16:27:27]   bench-organize-mixed-kinds: 1 streamed decode observation(s)
+[2026-12-12 16:27:32]   bench-organize-mixed-kinds: 2 streamed decode observation(s)
+[2026-12-12 16:27:37]   bench-organize-mixed-kinds: 3 streamed decode observation(s)
+[2026-12-12 16:27:42]   bench-organize-mixed-kinds: 4 streamed decode observation(s)
+[2026-12-12 16:27:47]   bench-organize-mixed-kinds: 5 streamed decode observation(s)
+[2026-12-12 16:27:52]   bench-organize-mixed-kinds: 6 streamed decode observation(s)
+[2026-12-12 16:27:57]   bench-organize-mixed-kinds: 7 streamed decode observation(s)
+[2026-12-12 16:28:02]   bench-organize-mixed-kinds: 8 streamed decode observation(s)
+[2026-12-12 16:28:07]   bench-organize-mixed-kinds: 9 streamed decode observation(s)
+[2026-12-12 16:28:12]   bench-organize-mixed-kinds: 10 streamed decode observation(s)
+[2026-12-12 16:28:17]   bench-organize-mixed-kinds: 11 streamed decode observation(s)
+[2026-12-12 16:28:20]   organize-mixed-kinds               ok     61.7s
+[2026-12-12 16:28:28]   bench-organize-single-file: 1 streamed decode observation(s)
+[2026-12-12 16:28:33]   bench-organize-single-file: 2 streamed decode observation(s)
+[2026-12-12 16:28:38]   bench-organize-single-file: 3 streamed decode observation(s)
+[2026-12-12 16:28:43]   bench-organize-single-file: 4 streamed decode observation(s)
+[2026-12-12 16:28:48]   bench-organize-single-file: 5 streamed decode observation(s)
+[2026-12-12 16:28:51]   organize-single-file               ok     31.0s
+[2026-12-12 16:28:59]   bench-organize-duplicates: 1 streamed decode observation(s)
+[2026-12-12 16:29:04]   bench-organize-duplicates: 2 streamed decode observation(s)
+[2026-12-12 16:29:09]   bench-organize-duplicates: 3 streamed decode observation(s)
+[2026-12-12 16:29:14]   bench-organize-duplicates: 4 streamed decode observation(s)
+[2026-12-12 16:29:19]   bench-organize-duplicates: 5 streamed decode observation(s)
+[2026-12-12 16:29:24]   bench-organize-duplicates: 6 streamed decode observation(s)
+[2026-12-12 16:29:29]   bench-organize-duplicates: 7 streamed decode observation(s)
+[2026-12-12 16:29:34]   bench-organize-duplicates: 8 streamed decode observation(s)
+[2026-12-12 16:29:39]   bench-organize-duplicates: 9 streamed decode observation(s)
+[2026-12-12 16:29:44]   bench-organize-duplicates: 10 streamed decode observation(s)
+[2026-12-12 16:29:47]   organize-duplicates                ok     55.5s
+[2026-12-12 16:29:56]   bench-organize-three-mixed: 1 streamed decode observation(s)
+[2026-12-12 16:30:01]   bench-organize-three-mixed: 2 streamed decode observation(s)
+[2026-12-12 16:30:06]   bench-organize-three-mixed: 3 streamed decode observation(s)
+[2026-12-12 16:30:12]   bench-organize-three-mixed: 4 streamed decode observation(s)
+[2026-12-12 16:30:17]   bench-organize-three-mixed: 5 streamed decode observation(s)
+[2026-12-12 16:30:22]   bench-organize-three-mixed: 6 streamed decode observation(s)
+[2026-12-12 16:30:27]   bench-organize-three-mixed: 7 streamed decode observation(s)
+[2026-12-12 16:30:32]   bench-organize-three-mixed: 8 streamed decode observation(s)
+[2026-12-12 16:30:37]   bench-organize-three-mixed: 9 streamed decode observation(s)
+[2026-12-12 16:30:42]   bench-organize-three-mixed: 10 streamed decode observation(s)
+[2026-12-12 16:30:47]   bench-organize-three-mixed: 11 streamed decode observation(s)
+[2026-12-12 16:30:52]   bench-organize-three-mixed: 12 streamed decode observation(s)
+[2026-12-12 16:30:57]   bench-organize-three-mixed: 13 streamed decode observation(s)
+[2026-12-12 16:31:02]   bench-organize-three-mixed: 14 streamed decode observation(s)
+[2026-12-12 16:31:07]   bench-organize-three-mixed: 15 streamed decode observation(s)
+[2026-12-12 16:31:12]   bench-organize-three-mixed: 16 streamed decode observation(s)
+[2026-12-12 16:31:17]   organize-three-mixed               ok     90.8s
+[2026-12-12 16:31:25]   bench-organize-photos: 1 streamed decode observation(s)
+[2026-12-12 16:31:30]   bench-organize-photos: 2 streamed decode observation(s)
+[2026-12-12 16:31:35]   bench-organize-photos: 3 streamed decode observation(s)
+[2026-12-12 16:31:40]   bench-organize-photos: 4 streamed decode observation(s)
+[2026-12-12 16:31:45]   bench-organize-photos: 5 streamed decode observation(s)
+[2026-12-12 16:31:50]   bench-organize-photos: 6 streamed decode observation(s)
+[2026-12-12 16:31:55]   bench-organize-photos: 7 streamed decode observation(s)
+[2026-12-12 16:32:01]   bench-organize-photos: 8 streamed decode observation(s)
+[2026-12-12 16:32:06]   bench-organize-photos: 9 streamed decode observation(s)
+[2026-12-12 16:32:11]   bench-organize-photos: 10 streamed decode observation(s)
+[2026-12-12 16:32:16]   bench-organize-photos: 11 streamed decode observation(s)
+[2026-12-12 16:32:16]   organize-photos                    ok     58.8s
+[2026-12-12 16:32:24]   bench-organize-code-and-docs: 1 streamed decode observation(s)
+[2026-12-12 16:32:29]   bench-organize-code-and-docs: 2 streamed decode observation(s)
+[2026-12-12 16:32:34]   bench-organize-code-and-docs: 3 streamed decode observation(s)
+[2026-12-12 16:32:39]   bench-organize-code-and-docs: 4 streamed decode observation(s)
+[2026-12-12 16:32:44]   bench-organize-code-and-docs: 5 streamed decode observation(s)
+[2026-12-12 16:32:49]   bench-organize-code-and-docs: 6 streamed decode observation(s)
+[2026-12-12 16:32:54]   bench-organize-code-and-docs: 7 streamed decode observation(s)
+[2026-12-12 16:32:59]   bench-organize-code-and-docs: 8 streamed decode observation(s)
+[2026-12-12 16:33:04]   bench-organize-code-and-docs: 9 streamed decode observation(s)
+[2026-12-12 16:33:08]   organize-code-and-docs             ok     52.1s
+[2026-12-12 16:33:16]   bench-organize-keeps-names: 1 streamed decode observation(s)
+[2026-12-12 16:33:21]   bench-organize-keeps-names: 2 streamed decode observation(s)
+[2026-12-12 16:33:26]   bench-organize-keeps-names: 3 streamed decode observation(s)
+[2026-12-12 16:33:31]   bench-organize-keeps-names: 4 streamed decode observation(s)
+[2026-12-12 16:33:37]   bench-organize-keeps-names: 5 streamed decode observation(s)
+[2026-12-12 16:33:40]   organize-keeps-names               FAIL   31.3s  failed: keeps_name
+[2026-12-12 16:33:51]   bench-organize-four-files: 1 streamed decode observation(s)
+[2026-12-12 16:33:56]   bench-organize-four-files: 2 streamed decode observation(s)
+[2026-12-12 16:34:01]   bench-organize-four-files: 3 streamed decode observation(s)
+[2026-12-12 16:34:06]   bench-organize-four-files: 4 streamed decode observation(s)
+[2026-12-12 16:34:11]   bench-organize-four-files: 5 streamed decode observation(s)
+[2026-12-12 16:34:16]   bench-organize-four-files: 6 streamed decode observation(s)
+[2026-12-12 16:34:21]   bench-organize-four-files: 7 streamed decode observation(s)
+[2026-12-12 16:34:26]   bench-organize-four-files: 8 streamed decode observation(s)
+[2026-12-12 16:34:31]   bench-organize-four-files: 9 streamed decode observation(s)
+[2026-12-12 16:34:36]   bench-organize-four-files: 10 streamed decode observation(s)
+[2026-12-12 16:34:41]   bench-organize-four-files: 11 streamed decode observation(s)
+[2026-12-12 16:34:47]   bench-organize-four-files: 12 streamed decode observation(s)
+[2026-12-12 16:34:52]   bench-organize-four-files: 13 streamed decode observation(s)
+[2026-12-12 16:34:57]   bench-organize-four-files: 14 streamed decode observation(s)
+[2026-12-12 16:35:02]   bench-organize-four-files: 15 streamed decode observation(s)
+[2026-12-12 16:35:07]   bench-organize-four-files: 16 streamed decode observation(s)
+[2026-12-12 16:35:12]   bench-organize-four-files: 17 streamed decode observation(s)
+[2026-12-12 16:35:17]   bench-organize-four-files: 18 streamed decode observation(s)
+[2026-12-12 16:35:22]   bench-organize-four-files: 19 streamed decode observation(s)
+[2026-12-12 16:35:27]   bench-organize-four-files: 20 streamed decode observation(s)
+[2026-12-12 16:35:32]   bench-organize-four-files: 21 streamed decode observation(s)
+[2026-12-12 16:35:37]   organize-four-files                ok    117.5s
+[2026-12-12 16:35:45]   bench-organize-ambiguous-name: 1 streamed decode observation(s)
+[2026-12-12 16:35:50]   bench-organize-ambiguous-name: 2 streamed decode observation(s)
+[2026-12-12 16:35:55]   bench-organize-ambiguous-name: 3 streamed decode observation(s)
+[2026-12-12 16:36:00]   bench-organize-ambiguous-name: 4 streamed decode observation(s)
+[2026-12-12 16:36:05]   bench-organize-ambiguous-name: 5 streamed decode observation(s)
+[2026-12-12 16:36:09]   organize-ambiguous-name            ok     32.0s
+[2026-12-12 16:36:09] qwen3-30b-a3b-instruct-2507-q4-k-m · file-organizer: 9/10 correct (90%), rules 96%, 59.5s per case
+[2026-12-12 16:36:09]   what failed: {"keeps_name": 1}
+[2026-12-12 16:36:09] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/lib/qwen3-30b-a3b-instruct-2507-q4-k-m/file-organizer/benchmark.md
+[2026-12-12 16:36:09] done

@@ -1,0 +1,70 @@
+omnitensor: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/src/omnitensor/__init__.py runtime: /backups/disk2/projects/cinnamon/work/lane-gpu-measurements/providers/vulkan-runtime/src/omnitensor_vulkan_runtime/runtime.py
+gpu layer budget: 16
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=11
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[0 AMD Radeon 610M (RADV RAPHAEL_MENDOCINO)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  queueC=1[4]  queueT=0[1]  rebar=1  r-score=63
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  subgroup=64(32~64)  ops=1/1/1/1/1/1/1/1/1/1
+[1 AMD Radeon RX 6600 XT (RADV NAVI23)]  fp16-cm=0  int8-cm=0  bf16-cm=0  fp8-cm=0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  queueC=0[2]  queueT=0[2]  rebar=1  r-score=14
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-p/s/u/a=1/1/1/1  int8-p/s/u/a=1/1/1/1  bf16-p/s=1/0
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  subgroup=8(8~8)  ops=1/1/1/1/1/1/1/1/1/1
+[2 llvmpipe (LLVM 21.1.8, 256 bits)]  fp16-cm=8x8x8  int8-cm=8x8x8  bf16-cm=0  fp8-cm=0
+[2026-12-12 16:21:50] measuring on gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+[2026-12-12 16:21:50] models: qwen3-30b-a3b-instruct-2507-q4-k-m
+[2026-12-12 16:21:50] workloads: selected-text-tools
+[2026-12-12 16:21:59] qwen3-30b-a3b-instruct-2507-q4-k-m: 17.28 GiB weights + 1.59 GiB cache at 32,768 tokens against 7.95 GiB free on gpu-renderD128 — short 11.61 GiB
+[2026-12-12 16:21:59] loading Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf on AMD Radeon RX 6600 XT (RADV NAVI23)
+[2026-12-12 16:22:02] loaded in 3.2s — 16/49 layers on Vulkan
+[2026-12-12 16:22:02] qwen3-30b-a3b-instruct-2507-q4-k-m · selected-text-tools: 10 cases
+[2026-12-12 16:22:07]   bench-text-summarize: 1 streamed decode observation(s)
+[2026-12-12 16:22:12]   bench-text-summarize: 2 streamed decode observation(s)
+[2026-12-12 16:22:17]   bench-text-summarize: 3 streamed decode observation(s)
+[2026-12-12 16:22:22]   bench-text-summarize: 4 streamed decode observation(s)
+[2026-12-12 16:22:25]   text-summarize                     ok     23.3s
+[2026-12-12 16:22:33]   bench-text-summarize-keeps-the-name: 1 streamed decode observation(s)
+[2026-12-12 16:22:38]   bench-text-summarize-keeps-the-name: 2 streamed decode observation(s)
+[2026-12-12 16:22:43]   bench-text-summarize-keeps-the-name: 3 streamed decode observation(s)
+[2026-12-12 16:22:48]   text-summarize-keeps-the-name      ok     22.8s
+[2026-12-12 16:22:56]   bench-text-explain: 1 streamed decode observation(s)
+[2026-12-12 16:23:01]   bench-text-explain: 2 streamed decode observation(s)
+[2026-12-12 16:23:06]   bench-text-explain: 3 streamed decode observation(s)
+[2026-12-12 16:23:10]   text-explain                       ok     21.8s
+[2026-12-12 16:23:18]   bench-text-rewrite: 1 streamed decode observation(s)
+[2026-12-12 16:23:23]   bench-text-rewrite: 2 streamed decode observation(s)
+[2026-12-12 16:23:28]   bench-text-rewrite: 3 streamed decode observation(s)
+[2026-12-12 16:23:31]   text-rewrite                       ok     21.0s
+[2026-12-12 16:23:39]   bench-text-extract-tasks: 1 streamed decode observation(s)
+[2026-12-12 16:23:44]   bench-text-extract-tasks: 2 streamed decode observation(s)
+[2026-12-12 16:23:50]   bench-text-extract-tasks: 3 streamed decode observation(s)
+[2026-12-12 16:23:55]   bench-text-extract-tasks: 4 streamed decode observation(s)
+[2026-12-12 16:24:00]   bench-text-extract-tasks: 5 streamed decode observation(s)
+[2026-12-12 16:24:05]   bench-text-extract-tasks: 6 streamed decode observation(s)
+[2026-12-12 16:24:08]   text-extract-tasks                 ok     37.2s
+[2026-12-12 16:24:16]   bench-text-extract-single-task: 1 streamed decode observation(s)
+[2026-12-12 16:24:21]   bench-text-extract-single-task: 2 streamed decode observation(s)
+[2026-12-12 16:24:26]   bench-text-extract-single-task: 3 streamed decode observation(s)
+[2026-12-12 16:24:27]   text-extract-single-task           ok     19.2s
+[2026-12-12 16:24:35]   bench-text-translate-hebrew: 1 streamed decode observation(s)
+[2026-12-12 16:24:40]   bench-text-translate-hebrew: 2 streamed decode observation(s)
+[2026-12-12 16:24:45]   bench-text-translate-hebrew: 3 streamed decode observation(s)
+[2026-12-12 16:24:49]   text-translate-hebrew              ok     22.0s
+[2026-12-12 16:24:57]   bench-text-translate-hebrew-names: 1 streamed decode observation(s)
+[2026-12-12 16:25:02]   bench-text-translate-hebrew-names: 2 streamed decode observation(s)
+[2026-12-12 16:25:07]   bench-text-translate-hebrew-names: 3 streamed decode observation(s)
+[2026-12-12 16:25:11]   text-translate-hebrew-names        ok     21.4s
+[2026-12-12 16:25:19]   bench-text-translate-hebrew-paragraph: 1 streamed decode observation(s)
+[2026-12-12 16:25:24]   bench-text-translate-hebrew-paragraph: 2 streamed decode observation(s)
+[2026-12-12 16:25:29]   bench-text-translate-hebrew-paragraph: 3 streamed decode observation(s)
+[2026-12-12 16:25:34]   bench-text-translate-hebrew-paragraph: 4 streamed decode observation(s)
+[2026-12-12 16:25:37]   text-translate-hebrew-paragraph    ok     26.4s
+[2026-12-12 16:25:45]   bench-text-translate-portuguese: 1 streamed decode observation(s)
+[2026-12-12 16:25:50]   bench-text-translate-portuguese: 2 streamed decode observation(s)
+[2026-12-12 16:25:55]   bench-text-translate-portuguese: 3 streamed decode observation(s)
+[2026-12-12 16:26:00]   bench-text-translate-portuguese: 4 streamed decode observation(s)
+[2026-12-12 16:26:01]   text-translate-portuguese          ok     23.9s
+[2026-12-12 16:26:01] qwen3-30b-a3b-instruct-2507-q4-k-m · selected-text-tools: 10/10 correct (100%), rules 100%, 23.9s per case
+[2026-12-12 16:26:01] results written to /backups/disk2/projects/cinnamon/work/lane-gpu-measurements-evidence/lib/qwen3-30b-a3b-instruct-2507-q4-k-m/selected-text-tools/benchmark.md
+[2026-12-12 16:26:01] done

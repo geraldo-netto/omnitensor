@@ -675,6 +675,19 @@ def test_selected_text_pairs_are_unmeasured_after_inline_ask_changes_the_task():
     )
 
 
+def test_ask_selected_files_pairs_are_measured_against_the_current_task():
+    """OMNI-0629: the 2026-12-12 live run binds each pair to the task it ran."""
+    from omnitensor.plugins.document_answer import document_question_task
+
+    digest = qualification.task_sha256(document_question_task())
+    records = _receipt()["workloads"]["ask-selected-files"]["models"]
+
+    assert records["qwen3-5-9b-iq4-xs"] == {"result": "passed", "taskSha256": digest}
+    assert records["qwen3-8b-q4-k-m"]["result"] == "failed"
+    assert records["qwen3-8b-q4-k-m"]["taskSha256"] == digest
+    assert records["qwen3-8b-q4-k-m"]["reason"].strip()
+
+
 def _with_second_model(document, model_id, record):
     """The receipt as it looks once a second model has been qualified."""
     document["models"][model_id] = dict(document["models"]["qwen3-8b-q4-k-m"])
@@ -1446,6 +1459,47 @@ def test_hebrew_runtime_uses_one_user_message_and_builds_closed_grounded_json(tm
         "max_tokens": None,
         "stream": True,
     }
+
+
+def test_hebrew_runtime_serves_the_call_the_runtime_makes_and_beats_per_chunk(tmp_path):
+    """`generate` passes the decode beat; a Hebrew override that cannot take it never answers.
+
+    The override took three arguments while the base runtime has called
+    `_generate_sync` with four since OMNI-0595, so every Hebrew translation
+    through `generate` died with a TypeError reported as "native generation
+    failed" and no test noticed, because they all called the override directly.
+    """
+    adapter = _hebrew_runtime(tmp_path)
+    control = SourceFragment(
+        "private:job-1:control",
+        "a" * 64,
+        1,
+        json.dumps({"language": "Hebrew", "operation": "translate"}),
+        "b" * 64,
+    )
+    source = SourceFragment("private:job-1:selection", "c" * 64, 1, "Hello.", "d" * 64)
+    asyncio.run(adapter._store.publish("job-1", (control, source)))
+
+    class Llama:
+        def create_chat_completion(self, **_kwargs):
+            return iter(
+                (
+                    {"choices": [{"delta": {"content": "שלום"}}]},
+                    {"choices": [{"delta": {"content": "."}}]},
+                )
+            )
+
+    adapter._llama = Llama()
+    beats = []
+    answer = adapter._generate_sync(
+        selected_text_task(),
+        GenerationRequest("job-1", "selected-text-tools", (control.reference, source.reference)),
+        CancellationController(),
+        lambda: beats.append(1),
+    )
+
+    assert json.loads(answer)["result"] == "שלום."
+    assert len(beats) == 2
 
 
 @pytest.mark.parametrize(

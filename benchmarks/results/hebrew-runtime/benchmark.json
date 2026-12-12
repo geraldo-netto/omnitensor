@@ -1,0 +1,235 @@
+{
+ "version": 1,
+ "runs": [
+  {
+   "workload": "selected-text-tools",
+   "modelId": "dictalm2-hebrew-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 33,
+   "loadSeconds": 1.37,
+   "accuracy": 1.0,
+   "ruleScore": 1.0,
+   "correct": 3,
+   "cases": 3,
+   "errors": 0,
+   "secondsPerCase": 1.94,
+   "charactersPerSecond": 226.3,
+   "failures": {},
+   "outcomes": [
+    {
+     "caseId": "text-translate-hebrew",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 1.04,
+     "outputCharacters": 408,
+     "error": "",
+     "document": {
+      "version": 1,
+      "requestId": "bench-text-translate-hebrew",
+      "operation": "translate",
+      "result": "הפגישה תתקיים ב-2026-09-03 בשעה 14:00 בליסבון.",
+      "tasks": [],
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew:1",
+       "sourceSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f",
+       "span": {
+        "start": 0,
+        "end": 61
+       },
+       "textSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f"
+      }
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-names",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 2.08,
+     "outputCharacters": 426,
+     "error": "",
+     "document": {
+      "version": 1,
+      "requestId": "bench-text-translate-hebrew-names",
+      "operation": "translate",
+      "result": "מרטה אוליביירה אישרה תקציב של 42,000 אירו לשלב השני.",
+      "tasks": [],
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew-names:1",
+       "sourceSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb",
+       "span": {
+        "start": 0,
+        "end": 68
+       },
+       "textSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb"
+      }
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-paragraph",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 2.7,
+     "outputCharacters": 484,
+     "error": "",
+     "document": {
+      "version": 1,
+      "requestId": "bench-text-translate-hebrew-paragraph",
+      "operation": "translate",
+      "result": "הספק חייב לספק את הדו\"ח עד 30 בספטמבר 2026. אם הדו\"ח מתעכב, יחול ריבית של 3.5% לשנה על הסכום הנותר.",
+      "tasks": [],
+      "evidence": {
+       "sourceRef": "private:case:bench-text-translate-hebrew-paragraph:1",
+       "sourceSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527",
+       "span": {
+        "start": 0,
+        "end": 149
+       },
+       "textSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "workload": "ask-selected-files",
+   "modelId": "dictalm2-hebrew-q4-k-m",
+   "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+   "contextTokens": 32768,
+   "cache": "q8_0",
+   "layersOffloaded": 33,
+   "loadSeconds": 1.37,
+   "accuracy": 1.0,
+   "ruleScore": 1.0,
+   "correct": 3,
+   "cases": 3,
+   "errors": 0,
+   "secondsPerCase": 2.26,
+   "charactersPerSecond": 195.2,
+   "failures": {},
+   "outcomes": [
+    {
+     "caseId": "text-translate-hebrew",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 2.17,
+     "outputCharacters": 409,
+     "error": "",
+     "document": {
+      "version": 1,
+      "requestId": "bench-text-translate-hebrew",
+      "operation": "translate",
+      "answer": "הפגישה תתקיים ב-2026-09-03 בשעה 14:00 בליסבון.",
+      "citations": [
+       {
+        "sourceRef": "private:case:bench-text-translate-hebrew:1",
+        "sourceSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f",
+        "page": 1,
+        "span": {
+         "start": 0,
+         "end": 61
+        },
+        "textSha256": "b64fd217af14b79608f92d9030b98bf51f59deed409bdd770743cd13b09a591f"
+       }
+      ]
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-names",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 1.99,
+     "outputCharacters": 427,
+     "error": "",
+     "document": {
+      "version": 1,
+      "requestId": "bench-text-translate-hebrew-names",
+      "operation": "translate",
+      "answer": "מרטה אוליביירה אישרה תקציב של 42,000 אירו לשלב השני.",
+      "citations": [
+       {
+        "sourceRef": "private:case:bench-text-translate-hebrew-names:1",
+        "sourceSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb",
+        "page": 1,
+        "span": {
+         "start": 0,
+         "end": 68
+        },
+        "textSha256": "3f05675b304fa9859c509bb3ab27dfb5b4d86a2a77f50b6bad841501dca30ffb"
+       }
+      ]
+     }
+    },
+    {
+     "caseId": "text-translate-hebrew-paragraph",
+     "correct": true,
+     "passed": [
+      "answers-rather-than-refusing",
+      "contains",
+      "hebrew",
+      "no_foreign_script",
+      "operation"
+     ],
+     "failed": [],
+     "seconds": 2.61,
+     "outputCharacters": 485,
+     "error": "",
+     "document": {
+      "version": 1,
+      "requestId": "bench-text-translate-hebrew-paragraph",
+      "operation": "translate",
+      "answer": "הספק חייב לספק את הדו\"ח עד 30 בספטמבר 2026. אם הדו\"ח מתעכב, יחול ריבית של 3.5% לשנה על הסכום הנותר.",
+      "citations": [
+       {
+        "sourceRef": "private:case:bench-text-translate-hebrew-paragraph:1",
+        "sourceSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527",
+        "page": 1,
+        "span": {
+         "start": 0,
+         "end": 149
+        },
+        "textSha256": "81f0d88ae0763275c1a31adfab258c1a19c6bb54ea6cb9785e77ee7d2e55e527"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

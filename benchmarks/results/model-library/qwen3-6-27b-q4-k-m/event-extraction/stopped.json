@@ -1,0 +1,50 @@
+{
+ "stoppedBy": "operator, looping judged",
+ "case": "event-time-without-date",
+ "secondsRunning": 1220,
+ "decodeObservations": 234,
+ "slowestFinishedCaseSeconds": 201.8,
+ "finishedCases": [
+  {
+   "caseId": "event-explicit-date-time",
+   "correct": false,
+   "seconds": 55.2
+  },
+  {
+   "caseId": "event-written-month",
+   "correct": true,
+   "seconds": 196.1
+  },
+  {
+   "caseId": "event-two-in-one-document",
+   "correct": false,
+   "seconds": 56.4
+  },
+  {
+   "caseId": "event-with-location",
+   "correct": true,
+   "seconds": 201.8
+  },
+  {
+   "caseId": "event-ics-like",
+   "correct": false,
+   "seconds": 56.9
+  },
+  {
+   "caseId": "event-afternoon-24h",
+   "correct": true,
+   "seconds": 187.7
+  },
+  {
+   "caseId": "event-named-activity",
+   "correct": false,
+   "seconds": 42.7
+  },
+  {
+   "caseId": "event-date-without-time",
+   "correct": false,
+   "seconds": 138.3
+  }
+ ],
+ "rule": "stopped after more than max(600, 6 x slowest finished case) seconds"
+}
