@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from itertools import chain
 from pathlib import Path
 
-from omnitensor.gpu_choice import GpuChoiceError, confirm_ggml_device, ggml_vulkan_device
+from omnitensor.gpu_choice import GpuChoiceError, confirm_ggml_device, ggml_workload_device
 from omnitensor.plugins.media_transcription import (
     MediaTranscriptionError,
     SpeechSegment,
@@ -47,11 +47,7 @@ def _workload_card():
     can change from the client. See `omnitensor.gpu_choice.ggml_vulkan_device`.
     """
     try:
-        import ncnn  # noqa: PLC0415 - deferred: an optional or heavy dependency
-    except ImportError as error:
-        raise MediaGpuError("ncnn is needed to find the workload's Vulkan card") from error
-    try:
-        return ggml_vulkan_device(ncnn)
+        return ggml_workload_device()
     except GpuChoiceError as error:
         raise MediaGpuError(str(error)) from error
 

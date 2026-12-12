@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from omnitensor.atomicio import remove_durable, write_json_atomic
+from omnitensor.gpu_choice import ggml_workload_device
 from omnitensor.plugins.acceptance_kit import validate_gpu_load
 from omnitensor.plugins.document_answer import document_question_task
 from omnitensor.plugins.event_workload import (
@@ -72,8 +73,8 @@ class EmbedderPort(Protocol):
     """What this wrapper needs of an embedder, which is not where it comes from.
 
     `ask-selected-files` builds one from the ncnn distribution and hands it in;
-    stating the port here rather than importing the class keeps ncnn out of a
-    wheel that only generates.
+    stating the port here rather than importing the class keeps the embedder
+    out of a wheel that only generates.
     """
 
     async def preflight(self) -> None: ...
@@ -265,7 +266,7 @@ def generation_context(plugin_id: str):
     Public because a workload distribution that is more than a re-export —
     `ask-selected-files`, which also embeds — assembles its own plugin from
     this and from another distribution's embedder, and doing that from here
-    would put ncnn back inside the llama.cpp wheel.
+    would put the embedder back inside the llama.cpp wheel.
     """
     bootstrap = current_plugin_bootstrap(plugin_id)
     if bootstrap.accelerator_lease_path is None:
@@ -279,8 +280,12 @@ def generation_context(plugin_id: str):
         _TASKS[plugin_id](),
     )
     store = MemoryFragmentStore()
+    # The workload's card, asked of the policy at each load; never an index.
     runtime = LlamaVulkanRuntime(
-        store, bootstrap.accelerator_lease_path, prompting=workload_prompting(plugin_id)
+        store,
+        bootstrap.accelerator_lease_path,
+        card=ggml_workload_device,
+        prompting=workload_prompting(plugin_id),
     )
     descriptor = GenerationProviderDescriptor(
         provider_id="qwen3-workloads-gpu",
@@ -346,7 +351,9 @@ def _hebrew_route(bootstrap, store):
     hebrew_qualification = load_model_qualification(hebrew_model.id, hebrew_model.sha256)
     if bootstrap.accelerator_lease_path is None:
         raise RuntimeError("GPU accelerator grant is unavailable")
-    hebrew_runtime = HebrewTranslationRuntime(store, bootstrap.accelerator_lease_path)
+    hebrew_runtime = HebrewTranslationRuntime(
+        store, bootstrap.accelerator_lease_path, card=ggml_workload_device
+    )
     descriptor = GenerationProviderDescriptor(
         provider_id="dictalm2-hebrew-gpu",
         accelerator="gpu",

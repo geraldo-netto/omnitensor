@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol
 
 from . import paths
 from .discovery import Device, DiscoveryPaths, detect_gpus
@@ -45,6 +46,17 @@ GGML_VISIBLE_DEVICES = "GGML_VK_VISIBLE_DEVICES"
 
 class GpuChoiceError(RuntimeError):
     """No card can be chosen, or the one named is not here."""
+
+
+class NamedCard(Protocol):
+    """A chosen card as far as confirming a load needs it: the name Vulkan gives it.
+
+    The worker's choice is an executor `VulkanDevice`; the benchmark's is its
+    own record of the card it confirmed with llama.cpp. Both say the name.
+    """
+
+    @property
+    def name(self) -> str: ...
 
 
 def gpu_for(gpus: Sequence[Device], named: str | None) -> str | None:
@@ -169,7 +181,21 @@ def ggml_vulkan_device(runtime) -> VulkanDevice:
     return chosen
 
 
-def confirm_ggml_device(chosen: VulkanDevice, reported: Sequence[str]) -> None:
+def ggml_workload_device() -> VulkanDevice:
+    """:func:`ggml_vulkan_device` asked of the installed ncnn, for a plugin worker.
+
+    ncnn is what lists the Vulkan devices with the identities a render node is
+    matched by; llama.cpp and whisper.cpp do not say which physical card their
+    devices are. Without it the card cannot be found, and nothing loads.
+    """
+    try:
+        import ncnn  # noqa: PLC0415 - deferred: the optional [gpu] dependency
+    except ImportError as error:
+        raise GpuChoiceError("ncnn is needed to find the workload's Vulkan card") from error
+    return ggml_vulkan_device(ncnn)
+
+
+def confirm_ggml_device(chosen: NamedCard, reported: Sequence[str]) -> None:
     """Refuse a load that named no Vulkan device, or one that is not ``chosen``.
 
     ``reported`` is every device name the native runtime said the load used.
@@ -195,10 +221,12 @@ def describe(device: Device) -> str:
 __all__ = [
     "GGML_VISIBLE_DEVICES",
     "GpuChoiceError",
+    "NamedCard",
     "chosen_gpu",
     "confirm_ggml_device",
     "describe",
     "ggml_vulkan_device",
+    "ggml_workload_device",
     "gpu_for",
     "stored_default_device",
     "vulkan_request",

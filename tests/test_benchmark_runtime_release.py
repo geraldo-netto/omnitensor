@@ -9,6 +9,7 @@ resident and the lease held while the next `load()` started.
 
 from __future__ import annotations
 
+import os
 import sys
 import types
 
@@ -51,6 +52,7 @@ def provider(monkeypatch):
     def make(store, lease_path, **options):
         runtime = FakeRuntime(store, lease_path)
         runtime.prompting = options.get("prompting")
+        runtime.card = options["card"]
         built.append(runtime)
         return runtime
 
@@ -174,3 +176,21 @@ def test_prompt_trial_runs_cases_with_the_selected_workload_policy(provider, mon
     )
     assert run.outcomes == ()
     assert provider[0].prompting == "event-extraction"
+
+
+def test_omni_0692_the_runtime_is_handed_the_card_the_benchmark_confirmed(
+    provider, monkeypatch, tmp_path
+):
+    """The runtime loads on the card it is handed and refuses any other; the
+    benchmark hands it its own, so `--gpu-device` is what the policy lookup
+    inside a worker would otherwise have overridden."""
+    monkeypatch.setattr(harness, "confirm", lambda *_args: None)
+    monkeypatch.setenv("GGML_VK_VISIBLE_DEVICES", "set-by-the-test")
+
+    with harness.loaded_model(
+        tmp_path / "model.gguf", DEVICE, lease_root=tmp_path, workload="event-extraction"
+    ):
+        pass
+
+    assert provider[0].card() is DEVICE
+    assert os.environ["GGML_VK_VISIBLE_DEVICES"] == str(DEVICE.index)

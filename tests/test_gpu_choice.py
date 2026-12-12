@@ -11,6 +11,7 @@ its HDMI port.
 from __future__ import annotations
 
 import json
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -28,6 +29,7 @@ from omnitensor.gpu_choice import (
     confirm_ggml_device,
     describe,
     ggml_vulkan_device,
+    ggml_workload_device,
     gpu_for,
     stored_default_device,
     vulkan_request,
@@ -283,6 +285,21 @@ class TestTheCardGgmlIsLeftWith:
             ggml_vulkan_device(_ncnn(()))
 
         assert gpu_choice.os.environ[GGML_VISIBLE_DEVICES] == "untouched"
+
+    def test_a_worker_asks_the_installed_ncnn_for_the_card(self, desk, monkeypatch):
+        """OMNI-0692: the one lookup every llama.cpp and whisper.cpp worker uses."""
+        monkeypatch.setitem(sys.modules, "ncnn", _ncnn((MONITOR_CARD, QUIET_CARD)))
+        monkeypatch.setenv(GGML_VISIBLE_DEVICES, "0")
+        monkeypatch.setattr(gpu_choice, "chosen_gpu", lambda: next(iter(detect_gpus(desk))))
+
+        assert ggml_workload_device().name == "AMD Radeon RX 6600 XT"
+        assert gpu_choice.os.environ[GGML_VISIBLE_DEVICES] == "1"
+
+    def test_without_ncnn_no_card_can_be_found(self, monkeypatch):
+        monkeypatch.setitem(sys.modules, "ncnn", None)
+
+        with pytest.raises(GpuChoiceError, match="ncnn is needed"):
+            ggml_workload_device()
 
     def test_a_load_on_the_chosen_card_is_confirmed(self):
         chosen = gpu_choice.VulkanDevice(1, "AMD Radeon RX 6600 XT (RADV NAVI23)", 0)

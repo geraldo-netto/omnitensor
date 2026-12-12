@@ -242,8 +242,8 @@ def test_the_provider_requirements_script_drops_only_the_local_distributions():
     runtime = module.requirements(ROOT / "providers/vulkan-runtime/pyproject.toml")
     assert "pymupdf>=1.24" in runtime
     assert "llama-cpp-python==0.3.34" in runtime
-    # ncnn left with the embedder: the generation wheel no longer installs an
-    # embedding engine to answer a question with.
-    assert not any(item.startswith("ncnn") for item in runtime)
+    # ncnn is back, as a device listing rather than an embedding engine: it is
+    # what finds the workload's Vulkan card for llama.cpp (OMNI-0692).
+    assert "ncnn>=1.0.20260526" in runtime
     embeddings = module.requirements(ROOT / "providers/ncnn-embeddings/pyproject.toml")
     assert "ncnn>=1.0.20260526" in embeddings

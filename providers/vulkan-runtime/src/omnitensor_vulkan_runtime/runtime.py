@@ -15,11 +15,12 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
+from omnitensor.gpu_choice import GpuChoiceError, NamedCard, confirm_ggml_device
 from omnitensor.plugins.acceptance_kit import NativeLoadReport
 from omnitensor.plugins.fragments import (
     PrivateFragmentStore,
@@ -95,21 +96,37 @@ def _log_offload(text: str) -> tuple[int | None, int | None]:
 
 
 class LlamaVulkanRuntime:
-    """Load any GGUF only while holding the host's cross-worker GPU lease."""
+    """Load any GGUF only while holding the host's cross-worker GPU lease.
+
+    ``card`` is asked, just before each load, for the card the load goes to,
+    and must leave that card the only one ggml can see. It is the caller's
+    because only the caller knows: a plugin worker asks the policy
+    (`omnitensor.gpu_choice.ggml_workload_device`: the sandbox's sole card,
+    else the workload's pin or the default a person chose), the benchmark
+    passes the card it confirmed with llama.cpp. This runtime used to load
+    with ``main_gpu=0``, an index into ggml's own list, which with every card
+    visible was whichever card Vulkan listed first -- on a desk whose monitor
+    hangs off the integrated card, that one. Every device llama.cpp says the
+    load used must then carry the chosen card's name, or the load is refused.
+    """
 
     def __init__(
         self,
         store: PrivateFragmentStore,
         lease_path: Path,
         *,
+        card: Callable[[], NamedCard],
         prompting: TaskPrompting = NO_PROMPTING,
     ) -> None:
         if not isinstance(store, PrivateFragmentStore):
             raise TypeError("store must satisfy PrivateFragmentStore")
         if not isinstance(lease_path, Path) or not lease_path.is_file():
             raise ValueError("accelerator lease is unavailable")
+        if not callable(card):
+            raise TypeError("card must say which Vulkan card a load goes to")
         self._store = store
         self._lease_path = lease_path
+        self._card = card
         self._model_path: Path | None = None
         self._llama = None
         self._lease: BinaryIO | None = None
@@ -220,6 +237,9 @@ class LlamaVulkanRuntime:
             return self._acquire_and_load_locked()
 
     def _acquire_and_load_locked(self) -> NativeLoadReport:
+        # Chosen before the lease is taken: a card that cannot be used must
+        # not hold up a job waiting for one that can.
+        card = self._chosen_card()
         self._lease_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         lease = self._lease_path.open("a+b")
         try:
@@ -261,12 +281,22 @@ class LlamaVulkanRuntime:
             # other one's load logs. Hand the global sink back to something
             # that keeps nothing.
             self._discard_llama_logs(llama_cpp)
-        offloaded, total = self._prove_gpu_offload(llama_cpp, "".join(logs))
+        offloaded, total = self._prove_gpu_offload(llama_cpp, "".join(logs), card)
         self._load_report = NativeLoadReport("llama.cpp-vulkan", "Vulkan", total, offloaded, False)
         logs.clear()
         return self._load_report
 
-    def _prove_gpu_offload(self, llama_cpp, text: str) -> tuple[int, int]:
+    def _chosen_card(self) -> NamedCard:
+        try:
+            return self._card()
+        except GpuChoiceError as error:
+            raise ProviderGenerationError(
+                "model-load-failed",
+                f"the workload's Vulkan card cannot be used: {error}",
+                generation_started=False,
+            ) from error
+
+    def _prove_gpu_offload(self, llama_cpp, text: str, card: NamedCard) -> tuple[int, int]:
         """How many layers reached the GPU, out of how many — or a refusal.
 
         This used to demand every layer and refuse otherwise, which capped
@@ -314,8 +344,8 @@ class LlamaVulkanRuntime:
                 "llama.cpp placed no model layer on a Vulkan device",
                 generation_started=False,
             )
-        device = _DEVICE.search(text)
-        if device is None:
+        devices = [match.group(1) for match in _DEVICE.finditer(text)]
+        if not devices:
             # Which card ran it is part of the evidence a qualification keeps,
             # and no public llama.cpp call returns it — only the log does.
             raise ProviderGenerationError(
@@ -323,7 +353,16 @@ class LlamaVulkanRuntime:
                 "llama.cpp did not name the Vulkan device it loaded on",
                 generation_started=False,
             )
-        self._physical_device = device.group(1)
+        try:
+            # The name is compared, never chosen by: `card` chose the card.
+            confirm_ggml_device(card, devices)
+        except GpuChoiceError as error:
+            raise ProviderGenerationError(
+                "model-load-failed",
+                f"llama.cpp did not load on the workload's card: {error}",
+                generation_started=False,
+            ) from error
+        self._physical_device = devices[0]
         return offloaded, total
 
     def _discard_llama_logs(self, llama_cpp) -> None:
@@ -345,7 +384,8 @@ class LlamaVulkanRuntime:
             # workload (OMNI-0675): the load carries however many layers fit,
             # with the real offloaded/total split published in the receipt.
             n_gpu_layers=gpu_layer_budget(),
-            main_gpu=0,
+            # No `main_gpu`: ggml sees the chosen card and no other, so there
+            # is no index to give and no other card to split layers onto.
             offload_kqv=True,
             op_offload=True,
             flash_attn=True,
