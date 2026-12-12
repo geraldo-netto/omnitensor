@@ -349,8 +349,8 @@ DECLARED_ARTIFACTS = {
         # for an explicit Hebrew target exactly as the inline side does.
         "dictalm2-hebrew-q4-k-m",
     ],
-    "event-extraction": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m"],
-    "file-organizer": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m"],
+    "event-extraction": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-9b-q4-k-m"],
+    "file-organizer": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-9b-q4-k-m"],
     # OMNI-0613 retains the 9B default and offers two measured alternatives.
     "media-transcription": [
         "qwen2-5-vl-7b-instruct",
