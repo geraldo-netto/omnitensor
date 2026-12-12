@@ -23,6 +23,7 @@ from omnitensor.plugins import supervisor_session as session
 PUBLIC_FACADE_NAMES = (
     "AsyncioSubprocessLauncher",
     "CallHeartbeat",
+    "Callable",
     "DEFAULT_CANCEL_TIMEOUT_SECONDS",
     "DEFAULT_HANDSHAKE_TIMEOUT_SECONDS",
     "DEFAULT_STARTUP_TIMEOUT_SECONDS",
@@ -308,6 +309,9 @@ async def _exhaust_one_restart():
 
         async def _launch_authenticated(self, spec):
             raise session.WorkerStartError("restart failed", 6)
+
+        def _record_status(self, status):
+            self._statuses[status.plugin_id] = status
 
         def _record_diagnostic(self, diagnostic):
             observed.append(diagnostic)

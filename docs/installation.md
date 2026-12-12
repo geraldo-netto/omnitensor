@@ -41,9 +41,7 @@ control socket a directory whose lifetime tracks the service's own. The unit is
 spawned, and `omnitensor-verify-install` run straight afterwards talks to a
 service that is ready.
 
-### Where the applet reads the snapshot
-
-### Deploy the applet before, or with, the service
+### Deploy the applet and client with the service
 
 The Cinnamon panel is now a helper: it reads a handful of fields out of the
 published snapshot to colour an icon and fill five lines, and the Python client
@@ -65,9 +63,19 @@ PASS  applet-contract: the installed panel reads the snapshot this service publi
 The panel ships no schema of its own, so the check reads the fields it
 actually draws and confirms both sides name the same file.
 
-The service publishes one file and the Cinnamon applet reads it; that file is
-the only place the two meet. Each side names it independently, so moving it is
-a two-sided edit and changing one side alone is silent:
+### Snapshot age and publisher identity
+
+The service writes a new snapshot when its contents change. On Linux the idle
+publisher waits for changes to the grant file, installed artifacts, worker state,
+devices or jobs. If storage notifications or worker notifications are unavailable,
+the publisher falls back to its periodic refresh. Busy jobs still update progress.
+A snapshot records telemetry at its publication time.
+
+The GTK client, Cinnamon helper and installation check confirm the snapshot's
+`publisherInstance` against the user's live control socket. Install matching
+versions of all three components before enabling the event-driven publisher.
+An unchanged snapshot can remain valid for the lifetime of that invocation.
+Both the service and its readers must point to the same snapshot file.
 
 | Side | What names the path | Default |
 | --- | --- | --- |

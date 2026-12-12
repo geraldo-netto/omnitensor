@@ -191,6 +191,13 @@ class InstalledPluginRuntime:
         self._idle_exits: dict[str, asyncio.Task] = {}
         self._idle_stops: dict[str, asyncio.Task] = {}
 
+    def bind_worker_changes(self, callback: Callable[[], None] | None) -> bool:
+        from ..ports import WorkerChangeSource  # noqa: PLC0415
+
+        if isinstance(self._supervisor, WorkerChangeSource):
+            return self._supervisor.bind_worker_changes(callback)
+        return False
+
     @property
     def snapshot(self) -> InstalledPluginSnapshot:
         return InstalledPluginSnapshot(self._snapshot.catalog, self._supervisor.statuses())

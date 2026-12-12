@@ -22,6 +22,7 @@ authors = [{name = "Geraldo Netto", email = "geraldonetto@gmail.com"}]
 dependencies = [
     "chardet>=5.2,<6",
     "cryptography>=42.0",
+    "inotify-simple>=2.0,<3 ; sys_platform == 'linux'",
     "jsonschema>=4.21",
     "msgpack>=1.0",
 ]

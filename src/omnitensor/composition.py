@@ -277,6 +277,15 @@ def build_service(
         publisher=options.pop("publisher", None),
         transport=options.pop("transport", None),
     )
+    from .file_events import StorageFileEvents  # noqa: PLC0415
+
+    storage_changes = _provided(
+        options,
+        "storage_changes",
+        lambda: StorageFileEvents(
+            options.get("grants_path", DEFAULT_GRANTS_PATH), options.get("artifact_root")
+        ),
+    )
     workloads, artifacts, grants = _storage_adapters(options)
     devices = _provided(options, "devices", DeviceRegistry)
     jobs = None
@@ -310,6 +319,7 @@ def build_service(
         control=control,
         build_dispatcher=_dispatcher_factory(options.pop("job_dispatcher", None)),
         cancellations=JobCancellationRegistry(journal),
+        storage_changes=storage_changes,
         job_results=_provided(options, "job_results", JobResultStore),
         plugin_telemetry=_provided(options, "plugin_telemetry", PluginTelemetryRegistry),
         result_summaries=_provided(

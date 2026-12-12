@@ -3506,3 +3506,8 @@ class TestAJobWaitsForTheWorkerItNeeds:
         )
 
         await runtime._acquire_worker("media-transcription")
+
+
+def test_runtime_reports_no_status_notifications_for_injected_quiet_supervisor(tmp_path):
+    runtime = InstalledPluginRuntime(tmp_path, supervisor=object())
+    assert runtime.bind_worker_changes(None) is False

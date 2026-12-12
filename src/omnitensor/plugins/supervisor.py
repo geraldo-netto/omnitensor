@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from . import supervisor_process as _process
 from . import supervisor_recovery as _recovery
@@ -140,6 +140,7 @@ class PluginWorkerSupervisor:
         self._restart_attempts: dict[str, int] = {}
         self._ready_since: dict[str, float] = {}
         self._statuses: dict[str, WorkerStatus] = {}
+        self._worker_changed: Callable[[], None] | None = None
         self._diagnostics: dict[str, list[WorkerDiagnostic]] = {}
         self._startup_order: list[str] = []
         self._running = False
@@ -148,6 +149,15 @@ class PluginWorkerSupervisor:
     @property
     def running(self) -> bool:
         return self._running
+
+    def bind_worker_changes(self, callback: Callable[[], None] | None) -> bool:
+        self._worker_changed = callback
+        return True
+
+    def _record_status(self, status: WorkerStatus) -> None:
+        self._statuses[status.plugin_id] = status
+        if self._worker_changed is not None:
+            self._worker_changed()
 
     def statuses(self) -> tuple[WorkerStatus, ...]:
         return tuple(self._statuses[key] for key in sorted(self._statuses))
@@ -265,12 +275,14 @@ class PluginWorkerSupervisor:
         async with self._lock:
             ordered = self._admit_specs(specs)
             for spec in ordered:
-                self._statuses[spec.plugin_id] = WorkerStatus(
-                    spec.plugin_id,
-                    WorkerState.IDLE,
-                    None,
-                    None,
-                    IDLE_WORKER_DETAIL,
+                self._record_status(
+                    WorkerStatus(
+                        spec.plugin_id,
+                        WorkerState.IDLE,
+                        None,
+                        None,
+                        IDLE_WORKER_DETAIL,
+                    )
                 )
             return self.statuses()
 
@@ -333,7 +345,7 @@ class PluginWorkerSupervisor:
             await _cancel_monitor(slot.monitor)
             await self._stop_process(slot)
             status = WorkerStatus(plugin_id, WorkerState.IDLE, None, None, detail)
-            self._statuses[plugin_id] = status
+            self._record_status(status)
             self._restart_attempts.pop(plugin_id, None)
             self._ready_since.pop(plugin_id, None)
             return status
@@ -355,13 +367,15 @@ class PluginWorkerSupervisor:
                 if slot is None:
                     if plugin_id in recovering_ids:
                         previous = self._statuses[plugin_id]
-                        self._statuses[plugin_id] = WorkerStatus(
-                            plugin_id,
-                            WorkerState.STOPPED,
-                            previous.pid,
-                            previous.protocol_version,
-                            "worker recovery stopped",
-                            previous.restart_attempts,
+                        self._record_status(
+                            WorkerStatus(
+                                plugin_id,
+                                WorkerState.STOPPED,
+                                previous.pid,
+                                previous.protocol_version,
+                                "worker recovery stopped",
+                                previous.restart_attempts,
+                            )
                         )
                     continue
                 await _cancel_monitor(slot.monitor)
@@ -378,13 +392,15 @@ class PluginWorkerSupervisor:
                             0,
                         )
                     )
-                self._statuses[plugin_id] = WorkerStatus(
-                    plugin_id,
-                    WorkerState.STOPPED,
-                    slot.process.pid,
-                    slot.agreement.protocol_version,
-                    detail,
-                    self._restart_attempts.get(plugin_id, 0),
+                self._record_status(
+                    WorkerStatus(
+                        plugin_id,
+                        WorkerState.STOPPED,
+                        slot.process.pid,
+                        slot.agreement.protocol_version,
+                        detail,
+                        self._restart_attempts.get(plugin_id, 0),
+                    )
                 )
             self._startup_order.clear()
             self._restart_attempts.clear()
@@ -416,7 +432,7 @@ class PluginWorkerSupervisor:
                 detail,
                 previous.restart_attempts if previous is not None else 0,
             )
-            self._statuses[plugin_id] = status
+            self._record_status(status)
             self._restart_attempts.pop(plugin_id, None)
             self._ready_since.pop(plugin_id, None)
             # A revoked plugin never runs again under this generation of
@@ -426,20 +442,24 @@ class PluginWorkerSupervisor:
         return status
 
     async def _start_one(self, spec: WorkerSpec) -> None:
-        self._statuses[spec.plugin_id] = WorkerStatus(
-            spec.plugin_id,
-            WorkerState.STARTING,
-            None,
-            None,
-            "worker starting",
+        self._record_status(
+            WorkerStatus(
+                spec.plugin_id,
+                WorkerState.STARTING,
+                None,
+                None,
+                "worker starting",
+            )
         )
         try:
             process, agreement = await self._launch_authenticated(spec)
         except _WorkerStartError as error:
-            self._statuses[spec.plugin_id] = _failed_status(
-                spec.plugin_id,
-                error.pid,
-                error.detail,
+            self._record_status(
+                _failed_status(
+                    spec.plugin_id,
+                    error.pid,
+                    error.detail,
+                )
             )
             return
         self._install_ready_slot(spec, process, agreement, 0)
@@ -483,13 +503,15 @@ class PluginWorkerSupervisor:
             if restart_attempts == 0
             else f"worker recovered after {restart_attempts} restart attempts"
         )
-        self._statuses[spec.plugin_id] = WorkerStatus(
-            spec.plugin_id,
-            WorkerState.READY,
-            process.pid,
-            agreement.protocol_version,
-            detail,
-            restart_attempts,
+        self._record_status(
+            WorkerStatus(
+                spec.plugin_id,
+                WorkerState.READY,
+                process.pid,
+                agreement.protocol_version,
+                detail,
+                restart_attempts,
+            )
         )
         slot.monitor = asyncio.create_task(
             self._monitor(spec.plugin_id, process),

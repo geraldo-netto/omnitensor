@@ -3,7 +3,7 @@
 Entry point ``omnitensor`` runs an asyncio loop that
 - rediscovers accelerators when the kernel reports a device change, falling
   back to polling every ``DISCOVERY_INTERVAL_S`` where no event source exists,
-- publishes a schema-valid snapshot atomically every ``PUBLISH_INTERVAL_S``,
+- publishes changed snapshots atomically and waits for notifications when idle,
 - serves the control socket (framed msgpack over a unix-domain socket,
   default ``$XDG_RUNTIME_DIR/omnitensor/control.sock``) and answers
   ``apply-command``, ``submit-job``, and ``cancel-job`` through a versioned
@@ -25,6 +25,7 @@ Configuration comes from environment variables:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections.abc import Callable, Mapping
@@ -92,6 +93,8 @@ from .ports import (
     InputAccess,
     PluginIdentitySource,
     PluginRuntime,
+    StorageChanges,
+    WorkerChangeSource,
 )
 from .profile_selection import (
     ARTIFACT_UNAVAILABLE as ARTIFACT_UNAVAILABLE,
@@ -174,10 +177,12 @@ class OmniTensorService:
         kernel_telemetry_source: KernelAggregateSource,
         build_dispatcher: Callable[..., JobDispatcher],
         input_access: InputAccess,
+        storage_changes: StorageChanges | None = None,
         publish_interval_s: float = PUBLISH_INTERVAL_S,
         discovery_interval_s: float = DISCOVERY_INTERVAL_S,
         plugin_slots: int = DEFAULT_MAX_CONCURRENT,
     ):
+        self._storage_changes = storage_changes
         self._callers = CallerIdentityResolver()
         self._discovery = host.discovery
         self._publisher_port = host.publisher
@@ -615,8 +620,40 @@ class OmniTensorService:
             await self._refresh_grants()
             await self._refresh_plugin_readiness()
 
+    def _storage_changed(self) -> None:
+        self._next_grant_refresh = 0.0
+        self._next_readiness_refresh = 0.0
+        self.request_publish()
+
+    async def _watch_publication_inputs(self) -> None:
+        source = self._storage_changes
+        if source is None or not isinstance(self._plugin_runtime, WorkerChangeSource):
+            return
+        try:
+            source.arm()
+            self._publish.change_driven = self._plugin_runtime.bind_worker_changes(
+                self.request_publish
+            )
+            self._storage_changed()
+            while not self._stopping.is_set():
+                await source.wait_for_change()
+                self._storage_changed()
+        except (ImportError, OSError) as error:
+            LOGGER.warning("Storage notifications unavailable, using periodic refresh: %s", error)
+        finally:
+            self._publish.change_driven = False
+            self._plugin_runtime.bind_worker_changes(None)
+            source.close()
+            self.request_publish()
+
     async def _publisher(self) -> None:
-        await self._publish.run()
+        watcher = asyncio.create_task(self._watch_publication_inputs())
+        try:
+            await self._publish.run()
+        finally:
+            watcher.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await watcher
 
     async def _refresh_grants(self) -> None:
         now = asyncio.get_running_loop().time()
@@ -794,6 +831,7 @@ class OmniTensorService:
         )
         await self._adopt_plugin_profiles()
         await self._record_plugin_readiness()
+        self.request_publish()
 
     async def _adopt_plugin_profiles(self) -> None:
         """Give every discovered plugin a policy, once it is known to exist.

@@ -2529,3 +2529,66 @@ def test_omni_0478_restart_replaces_the_invocation_on_the_same_service(tmp_path)
         assert tokens[0] != tokens[1]
 
     asyncio.run(restart())
+
+
+def test_omni_0478_no_idle_ticks_and_external_artifacts_wake_the_service(tmp_path, monkeypatch):
+    monkeypatch.setattr("omnitensor.service.IDLE_PUBLISH_INTERVAL_S", 0.01)
+    root = tmp_path / "weights"
+    service = build_service(
+        tmp_path,
+        [sample_manifest()],
+        discovery=FakeDiscovery([tpu_device()]),
+        publisher=FakePublisher(),
+        transport=FakeTransport(),
+        artifact_root=root,
+        publish_interval_s=0.01,
+    )
+    ticks = []
+    before = service._publish._before_tick
+
+    async def count():
+        await before()
+        ticks.append(1)
+
+    async def scenario():
+        service._publish._before_tick = count
+        active = asyncio.create_task(service.run())
+        try:
+            async with asyncio.timeout(3):
+                while not service._publish.idle:
+                    await asyncio.sleep(0.01)
+            await asyncio.sleep(0.12)
+            settled = len(ticks)
+            await asyncio.sleep(0.08)
+            assert len(ticks) == settled
+            (root / "model" / "v1").mkdir(parents=True)
+            async with asyncio.timeout(2):
+                while len(ticks) == settled:
+                    await asyncio.sleep(0.01)
+        finally:
+            service._stopping.set()
+            await active
+
+    asyncio.run(scenario())
+
+
+def test_omni_0478_watch_failure_restores_refresh_and_detaches(tmp_path, caplog):
+    class BrokenSubscription:
+        def arm(self):
+            raise OSError("watch limit")
+
+        def close(self):
+            self.closed = True
+
+    source = BrokenSubscription()
+    service = build_service(tmp_path, storage_changes=source)
+    async def verify_periodic_refresh():
+        await service._watch_publication_inputs()
+        service._publish.idle = True
+        service._publish._idle_interval_s = 0.001
+        await asyncio.wait_for(service._publish.await_next(), 1)
+
+    asyncio.run(verify_periodic_refresh())
+    assert source.closed
+    assert not service._publish.change_driven
+    assert "watch limit" in caplog.text

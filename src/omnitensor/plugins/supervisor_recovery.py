@@ -97,13 +97,15 @@ async def monitor_worker(host, plugin_id: str, process: WorkerProcess) -> None:
         host._restart_attempts[plugin_id] = attempts
         state = WorkerState.EXITED if returncode == 0 else WorkerState.FAILED
         detail = "worker exited" if returncode == 0 else f"worker exited with status {returncode}"
-        host._statuses[plugin_id] = WorkerStatus(
-            plugin_id,
-            state,
-            process.pid,
-            slot.agreement.protocol_version,
-            detail,
-            attempts,
+        host._record_status(
+            WorkerStatus(
+                plugin_id,
+                state,
+                process.pid,
+                slot.agreement.protocol_version,
+                detail,
+                attempts,
+            )
         )
         host._record_diagnostic(
             WorkerDiagnostic(
@@ -137,16 +139,22 @@ async def fail_startup(
         if host._recoveries.get(plugin_id) is not asyncio.current_task():
             return
         previous = host._statuses[plugin_id]
-        host._statuses[plugin_id] = WorkerStatus(
-            plugin_id,
-            WorkerState.FAILED,
-            error.pid,
-            previous.protocol_version,
-            error.detail,
-            attempt - 1,
+        host._record_status(
+            WorkerStatus(
+                plugin_id,
+                WorkerState.FAILED,
+                error.pid,
+                previous.protocol_version,
+                error.detail,
+                attempt - 1,
+            )
         )
         host._restart_attempts[plugin_id] = attempt - 1
         host._recoveries.pop(plugin_id, None)
+
+
+def _owns_recovery(host, plugin_id: str) -> bool:
+    return host._running and host._recoveries.get(plugin_id) is asyncio.current_task()
 
 
 async def recover_worker(
@@ -162,16 +170,18 @@ async def recover_worker(
     first_attempt = host._restart_attempts.get(plugin_id, 0) + 1
     for attempt in range(first_attempt, host._recovery_policy.max_restarts + 1):
         async with host._lock:
-            if not host._running or host._recoveries.get(plugin_id) is not asyncio.current_task():
+            if not _owns_recovery(host, plugin_id):
                 return
             previous = host._statuses[plugin_id]
-            host._statuses[plugin_id] = WorkerStatus(
-                plugin_id,
-                WorkerState.RESTARTING,
-                previous.pid,
-                previous.protocol_version,
-                f"worker restart attempt {attempt}",
-                attempt,
+            host._record_status(
+                WorkerStatus(
+                    plugin_id,
+                    WorkerState.RESTARTING,
+                    previous.pid,
+                    previous.protocol_version,
+                    f"worker restart attempt {attempt}",
+                    attempt,
+                )
             )
             host._restart_attempts[plugin_id] = attempt
         await asyncio.sleep(host._recovery_policy.delay(attempt))
@@ -198,10 +208,7 @@ async def recover_worker(
         installed = False
         try:
             async with host._lock:
-                if (
-                    not host._running
-                    or host._recoveries.get(plugin_id) is not asyncio.current_task()
-                ):
+                if not _owns_recovery(host, plugin_id):
                     return
                 host._install_ready_slot(spec, process, agreement, attempt)
                 host._record_diagnostic(
@@ -232,13 +239,15 @@ def _mark_exhausted(host, plugin_id: str, last_detail: str) -> None:
     previous = host._statuses.get(plugin_id)
     attempts = host._restart_attempts.get(plugin_id, 0)
     detail = f"worker restart budget exhausted after {attempts} attempts: {last_detail}"
-    host._statuses[plugin_id] = WorkerStatus(
-        plugin_id,
-        WorkerState.EXHAUSTED,
-        previous.pid if previous is not None else None,
-        previous.protocol_version if previous is not None else None,
-        detail,
-        attempts,
+    host._record_status(
+        WorkerStatus(
+            plugin_id,
+            WorkerState.EXHAUSTED,
+            previous.pid if previous is not None else None,
+            previous.protocol_version if previous is not None else None,
+            detail,
+            attempts,
+        )
     )
     host._record_diagnostic(
         WorkerDiagnostic(

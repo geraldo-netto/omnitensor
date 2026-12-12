@@ -41,6 +41,7 @@ class SnapshotPublishLoop:
         self._off_loop = off_loop
         self._logger = logger or logging.getLogger(__name__)
         self._idle_interval_s = idle_interval_s
+        self.change_driven = False
         self.idle = False
         self.retracted = False
         self.last_published: dict | None = None
@@ -133,7 +134,8 @@ class SnapshotPublishLoop:
         if changed:
             await self._run_off_loop(self._publisher.publish, snapshot)
             self.record_published(snapshot)
-        self.idle = not changed
+        metrics = snapshot.get("metrics", {})
+        self.idle = not (changed or metrics.get("runningProfiles") or metrics.get("queueDepth"))
 
     async def _retract(self) -> None:
         # Honest-absence decision (OMNI-0011): with zero devices no
@@ -143,6 +145,7 @@ class SnapshotPublishLoop:
         # logged once. Publishing resumes when devices return.
         await self._run_off_loop(self._publisher.retract)
         self.retracted = True
+        self.idle = True
         self.last_published = None
         self._logger.warning(
             "No accelerator devices present; retracted the runtime snapshot"
@@ -152,11 +155,12 @@ class SnapshotPublishLoop:
     async def await_next(self) -> None:
         """Sleep until the next deadline, a state change, or shutdown.
 
-        An idle runtime has nothing to say, so it waits far longer between
-        ticks than a busy one — rebuilding, revalidating, and rewriting an
-        unchanged document costs real power on a machine doing nothing.
+        Idle publishers with working notifications wait without a timer. Other
+        hosts keep the periodic idle refresh so external changes are observed.
         """
-        interval = self._idle_interval_s if self.idle else self._interval_s
+        interval = self._interval_s
+        if self.idle:
+            interval = None if self.change_driven else self._idle_interval_s
         waits = {
             asyncio.ensure_future(self._stopping.wait()),
             asyncio.ensure_future(self.wake.wait()),

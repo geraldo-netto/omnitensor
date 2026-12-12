@@ -9,7 +9,7 @@ implementation modules.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
@@ -128,6 +128,21 @@ class ControlTransport(Protocol):
 
     async def stop(self) -> None:
         """Disconnect the transport; safe to call when never started."""
+
+
+class StorageChanges(Protocol):
+    """Subscription to changes of the grant ledger and installed model files."""
+
+    def arm(self) -> None: ...
+    async def wait_for_change(self) -> None: ...
+    def close(self) -> None: ...
+
+
+@runtime_checkable
+class WorkerChangeSource(Protocol):
+    """Deliver status transitions until the subscribing service detaches."""
+
+    def bind_worker_changes(self, callback: Callable[[], None] | None) -> bool: ...
 
 
 class PluginRuntime(Protocol):

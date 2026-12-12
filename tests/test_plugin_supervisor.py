@@ -881,6 +881,8 @@ def test_crashed_worker_cancels_orphans_and_recovers_with_diagnostics():
             ),
             failure_observer=observer,
         )
+        transitions = []
+        supervisor.bind_worker_changes(lambda: transitions.append(supervisor.statuses()[0].state))
         await supervisor.start([worker_spec("recovering")])
 
         crashed.exit(17)
@@ -897,7 +899,15 @@ def test_crashed_worker_cancels_orphans_and_recovers_with_diagnostics():
             WorkerDiagnosticCode.RECOVERED,
         ]
         assert launcher.calls == ["recovering", "recovering"]
+        assert transitions[-3:] == [WorkerState.FAILED, WorkerState.RESTARTING, WorkerState.READY]
+        idle = await supervisor.stop_worker("recovering")
+        assert idle.state is WorkerState.IDLE
+        assert transitions[-1] is WorkerState.IDLE
+        assert await supervisor.stop_worker("recovering") is idle
+        supervisor.bind_worker_changes(None)
+        before_stop = len(transitions)
         await supervisor.stop()
+        assert len(transitions) == before_stop
 
     run_scenario(scenario())
 
