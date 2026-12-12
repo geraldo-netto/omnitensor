@@ -1,0 +1,39 @@
+{
+  "issues": [
+    "OMNI-0108"
+  ],
+  "fixture": {
+    "baseline": "mesh-gateway.json",
+    "baselineSha256": "6a7768aede1230cc33d2ff334256b1678aabfd748b0711189a0476fc8a6f7b76"
+  },
+  "model": "IsolationForest",
+  "configuration": {
+    "seed": 20261212,
+    "estimators": 256,
+    "engine": "scikit-learn 1.6.1",
+    "numpy": "2.2.6",
+    "backend": "CPU reference trial",
+    "productionBinding": false
+  },
+  "method": "Fit on the same April 13 pre-noon node 24 rates and log1p features. Calibrate on the afternoon at the 99th percentile (higher statistic). Compare observed five-minute samples; missing data abstains. max_samples=auto.",
+  "results": {
+    "treeNodes": 18092,
+    "fit": 111,
+    "calibration": 124,
+    "threshold": 0.6245344709436227,
+    "outage": {
+      "scheduled": 191,
+      "observed": 95,
+      "flagged": 95
+    },
+    "outside": {
+      "scheduled": 386,
+      "observed": 308,
+      "flagged": 7
+    },
+    "sklearn": "1.6.1",
+    "seed": 20261212,
+    "treesPerOutput": 256
+  },
+  "decision": "Candidate for independent outage testing. Fewer outside-outage flags on this fixture. Missing samples and labels remain missing."
+}
