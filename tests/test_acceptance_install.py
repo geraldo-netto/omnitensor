@@ -666,20 +666,49 @@ def test_a_runtime_nothing_can_import_still_reports_its_remedy():
     assert "install the [npu] extra" in check.detail
 
 
-def test_the_usable_lane_on_this_host_is_the_one_that_serves_jobs():
-    """Whatever this machine has, the check and dispatch must agree about it."""
-    from omnitensor.acceptance_checks import BACKEND_RUNTIMES
-    from omnitensor.acceptance_probes import UNUSABLE, runtime_state
-    from omnitensor.executors.base import DEVICE_ABSENT
+class _FakeLane:
+    """An executor that answers its availability without touching a device."""
 
-    for backend, module, _remedy in BACKEND_RUNTIMES:
-        state, reason = runtime_state(module)
-        if state != UNUSABLE:
-            continue
-        # Anything reported unusable must be a refusal the executor actually
-        # makes, not a sentence this check invented.
-        assert isinstance(reason, str) and reason, f"{backend}:{module}"
-        assert reason != DEVICE_ABSENT
+    def __init__(self, availability):
+        self._availability = availability
+
+    def availability(self):
+        return self._availability
+
+
+def test_the_usable_lane_is_the_one_that_serves_jobs(monkeypatch):
+    """OMNI-0704: the check and dispatch must agree about every lane.
+
+    This used to ask the real executors, so a plain run enumerated Vulkan
+    through ncnn on every card, the display GPU included. Each lane now answers
+    from a fake, one of every kind of availability, and no device is opened.
+    """
+    from omnitensor import acceptance_probes
+    from omnitensor.acceptance_checks import BACKEND_RUNTIMES
+    from omnitensor.acceptance_probes import DEVICE_MISSING, UNUSABLE, USABLE, runtime_state
+    from omnitensor.executors.base import DEVICE_ABSENT, Availability
+
+    answers = {
+        "ncnn": Availability(False, "no Vulkan device can run this", "runtime-broken"),
+        "onnxruntime": Availability(True),
+        "openvino": Availability(False, "no NPU is plugged in", DEVICE_ABSENT),
+        "tflite_runtime": Availability(False, "the delegate failed to load", "delegate-failed"),
+    }
+    monkeypatch.setattr(
+        acceptance_probes, "_executor_for", lambda module: _FakeLane(answers[module])
+    )
+
+    states = {module: runtime_state(module) for _backend, module, _remedy in BACKEND_RUNTIMES}
+
+    assert states == {
+        "ncnn": (UNUSABLE, "no Vulkan device can run this"),
+        "onnxruntime": (USABLE, ""),
+        "openvino": (DEVICE_MISSING, "no NPU is plugged in"),
+        "tflite_runtime": (UNUSABLE, "the delegate failed to load"),
+    }
+    for state, reason in states.values():
+        if state == UNUSABLE:
+            assert reason and reason != DEVICE_ABSENT
 
 
 def test_a_directory_with_no_applet_in_it_is_a_broken_payload(tmp_path):
