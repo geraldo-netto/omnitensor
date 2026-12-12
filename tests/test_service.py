@@ -191,6 +191,112 @@ def test_profile_gpu_choice_routes_executor_worker_lease_and_published_identitie
     assert service._plugins.pending == set()
 
 
+def _device_command(operation, profile_id, value, revision):
+    return json.dumps(
+        {
+            "version": CONTROL_VERSION,
+            "id": f"{operation}-{revision}",
+            "issuedAt": 1,
+            "expectedRevision": revision,
+            "operation": operation,
+            "profileId": profile_id,
+            "value": value,
+        }
+    )
+
+
+def test_the_default_gpu_routes_every_profile_that_pins_none(fake_nodes, tmp_path):
+    """One choice for the whole desk: executor, queue and worker mount follow it."""
+    add_gpu(fake_nodes, node=128, vendor="0x1002", device="0x73ff")
+    add_gpu(fake_nodes, node=129, vendor="0x8086", device="0x46a6")
+    manifest = sample_manifest(accelerator="gpu", acceleratorPreference=["gpu"])
+    service = build_service(fake_nodes, tmp_path, [manifest])
+
+    acknowledgement = json.loads(
+        asyncio.run(
+            service.control.apply_command_text(
+                _device_command("set-default-device", None, "gpu-renderD129", 0)
+            )
+        )
+    )
+
+    assert acknowledgement["status"] == "applied"
+    assert acknowledgement["portfolio"]["defaultDeviceId"] == "gpu-renderD129"
+    assert (
+        service._executor_view("sample-workload")["gpu"]
+        is service._executors.device_executors["gpu-renderD129"]
+    )
+    assert service._scheduler_lane("sample-workload", "gpu") == "gpu-renderD129"
+    assert service._plugin_runtime._accelerator_devices("sample-workload")["gpu"] == Path(
+        "/dev/dri/renderD129"
+    )
+    # Asked with no profile at all, the mount is still the default's.
+    assert service._plugin_runtime._accelerator_devices()["gpu"] == Path("/dev/dri/renderD129")
+
+
+def test_a_profiles_own_gpu_outranks_the_default(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128, vendor="0x1002", device="0x73ff")
+    add_gpu(fake_nodes, node=129, vendor="0x8086", device="0x46a6")
+    manifest = sample_manifest(accelerator="gpu", acceleratorPreference=["gpu"])
+    service = build_service(fake_nodes, tmp_path, [manifest])
+
+    async def scenario():
+        await service.control.apply_command_text(
+            _device_command("set-default-device", None, "gpu-renderD129", 0)
+        )
+        await service.control.apply_command_text(
+            _device_command("set-profile-device", "sample-workload", "gpu-renderD128", 1)
+        )
+
+    asyncio.run(scenario())
+
+    assert service._scheduler_lane("sample-workload", "gpu") == "gpu-renderD128"
+    assert (
+        service._executor_view("sample-workload")["gpu"]
+        is service._executors.device_executors["gpu-renderD128"]
+    )
+    assert service._plugin_runtime._accelerator_devices("sample-workload")["gpu"] == Path(
+        "/dev/dri/renderD128"
+    )
+
+
+def test_a_changed_default_replaces_the_workers_that_followed_it(fake_nodes, tmp_path):
+    """A worker's device mount is immutable, so following the default means a new worker.
+
+    The pinned plugin is on the card it was told to use before and after, so
+    it keeps its worker.
+    """
+    add_gpu(fake_nodes, node=128)
+    add_gpu(fake_nodes, node=129)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"follows", "pinned"})
+    service.control.state.device_choices["pinned"] = "gpu-renderD128"
+    service._last_devices = service._effective_devices()
+
+    service.control.state.default_device = "gpu-renderD129"
+
+    assert service._changed_choices() == {"follows"}
+    # Asked again with nothing new, nothing is replaced twice.
+    assert service._changed_choices() == set()
+
+
+def test_pinning_a_profile_to_the_card_it_already_followed_replaces_nothing(fake_nodes, tmp_path):
+    add_gpu(fake_nodes, node=128)
+    add_gpu(fake_nodes, node=129)
+    service = build_service(fake_nodes, tmp_path)
+    service._plugin_ids = lambda: frozenset({"follows"})
+    service.control.state.default_device = "gpu-renderD129"
+    service._last_devices = service._effective_devices()
+
+    service.control.state.device_choices["follows"] = "gpu-renderD129"
+
+    assert service._changed_choices() == set()
+
+    service.control.state.device_choices["follows"] = "gpu-renderD128"
+
+    assert service._changed_choices() == {"follows"}
+
+
 def test_external_plugin_choice_blocks_new_jobs_until_exact_lease_is_reloaded(fake_nodes, tmp_path):
     add_gpu(fake_nodes, node=128)
     add_gpu(fake_nodes, node=129)

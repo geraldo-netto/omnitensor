@@ -31,8 +31,8 @@ machine usable while jobs are queued, and there is no client in that loop.
 
 ## Policy has one writer and one store
 
-Enabled, weight, device choice, model choice and paused are **intent** — a person's, so a
-client sets them — but they are stored *here*, in the policy store that answers
+Enabled, weight, device choice, the default device, model choice and paused are
+**intent** — a person's, so a client sets them — but they are stored *here*, in the policy store that answers
 `apply-command`, because this service enforces them with or without that client.
 
 The client sends the change and renders what the snapshot publishes back. It
@@ -78,6 +78,7 @@ small:
 | Start or stop one workload | `apply-command` `set-profile-enabled` |
 | Pause everything | `apply-command` `set-paused` |
 | Prefer a card, set a weight | `apply-command` `set-profile-device`, `set-profile-weight` |
+| Choose the card every model uses unless a workload prefers another | `apply-command` `set-default-device` |
 | Choose the model a workload runs | `apply-command` `set-profile-model` |
 | Run something | `submit-job`, `get-job-result`, `cancel-job` |
 | Configure a workload | `apply-command` `set-profile-configuration` |

@@ -131,6 +131,16 @@ external plugin worker with only that node leased into its sandbox. A saved
 choice that disappears stays visible in the portfolio but makes that profile
 unavailable; it never falls through to another GPU.
 
+A client can also choose one GPU for every model. Send `set-default-device`
+with a `null` profile ID and a currently published `gpu-renderD*` value; send
+`null` to hand the choice back to the runtime. The acknowledgement carries it at
+`portfolio.defaultDeviceId` and the snapshot at `policy.defaultDeviceId`. A
+profile's own `set-profile-device` choice outranks the default; a profile with
+none follows it, and an external plugin worker that followed the old default is
+rebuilt on the new one. Choose a card that does not drive the monitors: a hung
+compute submission resets the whole card, and the display server on it dies
+with the reset.
+
 For a host-wide default, set its published runtime ID rather than a
 Vulkan/OpenVINO enumeration index:
 

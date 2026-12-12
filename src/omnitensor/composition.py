@@ -182,8 +182,7 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
     )
 
     def accelerator_devices(profile_id=None):
-        selected = None if profile_id is None else control.state.device_choices.get(profile_id)
-        return plugin_accelerator_devices(devices.devices, selected)
+        return plugin_accelerator_devices(devices.devices, control.state.device_for(profile_id))
 
     runtime = _provided(
         options,

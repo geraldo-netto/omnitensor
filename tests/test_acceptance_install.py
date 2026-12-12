@@ -63,6 +63,7 @@ def acknowledgement(**changes):
             "profiles": {},
             "deviceChoices": {},
             "modelChoices": {},
+            "defaultDeviceId": None,
         },
     }
     document.update(changes)

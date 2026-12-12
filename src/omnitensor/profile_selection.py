@@ -121,7 +121,7 @@ def profile_status(
     if held is not None:
         return held
     routed_executors = (
-        executors.for_device(policy.device_choices.get(workload.id))
+        executors.for_device(policy.device_for(workload.id))
         if isinstance(executors, ExecutorSet)
         else executors
     )

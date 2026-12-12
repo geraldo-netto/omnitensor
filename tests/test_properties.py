@@ -116,7 +116,10 @@ command_like = st.dictionaries(
         ["version", "id", "issuedAt", "expectedRevision", "operation", "profileId", "value", "x"],
     ),
     json_values
-    | st.sampled_from(["set-profile-enabled", "set-profile-weight", "set-paused"])
+    | st.sampled_from(
+        ["set-profile-enabled", "set-profile-weight", "set-paused", "set-default-device"]
+    )
+    | st.sampled_from(["gpu-renderD128", "gpu-renderD999", "gpu-card0"])
     | st.sampled_from(["sample-workload", "missing-profile"])
     | st.integers(min_value=-3, max_value=7)
     | st.booleans(),
@@ -311,6 +314,7 @@ def test_policy_load_never_raises_on_arbitrary_json_documents(document):
         and GPU_DEVICE_ID_PATTERN.fullmatch(device_id)
         for profile_id, device_id in state.device_choices.items()
     )
+    assert state.default_device is None or GPU_DEVICE_ID_PATTERN.fullmatch(state.default_device)
 
 
 @given(raw=st.binary(max_size=200))
@@ -634,3 +638,22 @@ def test_discovery_never_raises_on_arbitrary_file_contents(
         for device in devices:
             utilization = device_utilization(paths, device)
             assert utilization is None or 0.0 <= utilization <= 100.0
+
+
+@given(
+    default=st.none() | st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
+    pins=st.dictionaries(
+        st.sampled_from(["a", "b", "c"]),
+        st.sampled_from(["gpu-renderD128", "gpu-renderD129"]),
+    ),
+    asked=st.none() | st.sampled_from(["a", "b", "c", "d"]),
+)
+def test_a_profile_runs_on_its_pin_then_the_default_then_the_runtimes_choice(default, pins, asked):
+    state = PolicyState(device_choices=dict(pins), default_device=default)
+
+    resolved = state.device_for(asked)
+
+    if asked in pins:
+        assert resolved == pins[asked]
+    else:
+        assert resolved == default

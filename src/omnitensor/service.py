@@ -212,7 +212,7 @@ class OmniTensorService:
             self._weight_of,
             admits=self._admits,
         )
-        self._last_device_choices = dict(self.control.state.device_choices)
+        self._last_devices = self._effective_devices()
         self._last_model_choices = dict(self.control.state.model_choices)
         # One owner for the rule that a worker's device mount is immutable:
         # the lock, the reloads in flight, and the profiles a failed reload
@@ -350,16 +350,33 @@ class OmniTensorService:
         if profile_id in self._plugin_ids():
             self._schedule_plugin_reload({profile_id})
 
+    def _effective_devices(self) -> tuple[str | None, dict[str, str]]:
+        state = self.control.state
+        return state.default_device, dict(state.device_choices)
+
     def _changed_choices(self) -> set[str]:
-        choices = dict(self.control.state.device_choices)
-        if choices == self._last_device_choices:
+        """Which profiles now run on a different card than they were told to.
+
+        A profile's card is its own pin or, without one, the default. So a
+        changed default moves every profile that has no pin — before and
+        after — and a worker's device mount is immutable, which is why each of
+        them has to be replaced rather than told.
+        """
+        current = self._effective_devices()
+        previous = self._last_devices
+        if current == previous:
             return set()
+        self._last_devices = current
+        default, choices = current
+        last_default, last_choices = previous
         changed = {
             profile_id
-            for profile_id in set(choices) | set(self._last_device_choices)
-            if choices.get(profile_id) != self._last_device_choices.get(profile_id)
+            for profile_id in set(choices) | set(last_choices)
+            if (choices.get(profile_id) or default)
+            != (last_choices.get(profile_id) or last_default)
         }
-        self._last_device_choices = choices
+        if default != last_default:
+            changed |= self._plugin_ids() - set(choices) - set(last_choices)
         return changed
 
     def _changed_models(self) -> set[str]:
@@ -393,7 +410,7 @@ class OmniTensorService:
         self._plugins.schedule_reload(profile_ids)
 
     def _gpu_device_choice(self, profile_id: str) -> str | None:
-        return self.control.state.device_choices.get(profile_id)
+        return self.control.state.device_for(profile_id)
 
     def _executor_view(self, profile_id: str) -> dict:
         return self._lanes.executors_for(profile_id)

@@ -325,20 +325,27 @@ class ControlService:
         if operation == "set-paused":
             state.paused = command["value"] is True
             return None
+        if operation == "set-default-device":
+            return self._set_default_device(state, command["value"])
         if operation == SET_PROFILE_CONFIGURATION:
             # Already stored, against the workload's schema rather than this
             # one's. The policy change is the revision and nothing else.
             return None
-        profile_id = command["profileId"]
+        return self._execute_for_profile(state, operation, command["profileId"], command["value"])
+
+    def _execute_for_profile(
+        self, state: PolicyState, operation: str, profile_id: str, value
+    ) -> str | None:
+        """Apply a command that names one profile, after the ones that name none."""
         if operation in ("set-profile-device", "set-profile-model"):
-            return self._choose(state, operation, profile_id, command["value"])
+            return self._choose(state, operation, profile_id, value)
         policy = state.profiles.get(profile_id)
         if policy is None:
             return f"Unknown workload profile: {profile_id}"
         if operation == "set-profile-enabled":
-            policy.enabled = command["value"] is True
+            policy.enabled = value is True
             return None
-        weight = _integral_weight(command["value"])
+        weight = _integral_weight(value)
         if weight is None or not MIN_WEIGHT <= weight <= MAX_WEIGHT:
             return f"Weight must be between {MIN_WEIGHT} and {MAX_WEIGHT}"
         policy.weight = weight
@@ -457,6 +464,19 @@ class ControlService:
             ):
                 return f"Model choices are limited to {MAX_MODEL_CHOICES} profiles"
             state.model_choices[profile_id] = model_id
+        return None
+
+    def _set_default_device(self, state: PolicyState, device_id: str | None) -> str | None:
+        """Choose the card every model runs on unless its profile pins another.
+
+        Refused for a card that is not here, the same way a profile's pin is:
+        a default naming an absent card would make every unpinned workload
+        unavailable at once, and the person who set it would be told nothing.
+        """
+        error = self._device_choice_error(device_id)
+        if error is not None:
+            return error
+        state.default_device = device_id
         return None
 
     def _set_profile_device(

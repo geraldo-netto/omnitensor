@@ -187,6 +187,7 @@ def test_policy_save_writes_the_complete_policy_document(tmp_path):
         )
     )
     assert json.loads(path.read_text()) == {
+        "defaultDeviceId": None,
         "deviceChoices": {},
         "modelChoices": {},
         "paused": False,

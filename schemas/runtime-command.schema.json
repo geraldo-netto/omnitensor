@@ -38,6 +38,7 @@
         "set-profile-device",
         "set-profile-model",
         "set-profile-configuration",
+        "set-default-device",
         "set-paused",
         "apply-profiles"
       ]
@@ -240,6 +241,35 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "changes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "set-default-device"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profileId": {
+            "type": "null"
+          },
+          "value": {
+            "description": "The card every model runs on unless its profile pins another; null hands the choice back to the runtime.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^gpu-renderD[0-9]{1,6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "changes": false
         }

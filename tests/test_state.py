@@ -88,6 +88,7 @@ def test_save_round_trips_and_leaves_no_temp_files(tmp_path):
         "profiles": {"hardware-health": {"enabled": False, "weight": 4}},
         "deviceChoices": {},
         "modelChoices": {},
+        "defaultDeviceId": None,
         "revision": 3,
     }
     leftovers = [entry for entry in tmp_path.iterdir() if entry.name.startswith(".policy-")]
@@ -177,3 +178,38 @@ def test_stored_policy_is_kept_for_every_profile_however_many_there_are(tmp_path
 
     assert MAX_PROFILES is None
     assert len(store(tmp_path).load().profiles) == 200 + len(DEFAULTS)
+
+
+def test_the_default_device_round_trips_through_the_store(tmp_path):
+    policy_store = store(tmp_path)
+    policy_store.save(PolicyState(default_device="gpu-renderD128", revision=1))
+
+    assert json.loads((tmp_path / "policy.json").read_text())["defaultDeviceId"] == "gpu-renderD128"
+    assert store(tmp_path).load().default_device == "gpu-renderD128"
+
+
+@pytest.mark.parametrize("stored", [None, "", "gpu-card0", "gpu-renderD", 128, ["gpu-renderD128"]])
+def test_a_default_device_that_is_not_a_render_node_loads_as_no_default(tmp_path, stored):
+    """A stored default nothing can select is not a default: the runtime chooses."""
+    (tmp_path / "policy.json").write_text(json.dumps({"defaultDeviceId": stored}), encoding="utf-8")
+
+    assert store(tmp_path).load().default_device is None
+
+
+def test_a_profiles_own_device_outranks_the_default():
+    state = PolicyState(
+        device_choices={"pinned": "gpu-renderD129"},
+        default_device="gpu-renderD128",
+    )
+
+    assert state.device_for("pinned") == "gpu-renderD129"
+    assert state.device_for("unpinned") == "gpu-renderD128"
+    assert state.device_for(None) == "gpu-renderD128"
+
+
+def test_with_no_default_an_unpinned_profile_is_left_to_the_runtime():
+    state = PolicyState(device_choices={"pinned": "gpu-renderD129"})
+
+    assert state.device_for("pinned") == "gpu-renderD129"
+    assert state.device_for("unpinned") is None
+    assert state.device_for(None) is None

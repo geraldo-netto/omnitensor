@@ -18,7 +18,14 @@ import asyncio
 import json
 
 import pytest
-from conftest import add_npu, add_pcie_tpu, sample_manifest, snapshot_blocks, write_workload
+from conftest import (
+    add_gpu,
+    add_npu,
+    add_pcie_tpu,
+    sample_manifest,
+    snapshot_blocks,
+    write_workload,
+)
 
 from omnitensor import composition
 from omnitensor.discovery import Device
@@ -117,6 +124,20 @@ class TestTheDocument:
 
         assert "deviceId" not in state.snapshot_document()["profiles"]["a"]
 
+    def test_a_chosen_default_device_is_published_beside_the_pause(self):
+        state = PolicyState(default_device="gpu-renderD128", revision=2)
+
+        assert state.snapshot_document() == {
+            "revision": 2,
+            "paused": False,
+            "profiles": {},
+            "defaultDeviceId": "gpu-renderD128",
+        }
+
+    def test_no_default_device_publishes_no_key(self):
+        """Absent means the runtime chooses, the same as on a profile."""
+        assert "defaultDeviceId" not in PolicyState().snapshot_document()
+
 
 class TestTheContract:
     def test_a_snapshot_carrying_policy_is_contract_valid(self):
@@ -191,6 +212,17 @@ class TestWhatTheServicePublishes:
 
         assert snapshot["policy"]["profiles"][PROFILE]["weight"] == 4
         assert snapshot["policy"]["revision"] == state.revision
+
+    def test_a_chosen_default_device_is_published_and_contract_valid(self, fake_nodes, tmp_path):
+        """The window that offers the choice reads it back from here."""
+        add_gpu(fake_nodes, node=128)
+        snapshot, state = published(
+            fake_nodes, tmp_path, command("set-default-device", value="gpu-renderD128")
+        )
+
+        assert snapshot["policy"]["defaultDeviceId"] == "gpu-renderD128"
+        assert state.default_device == "gpu-renderD128"
+        assert validate_document("runtime-snapshot.schema.json", snapshot) == []
 
     def test_pausing_everything_is_published_as_runtime_state(self, fake_nodes, tmp_path):
         """A client that closed does not un-pause a runtime, so the pause has

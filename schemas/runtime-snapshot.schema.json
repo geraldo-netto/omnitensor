@@ -520,6 +520,11 @@
           "description": "Whether every profile is held. Runtime state: a pause that ended when a window closed would not be a pause.",
           "type": "boolean"
         },
+        "defaultDeviceId": {
+          "description": "The card every model runs on unless its profile pins another, when a person chose one. Absent means the runtime chooses. A profile's own deviceId outranks it.",
+          "type": "string",
+          "pattern": "^gpu-renderD[0-9]{1,6}$"
+        },
         "profiles": {
           "type": "object",
           "maxProperties": 256,

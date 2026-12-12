@@ -467,6 +467,66 @@ def test_device_choice_is_validated_persisted_acknowledged_and_cleared():
     assert cleared["portfolio"]["deviceChoices"] == {}
 
 
+def test_the_default_device_is_validated_persisted_acknowledged_and_cleared():
+    store = MemoryStore()
+    control = selectable_control(store)
+
+    chosen = apply(control, command("set-default-device", None, "gpu-renderD128"))
+
+    assert chosen["status"] == "applied"
+    assert chosen["portfolio"]["defaultDeviceId"] == "gpu-renderD128"
+    assert chosen["portfolio"]["deviceChoices"] == {}
+    assert store.saved[-1].default_device == "gpu-renderD128"
+
+    cleared = apply(control, command("set-default-device", None, None, revision=1))
+
+    assert cleared["status"] == "applied"
+    assert cleared["portfolio"]["defaultDeviceId"] is None
+    assert store.saved[-1].default_device is None
+
+
+def test_a_default_naming_an_absent_gpu_is_refused_and_changes_nothing():
+    """Accepting it would make every unpinned workload unavailable at once."""
+    control = selectable_control()
+
+    refused = apply(control, command("set-default-device", None, "gpu-renderD999"))
+
+    assert refused["status"] == "rejected"
+    assert refused["message"] == "GPU device is unavailable: gpu-renderD999"
+    assert control.state.default_device is None
+    assert control.state.revision == 0
+
+
+@pytest.mark.parametrize(
+    ("profile_id", "value"),
+    [
+        ("visual-library", "gpu-renderD128"),
+        (None, "gpu-card0"),
+        (None, True),
+        (None, 128),
+    ],
+)
+def test_the_default_device_command_is_closed_on_the_wire(profile_id, value):
+    """It names no profile and carries a render node or nothing."""
+    control = selectable_control()
+
+    refused = apply(control, command("set-default-device", profile_id, value))
+
+    assert refused["status"] == "rejected"
+    assert control.state.default_device is None
+    assert control.state.revision == 0
+
+
+def test_a_profiles_pin_survives_a_change_of_default():
+    control = selectable_control()
+    apply(control, command("set-profile-device", "visual-library", "gpu-renderD129"))
+
+    apply(control, command("set-default-device", None, "gpu-renderD128", revision=1))
+
+    assert control.state.device_for("visual-library") == "gpu-renderD129"
+    assert control.state.device_for("hardware-health") == "gpu-renderD128"
+
+
 def test_device_choice_refuses_unknown_profile_or_unavailable_gpu_atomically():
     control = selectable_control()
 
