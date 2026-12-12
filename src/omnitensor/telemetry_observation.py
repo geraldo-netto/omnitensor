@@ -222,6 +222,30 @@ def device_load(discovery, device, stats) -> float | None:
     )
 
 
+# `devices[].name` in schemas/runtime-snapshot.schema.json.
+DEVICE_NAME_FIELD_CHARACTERS = 120
+
+
+def _product_name(device, executors) -> dict:
+    """The card's own name in place of its vendor's, where the executor knows it.
+
+    Discovery reads sysfs, which holds PCI ids and no model string, so it can
+    only say "AMD GPU" — two of which on one desk read the same. The Vulkan
+    executor bound to the render node already enumerates the driver's name for
+    it (OMNI-0679), and that is the name a person uses for the card.
+    """
+    namer = getattr(executors, "device_name", None)
+    if device.backend != "gpu" or not callable(namer):
+        return {}
+    name = namer(device.id)
+    # Never cut: a name longer than the contract's device-name field (a
+    # Vulkan name may run to 255 bytes) is not published at all, and the
+    # vendor name stands, rather than a truncated product name standing in.
+    if not name or len(name) > DEVICE_NAME_FIELD_CHARACTERS:
+        return {}
+    return {"name": name}
+
+
 def runtime_snapshot(
     *,
     devices: Sequence[object],
@@ -247,7 +271,10 @@ def runtime_snapshot(
     # time. Ticking is the caller's job, on the loop, before it asks.
     stats = scheduler.stats()
     observed_devices = [
-        dataclasses.replace(device, load=device_load_of(device, stats)) for device in devices
+        dataclasses.replace(
+            device, load=device_load_of(device, stats), **_product_name(device, executors)
+        )
+        for device in devices
     ]
     return build_snapshot(
         devices=observed_devices,

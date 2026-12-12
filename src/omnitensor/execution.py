@@ -77,6 +77,11 @@ class ExecutorSet(dict):
             None,
         )
 
+    def device_name(self, device_id: str) -> str | None:
+        """What the driver calls this GPU, from the executor bound to it."""
+        name = getattr(self.device_executors.get(device_id), "device_name", None)
+        return name if isinstance(name, str) and name else None
+
     def executor_for_device(self, backend: str, device_id: str):
         """The executor still bound to this exact physical identity, if any."""
         if backend == "gpu":
