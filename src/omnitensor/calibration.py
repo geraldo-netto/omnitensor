@@ -28,7 +28,7 @@ import logging
 import time
 from collections import deque
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -168,6 +168,11 @@ class CalibrationStore:
             {"version": CALIBRATION_STORE_VERSION, "results": self.documents()},
             prefix=".calibrations-",
         )
+
+    def disqualified(self, workload_id: str, model_id: str) -> bool:
+        """Whether this model has a stored failure on this workload."""
+        result = self._results.get(workload_id, {}).get(model_id)
+        return result is not None and result.failure is not None
 
     def rankings(
         self, candidates: Callable[[str], Sequence[str]] = lambda _workload: ()
@@ -346,6 +351,18 @@ class CalibrationService:
 
     async def _calibrate(self, active: _Active) -> None:
         plan = self._planner.plan(active.workload_id)
+        # A model that failed or looped on this workload is never run on it
+        # again (OMNI-0714): what it did is its result, kept as it stands.
+        plan = replace(
+            plan,
+            models=tuple(
+                model
+                for model in plan.models
+                if not self._store.disqualified(active.workload_id, model.model_id)
+            ),
+        )
+        if not plan.models:
+            return
         active.model_count = len(plan.models)
         active.case_count = plan.case_count
         active.run = await self._runner.start(plan)

@@ -3901,3 +3901,29 @@ def test_hebrew_prompt_carries_paragraph_breaks_unescaped(tmp_path):
     assert sent.endswith(text)
     assert "\\n" not in sent
     assert json.loads(answer)["result"] == "אחת.\n\nשתיים.\n\nשלוש."
+
+
+def test_a_stream_observer_hears_every_piece_and_can_end_the_generation():
+    """OMNI-0714: calibration judges a stream while it runs."""
+
+    class Llama:
+        def create_chat_completion(self, **_kwargs):
+            for piece in ("ab", "cd", "ef"):
+                yield {"choices": [{"delta": {"content": piece}}]}
+
+    task = SimpleNamespace(limits=SimpleNamespace(output_tokens=None), output_schema={})
+    heard = []
+
+    answer = runtime._complete_json(
+        Llama(), [], task, CancellationController(), None, None, heard.append
+    )
+
+    assert answer == "abcdef"
+    assert heard == ["ab", "cd", "ef"]
+
+    def refuse(piece):
+        if piece == "cd":
+            raise ValueError("loops")
+
+    with pytest.raises(ValueError, match="loops"):
+        runtime._complete_json(Llama(), [], task, CancellationController(), None, None, refuse)

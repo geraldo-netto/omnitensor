@@ -148,6 +148,10 @@ class LlamaVulkanRuntime:
         # rather than pull the model out from under it.
         self._in_use = threading.RLock()
         self._stopping = threading.Event()
+        #: Called with each streamed piece of text as it arrives, from the decode
+        #: thread. A caller that judges a stream while it runs (calibration,
+        #: OMNI-0714) sets it; an exception it raises ends the generation.
+        self.stream_observer: Callable[[str], None] | None = None
         self._log_callback = None
 
     def tune(self, tuning: WorkloadTuning) -> None:
@@ -441,7 +445,9 @@ class LlamaVulkanRuntime:
         tuning_message = self._tuning.message()
         if tuning_message is not None:
             messages.append(tuning_message)
-        raw = _complete_json(llama, messages, task, cancellation, self._stopping, beat)
+        raw = _complete_json(
+            llama, messages, task, cancellation, self._stopping, beat, self.stream_observer
+        )
         reconsideration = self._prompting.reconsideration(task, hint, raw, request, self._store)
         if reconsideration is not None:
             messages.extend(
@@ -450,7 +456,9 @@ class LlamaVulkanRuntime:
                     {"role": "user", "content": reconsideration},
                 )
             )
-            raw = _complete_json(llama, messages, task, cancellation, self._stopping, beat)
+            raw = _complete_json(
+                llama, messages, task, cancellation, self._stopping, beat, self.stream_observer
+            )
         return bind_grounding_metadata(raw, task, request, self._store)
 
     def _release(self) -> None:
@@ -523,6 +531,7 @@ def _complete_json(
     cancellation: CancellationToken,
     stopping: threading.Event | None = None,
     beat: _DecodeBeat | None = None,
+    observer: Callable[[str], None] | None = None,
 ) -> str:
     reply = llama.create_chat_completion(
         messages=messages,
@@ -550,6 +559,8 @@ def _complete_json(
         text = delta.get("content") if isinstance(delta, Mapping) else None
         if isinstance(text, str) and text:
             chunks.append(text)
+            if observer is not None:
+                observer(text)
     if not chunks:
         raise RuntimeError("llama.cpp returned no JSON content")
     return "".join(chunks)

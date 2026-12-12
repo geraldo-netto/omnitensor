@@ -18,7 +18,10 @@ The protocol is one JSON object per line on standard output:
 A line ``stop`` on standard input stops the run after the case in hand; the
 model it interrupted reports no result, because part of a corpus is not a
 measurement of the model. Every case runs to its end: there is no per-case
-timeout and no output cap. The card is chosen by the sandbox, never by name or
+timeout and no output cap. The one exception is a disqualification, not a
+limit (OMNI-0714): a case judged not to end (:mod:`.endless`) stops that model
+and reports it with ``failure`` set, so it is not fit for this workload and its
+remaining cases are never run. The card is chosen by the sandbox, never by name or
 index: only the workload's render node is visible here.
 """
 
@@ -34,7 +37,8 @@ from contextlib import AbstractContextManager
 from pathlib import Path
 
 from . import cases as case_files
-from .harness import NoCancellation, SilentProgress, asyncio_run, loaded_model, run_case
+from .endless import EndlessGenerationWatch
+from .harness import SilentProgress, asyncio_run, loaded_model, run_case
 from .scoring import Tally
 
 STOP_LINE = "stop"
@@ -55,21 +59,34 @@ def calibrate(
             return
         emit({"event": "model", "modelId": model_id, "index": index})
         outcomes = []
+        endless = None
         try:
             with load(path) as loaded:
                 for case in cases:
                     if stopped():
                         return
-                    outcome = asyncio_run(
-                        run_case(
-                            loaded.runtime,
-                            task_factory(),
-                            case,
-                            loaded.store,
-                            progress=SilentProgress(),
-                            cancellation=NoCancellation(),
-                        )
+                    watch = EndlessGenerationWatch(
+                        [o.timing.seconds for o in outcomes if not o.error]
                     )
+                    loaded.runtime.stream_observer = watch.observe
+                    try:
+                        outcome = asyncio_run(
+                            run_case(
+                                loaded.runtime,
+                                task_factory(),
+                                case,
+                                loaded.store,
+                                progress=SilentProgress(),
+                                cancellation=watch,
+                            )
+                        )
+                    finally:
+                        loaded.runtime.stream_observer = None
+                    if watch.verdict is not None:
+                        # Not fit for this workload: stop this model here and
+                        # never run its remaining cases (OMNI-0714).
+                        endless = f"generation does not end on {case.id}: {watch.verdict}"
+                        break
                     outcomes.append(outcome)
                     emit(
                         {
@@ -82,12 +99,16 @@ def calibrate(
         except Exception as failure:  # one model failing is its result  # noqa: BLE001
             emit(_failed(model_id, len(cases), f"{type(failure).__name__}: {failure}"))
             continue
+        if endless is not None:
+            emit(_failed(model_id, len(cases), endless, outcomes))
+            continue
         emit(_measured(model_id, outcomes))
 
 
 def _measured(model_id: str, outcomes: Sequence) -> dict:
     tally = Tally(tuple(outcome.judgement for outcome in outcomes))
     seconds = [outcome.timing.seconds for outcome in outcomes]
+    errored = [outcome for outcome in outcomes if outcome.error]
     return {
         "event": "result",
         "modelId": model_id,
@@ -95,18 +116,27 @@ def _measured(model_id: str, outcomes: Sequence) -> dict:
         "total": tally.total,
         "rulesScore": tally.rule_score,
         "secondsPerCase": sum(seconds) / len(seconds) if seconds else 0.0,
-        "failure": None,
+        # Fit means every case was answered: one that ended in an error is not.
+        "failure": (
+            f"{len(errored)} case(s) ended in an error, first {errored[0].case_id}: "
+            f"{errored[0].error}"
+            if errored
+            else None
+        ),
     }
 
 
-def _failed(model_id: str, total: int, failure: str) -> dict:
+def _failed(model_id: str, total: int, failure: str, outcomes: Sequence = ()) -> dict:
+    """A model that produced no usable measurement, with what it did finish."""
+    tally = Tally(tuple(outcome.judgement for outcome in outcomes))
+    seconds = [outcome.timing.seconds for outcome in outcomes]
     return {
         "event": "result",
         "modelId": model_id,
-        "correct": 0,
+        "correct": tally.correct,
         "total": total,
-        "rulesScore": 0.0,
-        "secondsPerCase": 0.0,
+        "rulesScore": tally.rule_score if outcomes else 0.0,
+        "secondsPerCase": sum(seconds) / len(seconds) if seconds else 0.0,
         "failure": failure or "the model could not be measured",
     }
 

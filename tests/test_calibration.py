@@ -511,7 +511,7 @@ class Loaded:
             if path.name in self.fail:
                 raise RuntimeError("the GPU refused the load")
             self.loads.append(path.name)
-            yield SimpleNamespace(runtime=object(), store=object())
+            yield SimpleNamespace(runtime=SimpleNamespace(stream_observer=None), store=object())
             self.loads.append(f"released {path.name}")
 
         return held()
@@ -751,3 +751,73 @@ def test_a_workload_s_selectable_models_are_the_artifacts_a_person_may_choose(tm
     assert runtime.selectable_models("selected-text-tools") == ("large", "medium")
     assert runtime.python_executable == "/usr/bin/python3"
     assert runtime.worker_state_root is None
+
+
+def test_a_generation_that_does_not_end_disqualifies_the_model_on_this_workload(monkeypatch):
+    """OMNI-0714: the looping case stops, the model's other cases never run, and
+    the next model is measured as usual."""
+    from omnitensor.benchmark.endless import EndlessGenerationError  # noqa: PLC0415
+
+    seen = []
+
+    async def run_case(runtime, _task, case, _store, *, cancellation, **_options):
+        seen.append(case.id)
+        if runtime.looping:
+            try:
+                runtime.stream_observer("ab" * 600)
+            except EndlessGenerationError:
+                return Outcome(
+                    case.id, Judgement(case.id, (), ("rule",)), Timing(1.0, 0), None, "x"
+                )
+        return outcome(case)
+
+    monkeypatch.setattr(calibration_worker, "run_case", run_case)
+    events = []
+
+    def load(path):
+        @contextlib.contextmanager
+        def held():
+            yield SimpleNamespace(
+                runtime=SimpleNamespace(stream_observer=None, looping=path.name == "loop.gguf"),
+                store=object(),
+            )
+
+        return held()
+
+    calibration_worker.calibrate(
+        [("loops", Path("loop.gguf")), ("fine", Path("fine.gguf"))],
+        cases(),
+        load=load,
+        task_factory=object,
+        emit=events.append,
+        stopped=lambda: False,
+    )
+
+    assert seen == ["one", "one", "two"]
+    results = {event["modelId"]: event for event in events if event["event"] == "result"}
+    assert results["loops"]["failure"].startswith("generation does not end on one: ")
+    assert results["fine"]["failure"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_model_that_failed_on_a_workload_is_not_run_on_it_again(tmp_path):
+    runner = Runner()
+    calibrations = service(tmp_path, runner=runner)
+    calibrations._store.record(
+        "selected-text-tools",
+        CalibrationResult("small", 0, 2, 0.0, 0.0, DIGEST, 1, "generation does not end on one"),
+    )
+    planned = []
+    original = runner.start
+
+    async def start(plan_):
+        planned.append([model.model_id for model in plan_.models])
+        return await original(plan_)
+
+    runner.start = start
+
+    calibrations.request("selected-text-tools")
+    await settle()
+
+    assert planned == [["large"]]
+    await calibrations.stop()
