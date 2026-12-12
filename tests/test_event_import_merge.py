@@ -144,17 +144,18 @@ async def test_ie_pdf_fixtures_reach_native_workload_candidates(tmp_path, kind, 
 
 @pytest.mark.asyncio
 async def test_omni_0647_scanned_calendar_evidence_keeps_ocr_provenance(tmp_path, monkeypatch):
+    """A scanned page is read by the VulkanOCR adapter (OMNI-0680), and the
+    evidence says the text came from OCR."""
     import pymupdf
+
+    from omnitensor.plugins.ocr_extraction import VulkanOcrExtractionAdapter
 
     source = tmp_path / "scan.pdf"
     source.write_bytes(b"synthetic scanned PDF")
 
     class Page:
-        def get_text(self, *args, textpage=None):
-            return "Março 2026\n8\nCommunity Fair" if textpage else ""
-
-        def get_textpage_ocr(self, **kwargs):
-            return object()
+        def get_text(self, *args):
+            return ""
 
     class Document:
         page_count = 1
@@ -166,7 +167,9 @@ async def test_omni_0647_scanned_calendar_evidence_keeps_ocr_provenance(tmp_path
             pass
 
     monkeypatch.setattr(pymupdf, "open", lambda path: Document())
-    plugin, worker, _ = await running_plugin(tmp_path, source)
+    reader = VulkanOcrExtractionAdapter(tmp_path / "det", tmp_path / "rec", tmp_path / "keys")
+    monkeypatch.setattr(reader, "_read_rendered_page", lambda page: "Março 2026\n8\nCommunity Fair")
+    plugin, worker, _ = await running_plugin(tmp_path, source, adapters={".pdf": reader})
 
     async def omit(task, generation, cancellation, progress):
         return json.dumps(

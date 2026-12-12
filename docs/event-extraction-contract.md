@@ -278,8 +278,9 @@ label it did not write.
 Unchanged in shape, with one addition: `readAs` is `text` or `ocr`.
 
 Images never reach the model as pixels. A `.png`, `.jpg`, `.webp` or a PDF page
-with no text layer goes through PyMuPDF and then Tesseract, so what is extracted
-is OCR output and the spans address *that* text. This is worth saying in the
+with no text layer is read by VulkanOCR (the pinned PP-OCRv6 pair, on the
+workload's GPU), so what is extracted is OCR output and the spans address
+*that* text. This is worth saying in the
 result because a span into the OCR of a crooked banner is a much weaker citation
 than a span into an email body, and today the two are indistinguishable. It also
 predicts the failure mode: a banner whose date reads `2O26` rather than `2026`

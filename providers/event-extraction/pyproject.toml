@@ -8,7 +8,12 @@ version = "0.2.0"
 description = "Pinned Qwen/Vulkan provider for OmniTensor event extraction"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["omnitensor-vulkan-runtime==0.2.0"]
+dependencies = [
+  "omnitensor-vulkan-runtime==0.2.0",
+  # Scanned pages and selected images are read through VulkanOCR (OMNI-0680);
+  # it brings the ncnn runtime it needs.
+  "vulkanocr>=0.1,<1",
+]
 
 [project.entry-points."omnitensor.workloads"]
 event-extraction = "omnitensor_event_extraction:create"

@@ -26,6 +26,7 @@ from omnitensor.plugins.generation import (
     MeasuredEvidence,
 )
 from omnitensor.plugins.generation_workers import LlamaCppVulkanWorker
+from omnitensor.plugins.ocr_extraction import pinned_ocr_adapters
 from omnitensor.plugins.prompting import NO_PROMPTING, TaskPrompting
 from omnitensor.plugins.protocol import (
     CancellationToken,
@@ -326,6 +327,9 @@ def create_event_extraction() -> QualifiedWorkload:
         router,
         store,
         EventRecoveryJournal(bootstrap.state_path / "event-recovery.json"),
+        # Scanned pages and selected images through VulkanOCR on the
+        # workload's own card, as Ask selected files reads them (OMNI-0680).
+        adapters=pinned_ocr_adapters(bootstrap),
     )
     return QualifiedWorkload(plugin, runtime, model.path, qualification)
 

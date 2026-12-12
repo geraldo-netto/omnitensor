@@ -48,6 +48,12 @@ from omnitensor.plugins.generation import (
     GenerationTask,
     ProviderGenerationError,
 )
+from omnitensor.plugins.ocr_extraction import (
+    OCR_DET_ARTIFACT_ID,
+    OCR_REC_ARTIFACT_ID,
+    OCR_SUFFIXES,
+    VulkanOcrExtractionAdapter,
+)
 from omnitensor.plugins.prompting import NO_PROMPTING
 from omnitensor.plugins.protocol import PluginContext, PluginProgress
 from omnitensor.plugins.selected_text import SelectedTextPrompting, selected_text_task
@@ -2451,6 +2457,13 @@ def test_every_factory_builds_the_expected_isolated_workload(tmp_path, monkeypat
         def require_artifact(self, artifact_id):
             return {qwen.id: qwen, hebrew_model.id: hebrew_model}[artifact_id]
 
+        def find_artifact(self, artifact_id):
+            return ocr_pair.get(artifact_id)
+
+    ocr_pair = {
+        OCR_DET_ARTIFACT_ID: SimpleNamespace(path=tmp_path / "det" / "model.param"),
+        OCR_REC_ARTIFACT_ID: SimpleNamespace(path=tmp_path / "rec" / "model.param"),
+    }
     monkeypatch.setattr(factories, "current_plugin_bootstrap", lambda _plugin_id: Bootstrap())
     monkeypatch.setattr(factories, "load_qualification", lambda *_args: _qualification())
     monkeypatch.setattr(factories, "load_model_qualification", lambda *_args: _qualification())
@@ -2475,6 +2488,12 @@ def test_every_factory_builds_the_expected_isolated_workload(tmp_path, monkeypat
     }
     assert {item.plugin_id.replace("-", "_") for item in created} == published
     assert created[0]._plugin._journal._path == state / "event-recovery.json"
+    # Scanned pages and images through VulkanOCR, never PyMuPDF (OMNI-0680).
+    readers = {created[0]._plugin._adapters[suffix] for suffix in OCR_SUFFIXES}
+    assert len(readers) == 1
+    (reader,) = readers
+    assert isinstance(reader, VulkanOcrExtractionAdapter)
+    assert reader._dictionary == tmp_path / "rec" / "labels.txt"
     hebrew_router = created[1]._plugin._translation_routes["hebrew"]
     hebrew_worker = hebrew_router._workers["gpu"]
     assert hebrew_worker.descriptor.provider_id == "dictalm2-hebrew-gpu"

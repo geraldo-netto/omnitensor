@@ -14,7 +14,7 @@ OCR use the optional isolated-worker dependency:
 pip install 'omnitensor[events]'
 ```
 
-Plain text and Markdown need no optional package. The `events` extra installs `icalendar` for UTF-8 iCalendar input and PyMuPDF for PDF, PNG, JPEG, and WebP. Parsing happens inside the workload process. OCR also needs Tesseract language data visible to PyMuPDF. Missing parser/OCR dependencies produce an `adapter-unavailable` or `ocr-unavailable` refusal.
+Plain text and Markdown need no optional package. The `events` extra installs `icalendar` for UTF-8 iCalendar input and PyMuPDF for PDF, PNG, JPEG, and WebP. Parsing happens inside the workload process. A scanned page or an image has no text layer, and is read through VulkanOCR on the workload's GPU with the pinned PP-OCRv6 pair (`ppocrv6-medium-det`, `ppocrv6-medium-rec`), the reader Ask selected files uses; there is no CPU OCR. Without the pair such a page is refused with `ocr-unavailable`, and a missing parser with `adapter-unavailable`.
 
 The model is intentionally not bundled or downloaded. Follow
 [Qwen event providers](qwen-event-providers.md), place the two pinned artifacts

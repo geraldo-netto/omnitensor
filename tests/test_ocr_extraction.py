@@ -412,3 +412,45 @@ def test_no_card_for_the_workload_is_a_named_refusal(monkeypatch):
         real_workload_device()
 
     assert error.value.code == "ocr-no-device"
+
+
+class _Bootstrap:
+    """Finds the OCR artifacts it holds, and nothing else."""
+
+    def __init__(self, tmp_path, *held):
+        self._held = {
+            identifier: SimpleNamespace(path=tmp_path / identifier / "model.param")
+            for identifier in held
+        }
+
+    def find_artifact(self, identifier):
+        return self._held.get(identifier)
+
+
+def test_the_pinned_pair_is_one_reader_for_every_ocr_suffix(tmp_path):
+    """OMNI-0680: the one assembly every workload that reads scans uses."""
+    bootstrap = _Bootstrap(
+        tmp_path, ocr_extraction.OCR_DET_ARTIFACT_ID, ocr_extraction.OCR_REC_ARTIFACT_ID
+    )
+
+    adapters = ocr_extraction.pinned_ocr_adapters(bootstrap)
+
+    assert tuple(adapters) == (".pdf", ".png", ".jpg", ".jpeg", ".webp")
+    (reader,) = set(adapters.values())
+    assert isinstance(reader, VulkanOcrExtractionAdapter)
+    rec = tmp_path / ocr_extraction.OCR_REC_ARTIFACT_ID
+    assert reader._det_param == tmp_path / ocr_extraction.OCR_DET_ARTIFACT_ID / "model.param"
+    assert reader._rec_param == rec / "model.param"
+    assert reader._dictionary == rec / "labels.txt"
+    # Built, not loaded: the engine comes up on the first page it reads.
+    assert reader._engine is None
+
+
+@pytest.mark.parametrize(
+    "held",
+    [(), (ocr_extraction.OCR_DET_ARTIFACT_ID,), (ocr_extraction.OCR_REC_ARTIFACT_ID,)],
+)
+def test_without_the_whole_pair_there_is_no_reader(tmp_path, held):
+    """Found rather than required: half a pair is no reader, and the worker
+    still starts on its text-layer adapters."""
+    assert ocr_extraction.pinned_ocr_adapters(_Bootstrap(tmp_path, *held)) is None

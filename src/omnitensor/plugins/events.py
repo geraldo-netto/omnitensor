@@ -40,8 +40,8 @@ class SourceEvidence:
     span_start: int
     span_end: int
     text_sha256: str
-    # `text` or `ocr`. An image never reaches the model as pixels — it goes
-    # through PyMuPDF and, when a page has no text layer, Tesseract — so a span
+    # `text` or `ocr`. An image never reaches the model as pixels — a page
+    # with no text layer is read by VulkanOCR (OMNI-0680) — so a span
     # from a banner addresses OCR output and is a weaker citation than a span
     # from an email body. Saying which is the difference between a citation a
     # person can trust and one they should read twice.

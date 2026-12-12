@@ -17,6 +17,7 @@ import pytest
 from omnitensor_vulkan_runtime import factories
 from omnitensor_vulkan_runtime import qualification as qualification_module
 
+from omnitensor.plugins import ocr_extraction
 from omnitensor.plugins.document_spans import EmbeddingProvider
 from omnitensor.sdk import BootstrapArtifact
 
@@ -162,7 +163,7 @@ def test_the_pinned_ocr_pair_becomes_the_image_and_pdf_adapter(bootstrapped, mon
 
     det = SimpleNamespace(path=tmp_path / "det.param")
     rec = SimpleNamespace(path=tmp_path / "ocr" / "rec.param")
-    found = {workload.OCR_DET_ARTIFACT_ID: det, workload.OCR_REC_ARTIFACT_ID: rec}
+    found = {ocr_extraction.OCR_DET_ARTIFACT_ID: det, ocr_extraction.OCR_REC_ARTIFACT_ID: rec}
 
     original = factories.current_plugin_bootstrap
 
@@ -172,7 +173,7 @@ def test_the_pinned_ocr_pair_becomes_the_image_and_pdf_adapter(bootstrapped, mon
         return bootstrap
 
     monkeypatch.setattr(factories, "current_plugin_bootstrap", with_ocr)
-    monkeypatch.setattr(workload, "VulkanOcrExtractionAdapter", FakeReader)
+    monkeypatch.setattr(ocr_extraction, "VulkanOcrExtractionAdapter", FakeReader)
 
     built = workload.create()
 

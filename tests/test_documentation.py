@@ -175,7 +175,7 @@ def test_event_workload_guide_covers_dependencies_privacy_and_legacy_transition(
     for boundary in (
         "never watches or scans",
         "pip install 'omnitensor[events]'",
-        "needs Tesseract language data",
+        "there is no CPU OCR",
         "CPU-only inference remains refused",
         "1–32 absolute paths",
         "packaging template, not a bundled live profile",

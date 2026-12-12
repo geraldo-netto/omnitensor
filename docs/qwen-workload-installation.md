@@ -157,7 +157,7 @@ tested; do not turn off seccomp merely to make a model load.
 | Dependency | Enables |
 | --- | --- |
 | `pymupdf>=1.24` (`omnitensor[events]`) | PDF and image extraction for event extraction, Ask selected files, and file organizer |
-| Tesseract plus the required language packs | OCR through the optional PyMuPDF adapter |
+| `vulkanocr` and the PP-OCRv6 pair (`ppocrv6-medium-det`, `ppocrv6-medium-rec`) | Scanned pages and images in event extraction and Ask selected files, read on the GPU; PyMuPDF reads text layers only |
 | Cinnamon XPU WLM | Desktop discovery and actions; control-socket clients can use the workloads without the applet |
 | A separately qualified NPU provider | An explicit NPU route; the Vulkan wheels in this guide do not provide one |
 

@@ -9,7 +9,7 @@ description = "GPU-only Qwen and BGE runtime wiring for OmniTensor workloads"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
-  "omnitensor>=0.1.9,<1",
+  "omnitensor>=0.1.11,<1",
   "llama-cpp-python==0.3.34",
 ]
 
