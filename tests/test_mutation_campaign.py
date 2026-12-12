@@ -199,6 +199,25 @@ def test_project_mutation_launcher_detaches_original_package_before_cli(monkeypa
     assert calls == ["policy", "detach", "cli"]
 
 
+def test_omni_0343_mutation_sandbox_keeps_single_packaged_source(tmp_path, monkeypatch):
+    monkeypatch.setattr("mutmut.__main__.cli", lambda: None)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["omnitensor-mutmut", "run"])
+    monkeypatch.setattr(mutation_engine, "_detach_project_imports", lambda: None)
+    monkeypatch.setattr(mutation_engine, "disable_string_literal_mutations", lambda: None)
+    mutation_engine.main()
+    mutation_engine.main()
+    training = tmp_path / "mutants/packaging/omnitensor-training"
+    for name in ("src", "model-recipes"):
+        assert (training / name).readlink() == Path("../..") / name
+        assert (training / name).resolve() == tmp_path / "mutants" / name
+    (training / "src").unlink()
+    (training / "src").mkdir()
+    with pytest.raises(FileExistsError):
+        mutation_engine.main()
+    assert (training / "src").is_dir()
+
+
 def test_manifest_requires_every_and_only_mutation_bearing_callable(tmp_path):
     root = _source_root(tmp_path)
     missing = _document()
@@ -610,7 +629,13 @@ def test_ci_matrix_is_derived_from_manifest_and_runs_the_same_campaign():
     assert '"mutmut==3.7.0",' in project
     assert 'omnitensor-mutmut = "omnitensor.mutation_engine:main"' in project
     project_document = tomllib.loads(project)
-    required = {"scripts/", "benchmarks/", "packaging/", "TODO.md"}
+    required = {
+        "scripts/",
+        "benchmarks/",
+        "packaging/omnitensor-training/pyproject.toml",
+        "LICENSE",
+        "TODO.md",
+    }
     assert required <= set(project_document["tool"]["mutmut"]["also_copy"])
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "--selector-file mutation-selectors.json --shard runtime-contract" in readme

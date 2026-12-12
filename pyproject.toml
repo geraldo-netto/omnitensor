@@ -123,7 +123,10 @@ only_mutate = [
 pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = [
     "benchmarks/",
-    "packaging/",
+    "packaging/omnitensor-training/pyproject.toml",
+    "packaging/omnitensor-training/LICENSE",
+    "packaging/omnitensor-training/README.md",
+    "LICENSE",
     "TODO.md",
     "schemas/",
     "scripts/",

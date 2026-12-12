@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Iterator, MutableMapping
 from contextlib import contextmanager
+from pathlib import Path
 
 
 def disable_string_literal_mutations() -> None:
@@ -37,8 +38,22 @@ def without_string_literal_mutations() -> Iterator[None]:
         mutators.mutation_operators[:] = original
 
 
+def _prepare_training_links() -> None:
+    """Preserve checkout-relative package links inside the mutation sandbox."""
+    root = Path("mutants/packaging/omnitensor-training")
+    root.mkdir(parents=True, exist_ok=True)
+    for name in ("src", "model-recipes"):
+        destination = root / name
+        target = Path("../..") / name
+        if destination.is_symlink() and destination.readlink() == target:
+            continue
+        destination.symlink_to(target, target_is_directory=True)
+
+
 def main() -> None:
     """Invoke mutmut after applying the project operator policy."""
+    if sys.argv[1:2] == ["run"]:
+        _prepare_training_links()
     disable_string_literal_mutations()
     _detach_project_imports()
     from mutmut.__main__ import cli  # noqa: PLC0415
