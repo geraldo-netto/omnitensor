@@ -1,0 +1,267 @@
+{
+  "sourceCommit": "eda2b9b43b3a24ab571b07202f26022abe5b334c",
+  "beforeCommit": "a1d670a7d5c0c73ed35e8e6b7a7f6e5db8f25bbe",
+  "scope": [
+    "src/omnitensor/training/source_cli.py",
+    "src/omnitensor/training/source_embeddings.py",
+    "src/omnitensor/training/source_forecasts.py",
+    "src/omnitensor/training/source_images.py",
+    "src/omnitensor/training/source_request.py"
+  ],
+  "engine": "mutmut 3.7.0",
+  "operatorPolicy": "Project launcher, string literal mutations disabled",
+  "thresholdPercentPerCallable": 80,
+  "beforeResultsSha256": "c5ef7b48b7ded904f397cf619022ca906d3290f060a12b7b9c780a13f9e968e7",
+  "resultsSha256": "3acade460a855a41011663b4d0b98c62b0cfd8c111435af16a401d008c911890",
+  "mutants": 495,
+  "killed": 458,
+  "survived": 37,
+  "callables": [
+    {
+      "selector": "omnitensor.training.source_cli.x_main",
+      "mutants": 39,
+      "beforeKilled": 24,
+      "killed": 38,
+      "survivingMutationIds": [
+        2
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_cli.x_produce",
+      "mutants": 17,
+      "beforeKilled": 17,
+      "killed": 17,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_embeddings.x__portable_runner",
+      "mutants": 5,
+      "beforeKilled": 5,
+      "killed": 5,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_embeddings.x__tokenizer",
+      "mutants": 5,
+      "beforeKilled": 5,
+      "killed": 5,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_embeddings.x_produce_embeddings",
+      "mutants": 27,
+      "beforeKilled": 27,
+      "killed": 27,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_embeddings.xǁSourceSentenceRunnerǁ__init__",
+      "mutants": 7,
+      "beforeKilled": 7,
+      "killed": 7,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_embeddings.xǁSourceSentenceRunnerǁembed",
+      "mutants": 11,
+      "beforeKilled": 11,
+      "killed": 11,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.x__load_chronos",
+      "mutants": 10,
+      "beforeKilled": 10,
+      "killed": 10,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.x__load_granite",
+      "mutants": 15,
+      "beforeKilled": 15,
+      "killed": 15,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.x_forecast_holdout",
+      "mutants": 48,
+      "beforeKilled": 43,
+      "killed": 43,
+      "survivingMutationIds": [
+        7,
+        16,
+        17,
+        23,
+        26
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.x_produce_forecast",
+      "mutants": 28,
+      "beforeKilled": 23,
+      "killed": 23,
+      "survivingMutationIds": [
+        7,
+        8,
+        12,
+        13,
+        28
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.xǁLinearBaselineǁ__init__",
+      "mutants": 15,
+      "beforeKilled": 15,
+      "killed": 15,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.xǁLinearBaselineǁpredict",
+      "mutants": 2,
+      "beforeKilled": 2,
+      "killed": 2,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.xǁPortableForecastRunnerǁ__init__",
+      "mutants": 6,
+      "beforeKilled": 4,
+      "killed": 6,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.xǁPortableForecastRunnerǁpredict",
+      "mutants": 17,
+      "beforeKilled": 16,
+      "killed": 16,
+      "survivingMutationIds": [
+        1
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.xǁSourceForecastRunnerǁ__init__",
+      "mutants": 4,
+      "beforeKilled": 4,
+      "killed": 4,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_forecasts.xǁSourceForecastRunnerǁpredict",
+      "mutants": 11,
+      "beforeKilled": 9,
+      "killed": 9,
+      "survivingMutationIds": [
+        4,
+        6
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.x_clip_pixels",
+      "mutants": 34,
+      "beforeKilled": 26,
+      "killed": 32,
+      "survivingMutationIds": [
+        14,
+        17
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.x_enhancement_pixels",
+      "mutants": 31,
+      "beforeKilled": 27,
+      "killed": 27,
+      "survivingMutationIds": [
+        3,
+        5,
+        14,
+        16
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.x_produce_clip",
+      "mutants": 42,
+      "beforeKilled": 34,
+      "killed": 34,
+      "survivingMutationIds": [
+        2,
+        3,
+        5,
+        21,
+        22,
+        23,
+        35,
+        38
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.x_produce_retinex",
+      "mutants": 53,
+      "beforeKilled": 41,
+      "killed": 49,
+      "survivingMutationIds": [
+        3,
+        5,
+        10,
+        12
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁImageFixturesǁ__init__",
+      "mutants": 14,
+      "beforeKilled": 14,
+      "killed": 14,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁImageFixturesǁload",
+      "mutants": 1,
+      "beforeKilled": 1,
+      "killed": 1,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁImageFixturesǁtensor",
+      "mutants": 23,
+      "beforeKilled": 21,
+      "killed": 21,
+      "survivingMutationIds": [
+        20,
+        22
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁOnnxImageRunnerǁ__init__",
+      "mutants": 7,
+      "beforeKilled": 5,
+      "killed": 7,
+      "survivingMutationIds": []
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁOnnxImageRunnerǁ_infer",
+      "mutants": 6,
+      "beforeKilled": 5,
+      "killed": 5,
+      "survivingMutationIds": [
+        2
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁTorchImageRunnerǁ__init__",
+      "mutants": 5,
+      "beforeKilled": 4,
+      "killed": 4,
+      "survivingMutationIds": [
+        3
+      ]
+    },
+    {
+      "selector": "omnitensor.training.source_images.xǁTorchImageRunnerǁ_infer",
+      "mutants": 12,
+      "beforeKilled": 11,
+      "killed": 11,
+      "survivingMutationIds": [
+        3
+      ]
+    }
+  ]
+}
