@@ -171,7 +171,9 @@ def export_torch_onnx_atomic(
     try:
         exportable, dummy = build_arguments()
         graph_options = (
-            {"opset_version": 18, "external_data": False} if dynamo else {"opset_version": 17}
+            {"opset_version": 18, "external_data": False, "verbose": False}
+            if dynamo
+            else {"opset_version": 17}
         )
         torch.onnx.export(
             exportable,
@@ -181,7 +183,6 @@ def export_torch_onnx_atomic(
             output_names=list(output_names),
             do_constant_folding=True,
             dynamo=dynamo,
-            verbose=False,
             **graph_options,
         )
         graph = onnx.load(staged, load_external_data=False)
