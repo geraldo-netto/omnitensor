@@ -31,7 +31,7 @@ from .executors.base import (
 from .job_ports import JobDispatchError
 from .plugins.artifacts import ArtifactReference, ArtifactResolution
 from .registry import Workload
-from .scheduler import QueueFullError, Scheduler, runnable_model, select_backend
+from .scheduler import Scheduler, runnable_model, select_backend
 from .tensorcontract import contract_error, declared_inputs, measured_shape
 from .tensorref import (
     DenyAllInputRoots,
@@ -265,8 +265,6 @@ class InferenceJobDispatcher:
                 inputs,
                 model_format=model["format"],
             )
-        except QueueFullError as error:
-            raise JobDispatchError("backend-queue-full", str(error)) from error
         except RuntimeError as error:
             raise JobDispatchError("scheduler-unavailable", str(error)) from error
         except KeyError as error:

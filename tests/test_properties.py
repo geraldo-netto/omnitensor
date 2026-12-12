@@ -41,7 +41,7 @@ from omnitensor.outputcontract import MAX_TOP_K, OutputSpec, declared_output, re
 from omnitensor.plugins import supervisor_recovery
 from omnitensor.plugins.budgets import MAX_CALL_TIMEOUT_SECONDS
 from omnitensor.registry import merge_workloads, validate_document
-from omnitensor.scheduler import QueueFullError, Scheduler, _BackendQueue, _Job
+from omnitensor.scheduler import Scheduler, _BackendQueue, _Job
 from omnitensor.service import build_executors
 from omnitensor.snapshot import build_snapshot
 from omnitensor.state import (
@@ -462,30 +462,16 @@ def test_retired_worker_tracking_stays_bounded_under_backend_churn(rounds):
     asyncio.run(scenario())
 
 
-@given(
-    capacity=st.integers(min_value=1, max_value=12),
-    attempts=st.integers(min_value=0, max_value=30),
-)
-def test_scheduler_backend_queue_never_exceeds_its_capacity(capacity, attempts):
+@given(attempts=st.integers(min_value=0, max_value=60))
+def test_scheduler_backend_queue_accepts_every_submission(attempts):
     async def scenario():
-        scheduler = Scheduler(
-            {"tpu": object()},
-            weight_of=lambda _profile: 1,
-            max_backend_queue_depth=capacity,
-        )
-        accepted = []
-        rejected = 0
-        for index in range(attempts):
-            try:
-                accepted.append(
-                    scheduler.submit("tpu", f"profile-{index % 3}", str(index), []),
-                )
-            except QueueFullError:
-                rejected += 1
-
-        assert len(accepted) == min(capacity, attempts)
-        assert rejected == max(0, attempts - capacity)
-        assert scheduler.stats()["queueDepth"] == min(capacity, attempts)
+        scheduler = Scheduler({"tpu": object()}, weight_of=lambda _profile: 1)
+        accepted = [
+            scheduler.submit("tpu", f"profile-{index % 3}", str(index), [])
+            for index in range(attempts)
+        ]
+        assert len(accepted) == attempts
+        assert scheduler.stats()["queueDepth"] == attempts
         await scheduler.stop()
 
     asyncio.run(scenario())

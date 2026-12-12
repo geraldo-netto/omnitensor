@@ -469,17 +469,16 @@ def test_dispatch_routes_composite_gpu_by_the_manifest_format(
     assert result.outputs == [[expected_lane]]
 
 
-def test_a_full_backend_queue_is_a_stable_refusal():
+def test_a_second_job_on_one_backend_waits_instead_of_being_refused():
     async def scenario():
-        scheduler = Scheduler({"gpu": FakeExecutor()}, lambda _p: 1, max_backend_queue_depth=1)
+        scheduler = Scheduler({"gpu": FakeExecutor()}, lambda _p: 1)
         dispatch = dispatcher([workload(model=MODEL)], scheduler=scheduler)
         dispatch.dispatch("job-1", "sample-workload", {"inputs": []})
-        with pytest.raises(JobDispatchError) as excinfo:
-            dispatch.dispatch("job-2", "sample-workload", {"inputs": []})
-        return excinfo.value
+        dispatch.dispatch("job-2", "sample-workload", {"inputs": []})
+        assert scheduler.stats()["queueDepth"] == 2
+        await scheduler.stop()
 
-    error = asyncio.run(scenario())
-    assert error.code == "backend-queue-full"
+    asyncio.run(scenario())
 
 
 def test_a_stopped_scheduler_is_a_stable_refusal():

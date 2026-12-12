@@ -17,7 +17,6 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import partial
 
-from .discovery import BACKENDS
 from .executors.base import (
     FORMAT_UNSUPPORTED,
     Executor,
@@ -34,12 +33,6 @@ from .stride import StrideQueue
 LOGGER = logging.getLogger(__name__)
 
 LOAD_SMOOTHING = 0.5
-MAX_SNAPSHOT_QUEUE_DEPTH = 1_000_000
-MAX_BACKEND_QUEUE_DEPTH = MAX_SNAPSHOT_QUEUE_DEPTH // len(BACKENDS)
-
-
-class QueueFullError(RuntimeError):
-    """A backend rejected work because its bounded queue is full."""
 
 
 NO_EXECUTOR = "no-executor"
@@ -156,15 +149,10 @@ class Scheduler:
         executors: dict[str, Executor],
         weight_of,
         admits=None,
-        *,
-        max_backend_queue_depth: int = MAX_BACKEND_QUEUE_DEPTH,
     ):
-        if max_backend_queue_depth < 1:
-            raise ValueError("max_backend_queue_depth must be positive")
         self._executors = dict(executors)
         self._weight_of = weight_of
         self._admits = admits
-        self._max_backend_queue_depth = max_backend_queue_depth
         self._queues: dict[str, _BackendQueue] = {backend: _BackendQueue() for backend in executors}
         # Per-profile count of in-flight jobs: the same profile can run on
         # several backends at once, so membership alone would undercount.
@@ -253,10 +241,8 @@ class Scheduler:
         if self._stopped:
             raise RuntimeError("scheduler is stopped")
         queue = self._queues[backend]
-        if queue.depth() >= self._max_backend_queue_depth:
-            raise QueueFullError(
-                f"{backend} queue is full ({self._max_backend_queue_depth} jobs)",
-            )
+        # No queue length is checked: a job waits however many wait before it
+        # (OMNI-0701).
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         queue.push_job(_Job(workload_id, model_path, inputs, future, model_format))
         self._wakeups[backend].set()

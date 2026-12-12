@@ -25,7 +25,6 @@ from omnitensor.registry import Workload
 from omnitensor.scheduler import (
     NO_EXECUTOR,
     NO_PREFERENCE,
-    QueueFullError,
     Scheduler,
     _BackendQueue,
     _Job,
@@ -581,47 +580,31 @@ def test_submit_after_stop_error_message_is_exact():
     asyncio.run(scenario())
 
 
-def test_submit_rejects_a_full_backend_queue_without_allocating_more_work():
+def test_omni_0701_a_backend_queue_takes_every_job_however_long_it_is():
     async def scenario():
-        scheduler = Scheduler(
-            {"tpu": SlowExecutor()},
-            weight_of=lambda _profile: 1,
-            max_backend_queue_depth=2,
-        )
-        accepted = [scheduler.submit("tpu", "profile-a", f"job-{index}", []) for index in range(2)]
-        with pytest.raises(QueueFullError) as excinfo:
-            scheduler.submit("tpu", "profile-a", "rejected", [])
-
-        assert str(excinfo.value) == "tpu queue is full (2 jobs)"
-        assert scheduler.stats()["queueDepth"] == 2
-        assert scheduler.profile_stats() == {
-            "profile-a": {"queued": 2, "running": 0},
-        }
+        scheduler = Scheduler({"tpu": SlowExecutor()}, weight_of=lambda _profile: 1)
+        accepted = [
+            scheduler.submit("tpu", "profile-a", f"job-{index}", []) for index in range(2500)
+        ]
+        assert scheduler.stats()["queueDepth"] == 2500
+        assert scheduler.profile_stats() == {"profile-a": {"queued": 2500, "running": 0}}
         await scheduler.stop()
         assert all(future.cancelled() for future in accepted)
 
     asyncio.run(scenario())
 
 
-def test_scheduler_rejects_non_positive_backend_queue_limits():
-    with pytest.raises(ValueError) as excinfo:
-        Scheduler(
-            {"tpu": SlowExecutor()},
-            weight_of=lambda _profile: 1,
-            max_backend_queue_depth=0,
-        )
-    assert str(excinfo.value) == "max_backend_queue_depth must be positive"
+def test_omni_0701_the_scheduler_takes_no_queue_bound():
+    with pytest.raises(TypeError, match="max_backend_queue_depth"):
+        Scheduler({"tpu": SlowExecutor()}, weight_of=lambda _profile: 1, max_backend_queue_depth=1)
 
+
+def test_scheduler_keeps_the_weight_function_it_was_given():
     def weight_of(_profile):
         return 1
 
-    scheduler = Scheduler(
-        {"tpu": SlowExecutor()},
-        weight_of=weight_of,
-        max_backend_queue_depth=1,
-    )
+    scheduler = Scheduler({"tpu": SlowExecutor()}, weight_of=weight_of)
     assert scheduler._weight_of is weight_of
-    assert scheduler._max_backend_queue_depth == 1
 
 
 def test_worker_survives_executor_failure_and_serves_next_job():
@@ -1107,7 +1090,9 @@ def test_backend_queue_initial_state_and_exact_bounded_stride():
 
 
 @pytest.mark.parametrize(("interval", "busy_ms", "load"), [(0, 0.25, 25.0), (0.25, 75.0, 30.0)])
-def test_tick_reports_busy_fraction_in_wall_clock_milliseconds(monkeypatch, interval, busy_ms, load):
+def test_tick_reports_busy_fraction_in_wall_clock_milliseconds(
+    monkeypatch, interval, busy_ms, load
+):
     """OMNI-0297: report partial device load even when the clock hasn't advanced."""
     ticks = iter((12.0, 12.0 + interval))
     monkeypatch.setattr("omnitensor.scheduler.time", SimpleNamespace(monotonic=lambda: next(ticks)))

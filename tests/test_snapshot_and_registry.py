@@ -87,6 +87,23 @@ def test_snapshot_metric_conversion_and_refusal_are_exact(fake_nodes):
     assert str(caught.value) == "metrics queueDepth is not an integer: None"
 
 
+def test_omni_0701_a_queue_depth_past_the_old_maximum_is_a_valid_snapshot(fake_nodes):
+    """The schema once capped ``metrics.queueDepth`` at 1000000, so a longer
+    queue made the whole snapshot invalid and unpublishable."""
+    add_pcie_tpu(fake_nodes)
+
+    snapshot = build_snapshot(
+        devices=detect_devices(fake_nodes),
+        metrics={"queueDepth": 5_000_000, "runningProfiles": 0},
+        profiles={},
+        generated_at_ms=1,
+        **snapshot_blocks(),
+    )
+
+    assert snapshot["metrics"]["queueDepth"] == 5_000_000
+    assert validate_document("runtime-snapshot.schema.json", snapshot) == []
+
+
 def test_snapshot_is_contract_valid_and_written_atomically(fake_nodes, tmp_path):
     add_pcie_tpu(fake_nodes)
     devices = detect_devices(fake_nodes)
