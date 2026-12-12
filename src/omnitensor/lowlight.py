@@ -25,7 +25,6 @@ from .plugins.settings import PluginSettingsError, PluginSettingsStore
 from .stable_error import StableError
 
 DEFAULT_LOW_LIGHT_SETTINGS_ROOT = "~/.config/omnitensor/workload-settings"
-DEFAULT_MAX_OUTPUT_BYTES = 64 * 1024 * 1024
 MAX_OUTPUT_NAME_CHARACTERS = 255
 
 
@@ -115,7 +114,6 @@ def publish_low_light_output(
     encoded: bytes,
     *,
     output_name: str | None = None,
-    max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
 ) -> Path:
     """Publish bytes atomically without modifying the source or replacing output.
 
@@ -123,19 +121,11 @@ def publish_low_light_output(
     staging file. ``link(2)`` fails when the destination exists, making the
     no-overwrite rule atomic even when two workers publish concurrently.
     """
-    if (
-        isinstance(max_output_bytes, bool)
-        or not isinstance(max_output_bytes, int)
-        or max_output_bytes < 1
-    ):
-        raise ValueError("max_output_bytes must be a positive integer")
     if not isinstance(encoded, bytes) or not encoded:
         raise LowLightWorkspaceError("output-invalid", "encoded output must be non-empty bytes")
-    if len(encoded) > max_output_bytes:
-        raise LowLightWorkspaceError(
-            "output-too-large",
-            f"encoded output exceeds the {max_output_bytes} byte limit",
-        )
+    # No size is checked: the output is what the model made at the size the
+    # person's image has, and a ceiling here would refuse a valid enhancement
+    # after the GPU work was done (OMNI-0104).
 
     current = validate_low_light_workspace(workspace.input_folder, workspace.output_folder)
     source_path = _source_file(current.input_folder, source)

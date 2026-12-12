@@ -361,46 +361,24 @@ def test_output_name_cannot_escape_or_be_ambiguous(tmp_path, name):
     assert not any(workspace.output_folder.iterdir())
 
 
-@pytest.mark.parametrize(
-    ("payload", "limit", "code"),
-    [
-        (b"", 1, "output-invalid"),
-        (bytearray(b"x"), 1, "output-invalid"),
-        (b"xx", 1, "output-too-large"),
-    ],
-)
-def test_output_bytes_are_typed_and_bounded(tmp_path, payload, limit, code):
+@pytest.mark.parametrize("payload", [b"", bytearray(b"x")])
+def test_output_bytes_are_typed(tmp_path, payload):
     workspace, source = _workspace(tmp_path)
     with pytest.raises(LowLightWorkspaceError) as excinfo:
-        publish_low_light_output(workspace, source, payload, max_output_bytes=limit)
-    assert excinfo.value.code == code
-    expected = (
-        "encoded output must be non-empty bytes"
-        if code == "output-invalid"
-        else f"encoded output exceeds the {limit} byte limit"
-    )
-    assert excinfo.value.detail == expected
+        publish_low_light_output(workspace, source, payload)
+    assert excinfo.value.code == "output-invalid"
+    assert excinfo.value.detail == "encoded output must be non-empty bytes"
 
 
-@pytest.mark.parametrize("limit", [True, 0, -1, 1.5])
-def test_output_limit_must_be_a_positive_integer(tmp_path, limit):
-    workspace, source = _workspace(tmp_path)
-    with pytest.raises(ValueError, match="max_output_bytes must be a positive integer"):
-        publish_low_light_output(workspace, source, b"result", max_output_bytes=limit)
-
-
-def test_output_size_and_name_limits_are_inclusive(tmp_path):
+def test_output_size_has_no_ceiling_and_the_name_limit_is_inclusive(tmp_path):
     workspace, source = _workspace(tmp_path)
     name = "x" * 255
-    published = publish_low_light_output(
-        workspace,
-        source,
-        b"exact",
-        output_name=name,
-        max_output_bytes=5,
-    )
+    big = b"y" * (64 * 1024 * 1024 + 1)
+    published = publish_low_light_output(workspace, source, big, output_name=name)
     assert published.name == name
-    assert published.read_bytes() == b"exact"
+    assert published.stat().st_size == len(big)
+    with pytest.raises(TypeError, match="max_output_bytes"):
+        publish_low_light_output(workspace, source, b"x", max_output_bytes=5)
 
 
 def test_staging_and_link_options_keep_atomic_publish_inside_output_root(tmp_path, monkeypatch):
@@ -623,7 +601,6 @@ def test_property_safe_names_publish_exact_bytes_without_touching_source(payload
             source,
             payload,
             output_name=name,
-            max_output_bytes=512,
         )
 
         assert published.name == name
