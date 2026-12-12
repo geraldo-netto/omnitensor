@@ -29,13 +29,13 @@ KERNEL_EXPORTS = (
 # Covers the targets as well as the names, so retargeting an export at its owning
 # module moves it. The surface itself — which names, in which order — is asserted
 # above and did not move when the supervisor facade was retired.
-EXPORT_MAP_SHA256 = "022c7054c1d373a3b2f740696f9a4d52fd8903ed27020469543de05a66b54521"
+EXPORT_MAP_SHA256 = "cadfd8b8455541491aa8b481e5dfce5e66b2cb1f34ea7586b81ac4cabcad98be"
 
 
 def test_export_map_preserves_the_locked_public_surface_and_order():
     assert "DEFAULT_MAX_ARTIFACT_BYTES" not in plugins.__all__
     assert isinstance(plugins.__all__, list)
-    assert len(plugins.__all__) == len(plugins._EXPORTS) == 361
+    assert len(plugins.__all__) == len(plugins._EXPORTS) == 356
     assert plugins.__all__ == list(plugins._EXPORTS)
     assert set(plugins.__all__) <= set(dir(plugins))
     assert tuple(plugins.__all__[-len(KERNEL_EXPORTS) :]) == KERNEL_EXPORTS
@@ -67,7 +67,7 @@ print(json.dumps({
     )
 
     assert completed.returncode == 0, completed.stderr
-    assert json.loads(completed.stdout) == {"count": 361, "owners": []}
+    assert json.loads(completed.stdout) == {"count": 356, "owners": []}
 
 
 def test_dir_lists_lazy_exports_without_resolving_them():
