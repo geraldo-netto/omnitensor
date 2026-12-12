@@ -599,6 +599,16 @@ timestamp is a no-op; an older timestamp is refused.
   --selector runningProfiles
 ```
 
+### Thirty-day scheduler observation
+
+Run the following command as the desktop user with the training environment active. It samples once per minute into a private SQLite database. Restarting with the same directory preserves the original 30-day deadline. Stop the process to pause collection. The database remains available for review.
+
+```sh
+python -m omnitensor.training.scheduler_observation --directory "$HOME/.local/state/omnitensor/scheduler-observation"
+```
+
+The samples table contains queue depth, running profile count, cumulative successes and failures across workers, policy revision, helper status and interval deltas for the 27 run-queue and block-I/O latency buckets. Counter resets, reboots, stale snapshots and missing helpers leave gaps. Workload names, command lines, paths, prompts and job IDs are excluded. Compare busy and idle intervals, check coverage and resets, and replay alternative policies before changing weights. Per-workload wait time and starvation require separate labeled evaluation.
+
 Collection is opt-in. To sample every minute, create these user units (change
 the producer virtual-environment path or `--snapshot` if your installation
 uses different locations):
