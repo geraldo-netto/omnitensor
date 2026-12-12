@@ -12,6 +12,7 @@ from typing import Any, TypeVar
 
 from . import dispatch_routing, paths
 from .artifact_readiness import ArtifactResolver, plugin_accelerator_devices
+from .client_contract import SNAPSHOT_ENVIRONMENT
 from .control import ControlService
 from .device_registry import DeviceRegistry
 from .host import build_host_ports
@@ -133,7 +134,7 @@ class ServiceEnvironment:
     @classmethod
     def read(cls, environ: Mapping[str, str] | None = None) -> ServiceEnvironment:
         return cls(
-            snapshot_path=_env_path("OMNITENSOR_STATE_PATH", DEFAULT_STATE_PATH, environ),
+            snapshot_path=_env_path(SNAPSHOT_ENVIRONMENT, DEFAULT_STATE_PATH, environ),
             policy_path=_env_path("OMNITENSOR_POLICY_PATH", DEFAULT_POLICY_PATH, environ),
             workloads_path=_env_path("OMNITENSOR_WORKLOADS", DEFAULT_WORKLOADS_PATH, environ),
             artifact_root=_env_path("OMNITENSOR_ARTIFACT_ROOT", DEFAULT_ARTIFACT_ROOT, environ),

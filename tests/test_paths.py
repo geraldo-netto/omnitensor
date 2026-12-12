@@ -87,3 +87,19 @@ def test_only_the_xdg_fallback_resolves_the_user_home_for_itself():
                 offenders.append(str(path.relative_to(ROOT)))
 
     assert sorted(set(offenders)) == ["src/omnitensor/publisher_identity.py"]
+
+
+def test_packaged_desktop_reader_contract_tracks_runtime_values():
+    import json
+
+    from omnitensor.client_contract import SNAPSHOT_ENVIRONMENT, cinnamon_module
+    from omnitensor.snapshot import SNAPSHOT_VERSION
+
+    text = cinnamon_module()
+    document = json.loads(text.split("Object.freeze(", 1)[1].removesuffix(");\n"))
+    assert document == {
+        "contractVersion": 1,
+        "snapshotPath": paths.SNAPSHOT_PATH,
+        "snapshotEnvironment": SNAPSHOT_ENVIRONMENT,
+        "snapshotVersion": SNAPSHOT_VERSION,
+    }

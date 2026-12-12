@@ -12,6 +12,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+from omnitensor.client_contract import SNAPSHOT_VERSION
 from omnitensor.plugins.telemetry import PLUGIN_TELEMETRY_CONTRACT_VERSION
 
 from .atomicio import remove_durable, write_json_atomic
@@ -20,7 +21,6 @@ from .registry import validate_document
 from .selected_files import MAX_SELECTED_SOURCE_BYTES
 from .tensorref import DEFAULT_MAX_TENSOR_BYTES
 
-SNAPSHOT_VERSION = 1
 PLUGIN_TELEMETRY_VERSION = PLUGIN_TELEMETRY_CONTRACT_VERSION
 
 

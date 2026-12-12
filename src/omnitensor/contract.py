@@ -23,19 +23,12 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterable
 
+from .client_contract import RuntimeMethod
 from .registry import load_schema, schema_names, validate_document
 
 RUNTIME_CONTRACT_VERSION = 1
 CONTRACT_SCHEMA = "runtime-contract.schema.json"
-RUNTIME_METHODS = (
-    "apply-command",
-    "submit-job",
-    "cancel-job",
-    "get-job-result",
-    "describe-plugins",
-    "describe-contract",
-    "describe-capabilities",
-)
+RUNTIME_METHODS = tuple(method.value for method in RuntimeMethod)
 # Only the documents that cross the control socket.  A workload manifest and a
 # plugin manifest are read from disk by the service itself; announcing them
 # would describe an agreement this handshake is not part of.

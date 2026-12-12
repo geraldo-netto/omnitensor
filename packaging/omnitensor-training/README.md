@@ -14,7 +14,7 @@ python3 -m venv ~/.local/share/omnitensor-training/venv
     '/path/to/omnitensor' 'path/to/omnitensor-training[train]'
 ```
 
-The pin on `omnitensor==0.1.0` is exact on purpose: model recipes ship here and
+The pin on `omnitensor==0.1.1` is exact on purpose: model recipes ship here and
 the schemas validating them ship with the service, so the two halves are one
 version or they are wrong.
 
