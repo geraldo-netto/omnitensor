@@ -176,6 +176,7 @@ def test_preprocessing_is_published_and_never_enforced():
 BUNDLED = bundled_workloads_path() / "visual-library" / "manifest.json"
 
 
+@pytest.mark.live_runtime
 def test_the_bundled_contract_matches_the_artifact_it_describes():
     """The enforceable half is checked against the model, not asserted.
 

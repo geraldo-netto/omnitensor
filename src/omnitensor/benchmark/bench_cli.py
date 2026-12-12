@@ -36,7 +36,6 @@ from .harness import (
 from .report import write_results
 from .vulkan_devices import DeviceError, VulkanDevice, chosen, listing
 
-DEFAULT_ARTIFACT_ROOT = Path(paths.ARTIFACT_ROOT).expanduser()
 DEFAULT_LEASE_ROOT = paths.BENCHMARK_LEASE_ROOT
 
 DEFAULT_MODELS = ("qwen3-8b-q4-k-m", "qwen3-4b-q4-k-m")
@@ -233,7 +232,9 @@ def parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--models", default=",".join(DEFAULT_MODELS))
     parser.add_argument("--workloads", default="")
-    parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACT_ROOT)
+    # Expanded here, when a person runs it, not at import: a default resolved
+    # at import ignores the `$HOME` a test gave it (OMNI-0698).
+    parser.add_argument("--artifacts", type=Path, default=Path(paths.ARTIFACT_ROOT).expanduser())
     parser.add_argument(
         "--library",
         type=Path,

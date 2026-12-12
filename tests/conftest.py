@@ -196,3 +196,53 @@ def pytest_addoption(parser):
         action="store_true",
         help="rewrite tests/golden/workload-prompts from the current tasks",
     )
+
+
+#: Opt-ins a person sets on purpose; they name no location, so they survive.
+_KEPT_OPT_INS = frozenset({"OMNITENSOR_E2E", "OMNITENSOR_NUMERIC_GPU"})
+#: Where a running service keeps its socket, state, policy, grants and models,
+#: and where every default under ``omnitensor.paths`` expands from.
+_HOME_VARIABLES = {
+    "HOME": "home",
+    "XDG_RUNTIME_DIR": "run",
+    "XDG_STATE_HOME": "state",
+    "XDG_DATA_HOME": "data",
+    "XDG_CONFIG_HOME": "config",
+    "XDG_CACHE_HOME": "cache",
+}
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "live_runtime: reads the running service or what is installed for it; "
+        "isolated like every other test unless OMNITENSOR_E2E=1",
+    )
+
+
+@pytest.fixture(autouse=True)
+def isolated_runtime_paths(request, tmp_path_factory, monkeypatch) -> Path | None:
+    """Give every test a home, runtime directory and XDG roots of its own.
+
+    OMNI-0698: the codec benchmark's test sent `describe-plugins` to the
+    running service's control socket and read its state file, because the
+    socket defaults to `$XDG_RUNTIME_DIR/omnitensor/control.sock`, every
+    location in `omnitensor.paths` expands `~`, and nothing here moved either.
+    A default nobody in a test passed now resolves under a temporary
+    directory, and every `OMNITENSOR_*` variable a shell exported is dropped,
+    so a plain pytest run cannot reach the live runtime by accident.
+
+    The one way past it is deliberate twice over: a test marked
+    `live_runtime`, run with `OMNITENSOR_E2E=1`.
+    """
+    if request.node.get_closest_marker("live_runtime") and os.environ.get("OMNITENSOR_E2E") == "1":
+        return None
+    root = tmp_path_factory.mktemp("isolated-home")
+    for variable, name in _HOME_VARIABLES.items():
+        directory = root / name
+        directory.mkdir(mode=0o700)
+        monkeypatch.setenv(variable, str(directory))
+    for variable in list(os.environ):
+        if variable.startswith("OMNITENSOR_") and variable not in _KEPT_OPT_INS:
+            monkeypatch.delenv(variable)
+    return root

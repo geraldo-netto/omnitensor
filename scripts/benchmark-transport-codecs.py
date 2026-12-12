@@ -29,10 +29,14 @@ msgpack only, with the ``bin`` tensor headroom already in place.
 
 from __future__ import annotations
 
+import argparse
+import asyncio
 import json
 import os
 import struct
 import timeit
+from collections.abc import Sequence
+from pathlib import Path
 
 import msgpack
 
@@ -40,28 +44,54 @@ REPS_SMALL = 2000
 REPS_TENSOR = 20
 
 
-def live_snapshot() -> dict | None:
-    # The canonical default, imported rather than copied: a benchmark that
-    # pinned its own copy reported "no readable state file" the day it moved.
-    from omnitensor.composition import DEFAULT_STATE_PATH  # noqa: PLC0415
-
-    path = os.path.expanduser(os.environ.get("OMNITENSOR_STATE_PATH", DEFAULT_STATE_PATH))
+def live_snapshot(state_path: Path) -> dict | None:
+    """The runtime snapshot at ``state_path``, or None when it cannot be read."""
     try:
-        with open(path, "rb") as handle:
+        with open(state_path, "rb") as handle:
             return json.load(handle)
     except OSError:
         return None
 
 
-def live_inventory() -> dict | None:
+def live_inventory(socket_path: Path) -> dict | None:
+    """The ``describe-plugins`` reply from the runtime on ``socket_path``, or None.
+
+    The socket is always named by the caller (OMNI-0698): a probe that fell
+    back to the default socket by itself reached the running service from a
+    plain pytest run.
+    """
+    from omnitensor.socket_transport import call_control  # noqa: PLC0415
+
     try:
-        import asyncio  # noqa: PLC0415
-
-        from omnitensor.socket_transport import call_control  # noqa: PLC0415
-
-        return asyncio.run(call_control("describe-plugins", {}))
+        return asyncio.run(call_control("describe-plugins", {}, socket_path=socket_path))
     except Exception:  # noqa: BLE001 - live probe; the benchmark continues without it
         return None
+
+
+def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
+    """Where the live payloads come from; the defaults are the running service's.
+
+    Resolved here, at the boundary a person runs, from the canonical defaults
+    imported rather than copied: a benchmark that pinned its own copy reported
+    "no readable state file" the day it moved.
+    """
+    from omnitensor.composition import DEFAULT_STATE_PATH  # noqa: PLC0415
+    from omnitensor.socket_transport import default_socket_path  # noqa: PLC0415
+
+    parser = argparse.ArgumentParser(description="Framed JSON against framed msgpack.")
+    parser.add_argument(
+        "--state-file",
+        type=Path,
+        default=Path(os.environ.get("OMNITENSOR_STATE_PATH", DEFAULT_STATE_PATH)).expanduser(),
+        help="the runtime snapshot to measure (default: the running service's)",
+    )
+    parser.add_argument(
+        "--socket",
+        type=Path,
+        default=default_socket_path(),
+        help="the control socket to ask for describe-plugins (default: the running service's)",
+    )
+    return parser.parse_args(argv)
 
 
 def command_acknowledgement() -> dict:
@@ -143,20 +173,21 @@ def bench(label: str, document: dict, reps: int, tensor_key: str | None = None) 
             )
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
+    arguments = _arguments(argv)
     bench(
         "1. apply-command acknowledgement (real shape, control plane)",
         command_acknowledgement(),
         REPS_SMALL,
     )
 
-    snapshot = live_snapshot()
+    snapshot = live_snapshot(arguments.state_file)
     if snapshot is None:
         print("\n2. snapshot skipped: no readable state file")
     else:
         bench("2. Live runtime snapshot (real file bytes)", snapshot, REPS_SMALL)
 
-    inventory = live_inventory()
+    inventory = live_inventory(arguments.socket)
     if inventory is None:
         print("\n3. describe-plugins skipped: service not reachable on the control socket")
     else:

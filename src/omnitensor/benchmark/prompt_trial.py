@@ -33,10 +33,11 @@ from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from .. import paths
 from ..model_library import library_root
 from ..plugins.generation import GenerationTask
 from . import cases as case_files
-from .bench_cli import DEFAULT_ARTIFACT_ROOT, DEFAULT_LEASE_ROOT, model_path, tasks
+from .bench_cli import DEFAULT_LEASE_ROOT, model_path, tasks
 from .harness import (
     NoCancellation,
     Run,
@@ -167,7 +168,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="card by runtime id ('gpu-renderD128'); default: the stored default GPU, "
         "else a GPU that drives no display",
     )
-    parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACT_ROOT)
+    # Expanded here, when a person runs it, not at import: a default resolved
+    # at import ignores the `$HOME` a test gave it (OMNI-0698).
+    parser.add_argument("--artifacts", type=Path, default=Path(paths.ARTIFACT_ROOT).expanduser())
     parser.add_argument(
         "--library",
         type=Path,

@@ -59,6 +59,9 @@ def service_is_running() -> bool:
 
 
 pytestmark = [
+    # Reaches the running service on purpose, so `tests/conftest.py` leaves
+    # its paths alone only for this opt-in run (OMNI-0698).
+    pytest.mark.live_runtime,
     pytest.mark.skipif(
         not service_is_running(), reason="no runtime service is listening on the control socket"
     ),

@@ -790,6 +790,7 @@ def test_an_unreadable_pair_is_reported_rather_than_raised(tmp_path):
     assert "could not compare contracts" in check.detail
 
 
+@pytest.mark.live_runtime
 def test_the_installed_applet_reads_what_this_service_publishes():
     """The real pair on this host, which is the only place the order matters."""
     from omnitensor.acceptance_checks import check_applet_contract

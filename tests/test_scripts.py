@@ -15,10 +15,13 @@ than the day somebody remembers to add it here.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import importlib.util
 import json
 import struct
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -195,10 +198,126 @@ def test_the_codec_benchmark_frames_and_measures_what_it_claims_to():
     assert json.loads(wire[4:]) == document
     assert encode_us > 0 and decode_us > 0
 
-    # The live probes are probes: no service here, and they must answer None
-    # rather than take the benchmark down with them.
-    assert module.live_snapshot() is None or isinstance(module.live_snapshot(), dict)
-    assert module.live_inventory() is None or isinstance(module.live_inventory(), dict)
+
+class _InventoryOnly:
+    """A runtime that answers ``describe-plugins`` and nothing else."""
+
+    def __init__(self, inventory: dict) -> None:
+        self.inventory = inventory
+        self.asked = 0
+
+    def describe_plugins_text(self) -> str:
+        self.asked += 1
+        return json.dumps(self.inventory)
+
+    def describe_contract_text(self) -> str:
+        raise AssertionError("the benchmark asks only for describe-plugins")
+
+    describe_capabilities_text = describe_contract_text
+
+    async def _refused(self, _text: str) -> str:
+        raise AssertionError("the benchmark asks only for describe-plugins")
+
+    apply_command_text = resolve_alert_text = submit_job_text = _refused
+    cancel_job_text = job_result_text = _refused
+
+
+@contextlib.contextmanager
+def fake_runtime(socket_path: Path, handler):
+    """Serve ``handler`` on ``socket_path`` from a loop of its own.
+
+    The benchmark's probe runs its own ``asyncio.run``, so the fake cannot
+    share the test's loop: it gets a thread.
+    """
+    from omnitensor.socket_transport import SocketControlTransport  # noqa: PLC0415
+
+    loop = asyncio.new_event_loop()
+    thread = threading.Thread(target=loop.run_forever, daemon=True)
+    thread.start()
+    transport = SocketControlTransport(socket_path=socket_path)
+    try:
+        asyncio.run_coroutine_threadsafe(transport.start(handler), loop).result()
+        yield transport
+    finally:
+        asyncio.run_coroutine_threadsafe(transport.stop(), loop).result()
+        loop.call_soon_threadsafe(loop.stop)
+        thread.join()
+        loop.close()
+
+
+def test_omni_0698_the_codec_probes_read_only_the_paths_they_are_given(tmp_path):
+    """The probes used to reach the running service's socket and state file
+    from a plain pytest run; they read only what the caller names now."""
+    module = load("benchmark-transport-codecs.py")
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"version": 1, "devices": []}), encoding="utf-8")
+    socket_path = tmp_path / "run" / "control.sock"
+    runtime = _InventoryOnly({"version": 1, "plugins": [{"id": "file-organizer"}]})
+
+    assert module.live_snapshot(state) == {"version": 1, "devices": []}
+    with fake_runtime(socket_path, runtime):
+        assert module.live_inventory(socket_path) == runtime.inventory
+    assert runtime.asked == 1
+
+    # A probe with nothing behind it answers None rather than taking the
+    # benchmark down with it.
+    assert module.live_snapshot(tmp_path / "absent.json") is None
+    assert module.live_inventory(tmp_path / "absent.sock") is None
+
+
+def test_omni_0698_the_codec_benchmark_measures_the_runtime_it_is_pointed_at(
+    tmp_path, monkeypatch, capsys
+):
+    module = load("benchmark-transport-codecs.py")
+    measured: list[tuple[str, dict]] = []
+    monkeypatch.setattr(
+        module, "bench", lambda label, document, *_a, **_k: measured.append((label, document))
+    )
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"version": 1}), encoding="utf-8")
+    socket_path = tmp_path / "run" / "control.sock"
+    runtime = _InventoryOnly({"version": 1, "plugins": []})
+
+    with fake_runtime(socket_path, runtime):
+        module.main(["--state-file", str(state), "--socket", str(socket_path)])
+
+    labels = [label for label, _document in measured]
+    assert labels[1] == "2. Live runtime snapshot (real file bytes)"
+    assert measured[1][1] == {"version": 1}
+    assert labels[2] == "3. Live describe-plugins reply (real, via the control socket)"
+    assert measured[2][1] == runtime.inventory
+    assert len(labels) == 5
+
+    measured.clear()
+    module.main(
+        ["--state-file", str(tmp_path / "absent.json"), "--socket", str(tmp_path / "x.sock")]
+    )
+    output = capsys.readouterr().out
+    assert "2. snapshot skipped: no readable state file" in output
+    assert "3. describe-plugins skipped" in output
+    assert len(measured) == 3
+
+
+def test_omni_0698_the_codec_benchmark_defaults_to_the_running_services_paths(
+    monkeypatch, isolated_runtime_paths
+):
+    """Unnamed, the paths are the service's own: under this suite that is the
+    temporary home `tests/conftest.py` gives every test, never the real one."""
+    from omnitensor.composition import DEFAULT_STATE_PATH  # noqa: PLC0415
+    from omnitensor.socket_transport import default_socket_path  # noqa: PLC0415
+
+    module = load("benchmark-transport-codecs.py")
+    monkeypatch.delenv("OMNITENSOR_STATE_PATH", raising=False)
+
+    arguments = module._arguments([])
+
+    assert arguments.state_file == Path(DEFAULT_STATE_PATH).expanduser()
+    assert arguments.socket == default_socket_path()
+    assert arguments.state_file.is_relative_to(isolated_runtime_paths / "home")
+    assert arguments.socket == isolated_runtime_paths / "run" / "omnitensor" / "control.sock"
+
+    monkeypatch.setenv("OMNITENSOR_STATE_PATH", "/elsewhere/state.json")
+    assert module._arguments([]).state_file == Path("/elsewhere/state.json")
 
 
 def test_the_media_fixture_generator_refuses_a_target_it_would_overwrite(tmp_path):

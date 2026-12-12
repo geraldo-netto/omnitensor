@@ -57,7 +57,8 @@ def test_the_modules_that_had_copies_now_agree():
     assert composition.DEFAULT_ARTIFACT_ROOT == paths.ARTIFACT_ROOT
     assert document_model_types.DEFAULT_ARTIFACT_ROOT == paths.ARTIFACT_ROOT
     assert cli.DEFAULT_ARTIFACT_ROOT == paths.ARTIFACT_ROOT
-    assert Path(paths.ARTIFACT_ROOT).expanduser() == probe_cli.DEFAULT_ARTIFACT_ROOT
+    # probe_cli held an expanded copy, resolved at import (OMNI-0698).
+    assert not hasattr(probe_cli, "DEFAULT_ARTIFACT_ROOT")
     assert composition.DEFAULT_STATE_PATH == paths.SNAPSHOT_PATH
     assert cli.DEFAULT_SNAPSHOT_PATH == paths.SNAPSHOT_PATH
     assert training_record_cli.DEFAULT_SNAPSHOT_PATH == paths.SNAPSHOT_PATH
@@ -87,6 +88,29 @@ def test_only_the_xdg_fallback_resolves_the_user_home_for_itself():
                 offenders.append(str(path.relative_to(ROOT)))
 
     assert sorted(set(offenders)) == ["src/omnitensor/publisher_identity.py"]
+
+
+def _resolves_the_home(node: ast.AST) -> bool:
+    return any(
+        isinstance(inner, ast.Call)
+        and isinstance(inner.func, ast.Attribute)
+        and inner.func.attr in {"expanduser", "home"}
+        for inner in ast.walk(node)
+    )
+
+
+def test_no_module_resolves_the_user_home_at_import():
+    """OMNI-0698: a location expanded at import ignores the `$HOME` a test
+    sets, so `tests/conftest.py`'s temporary home could not reach it.
+    `probe_cli` and `benchmark/bench_cli` expanded the artifact root that way;
+    the expansion belongs where a person runs the command."""
+    offenders = []
+    for path in [*sources(), ROOT / "src/omnitensor/paths.py"]:
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.Assign | ast.AnnAssign) and _resolves_the_home(node):
+                offenders.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+
+    assert offenders == []
 
 
 def test_packaged_desktop_reader_contract_tracks_runtime_values():

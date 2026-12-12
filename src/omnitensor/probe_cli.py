@@ -34,7 +34,6 @@ from .fit import (
 from .gguf import GgufError, ModelShape, read_shape
 from .model_library import CatalogueError, ModelLibraryError, library_models, library_root
 
-DEFAULT_ARTIFACT_ROOT = Path(paths.ARTIFACT_ROOT).expanduser()
 # The context the four text workloads declare in their task limits. Their own
 # number, not a preference: it is what lets sixteen documents be read at once.
 DEFAULT_CONTEXT = 32_768
@@ -152,7 +151,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="omnitensor-probe",
         description="What fits on the cards this machine has. Reads only.",
     )
-    parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACT_ROOT)
+    # Expanded here, when a person runs it, not at import: a default resolved
+    # at import ignores the `$HOME` a test gave it (OMNI-0698).
+    parser.add_argument("--artifacts", type=Path, default=Path(paths.ARTIFACT_ROOT).expanduser())
     parser.add_argument(
         "--library",
         type=Path,
