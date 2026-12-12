@@ -636,10 +636,13 @@ def _passed_models(document, plugin_id):
     return tuple(model for model, record in models.items() if record["result"] == "passed")
 
 
-@pytest.mark.parametrize(("workload", "superseded_digest"), [
-    ("event-extraction", "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"),
-    ("file-organizer", "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"),
-])
+@pytest.mark.parametrize(
+    ("workload", "superseded_digest"),
+    [
+        ("event-extraction", "b4596ff7c94e454a771750acf1959f46db0dbbdd6a6d3070bfde662828d1a34d"),
+        ("file-organizer", "1d306e3c56ed8c1f1a5195a29554ee31dd092a33d012e960a161f98767dc0e0f"),
+    ],
+)
 def test_omni_0668_receipt_retires_measurements_of_the_capped_schema(workload, superseded_digest):
     records = _receipt()["workloads"][workload]["models"]
     assert records
@@ -1427,6 +1430,47 @@ def test_hebrew_runtime_uses_one_user_message_and_builds_closed_grounded_json(tm
         "max_tokens": None,
         "stream": True,
     }
+
+
+def test_hebrew_runtime_serves_the_call_the_runtime_makes_and_beats_per_chunk(tmp_path):
+    """`generate` passes the decode beat; a Hebrew override that cannot take it never answers.
+
+    The override took three arguments while the base runtime has called
+    `_generate_sync` with four since OMNI-0595, so every Hebrew translation
+    through `generate` died with a TypeError reported as "native generation
+    failed" and no test noticed, because they all called the override directly.
+    """
+    adapter = _hebrew_runtime(tmp_path)
+    control = SourceFragment(
+        "private:job-1:control",
+        "a" * 64,
+        1,
+        json.dumps({"language": "Hebrew", "operation": "translate"}),
+        "b" * 64,
+    )
+    source = SourceFragment("private:job-1:selection", "c" * 64, 1, "Hello.", "d" * 64)
+    asyncio.run(adapter._store.publish("job-1", (control, source)))
+
+    class Llama:
+        def create_chat_completion(self, **_kwargs):
+            return iter(
+                (
+                    {"choices": [{"delta": {"content": "שלום"}}]},
+                    {"choices": [{"delta": {"content": "."}}]},
+                )
+            )
+
+    adapter._llama = Llama()
+    beats = []
+    answer = adapter._generate_sync(
+        selected_text_task(),
+        GenerationRequest("job-1", "selected-text-tools", (control.reference, source.reference)),
+        CancellationController(),
+        lambda: beats.append(1),
+    )
+
+    assert json.loads(answer)["result"] == "שלום."
+    assert len(beats) == 2
 
 
 @pytest.mark.parametrize(
