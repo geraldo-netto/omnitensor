@@ -27,7 +27,7 @@ compiled grammar. Earlier trials that omitted these inputs are flagged in
 the [local-library comparison](../benchmarks/results/model-library/workload-comparison.json).
 ## Ranking by workload
 
-Rule, applied mechanically (the same text is `rankingRule` in the comparison file): rank only fit models, meaning the newest usable run answered every case. Order by correct cases over total cases as an exact fraction, higher first; then rules score, higher first (no run records one, so it ties); then mean seconds per case, lower first; then model id alphabetically. Accuracy is never weighed against speed. A model that failed to answer, looped, failed to load or was stopped is left out of the ranking and listed under "not fit" with the reason; its evidence files stay.
+Rule, applied mechanically (the same text is `rankingRule` in the comparison file): rank only fit models, meaning the newest usable run answered every case. Order by correct cases over total cases as an exact fraction, higher first; then rules score, higher first (no run records one, so it ties); then mean seconds per case, lower first; then model id alphabetically. Accuracy is never weighed against speed. A model that failed to answer, looped, failed to load or was stopped is left out of the ranking and listed under "not fit" with the reason; its evidence files stay. A model with no measurement on a workload is listed after every measured one, marked "not measured" and ordered by model id; its place says nothing about its accuracy.
 
 ### File questions
 
@@ -41,6 +41,7 @@ Rule, applied mechanically (the same text is `rankingRule` in the comparison fil
 | 6 | `qwen3-next-80b-a3b-instruct-q4-k-m` | 10/10 | 59.77 | 6/49 |
 | 7 | `qwen3-6-27b-q4-k-m` | 10/10 | 101.04 | 20/65 |
 | 8 | `glm-4-7-flash-q4-k-m` | 9/10 | 21.75 | 14/48 |
+| 9 | `qwen3-coder-next-q4-k-m` | not measured | — | — |
 
 Not fit:
 - `gemma-4-31b-it-qat-q4-0`: device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719
@@ -57,6 +58,7 @@ Not fit:
 | 6 | `qwen3-6-27b-q4-k-m` | 9/10 | 96.62 | 20/65 |
 | 7 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 7/10 | 25.39 | 16/49 |
 | 8 | `qwen3-next-80b-a3b-instruct-q4-k-m` | 7/10 | 43.71 | 6/49 |
+| 9 | `qwen3-coder-next-q4-k-m` | not measured | — | — |
 
 Not fit:
 - `gemma-4-31b-it-qat-q4-0`: device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719
@@ -69,6 +71,8 @@ Not fit:
 | 2 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 8/16 | 29.41 | 16/49 |
 | 3 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | 5/16 | 21.98 | 16/49 |
 | 4 | `qwen3-5-4b-q4-k-m` | 2/16 | 14.72 | 33/all |
+| 5 | `qwen3-coder-next-q4-k-m` | not measured | — | — |
+| 6 | `qwen3-next-80b-a3b-instruct-q4-k-m` | not measured | — | — |
 
 Not fit:
 - `gemma-4-31b-it-qat-q4-0`: device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719
@@ -86,12 +90,14 @@ Not fit:
 | 4 | `qwen3-5-4b-q4-k-m` | 9/10 | 36.18 | 33/all |
 | 5 | `qwen3-coder-30b-a3b-instruct-q4-k-m` | 9/10 | 57.04 | 16/49 |
 | 6 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | 9/10 | 59.5 | 16/49 |
+| 7 | `qwen3-coder-next-q4-k-m` | not measured | — | — |
+| 8 | `qwen3-next-80b-a3b-instruct-q4-k-m` | not measured | — | — |
 
 Not fit:
 - `gemma-4-31b-it-qat-q4-0`: device lost: the run hung the RX 6600 XT compute ring (kernel ring timeout and reset, 2026-12-12 22:47 to 22:53) and died with vk::DeviceLostError before answering; see OMNI-0719
 - `glm-4-7-flash-q4-k-m`: generation did not end: 9 of 10 cases: organize-keeps-names generated for 74 minutes (877 decode observations, no answer) until the owner stopped it; the other nine were rerun with that case excluded through a case directory (the first run's cases 1 to 7 passed 25 to 60 s each too). Per-case seconds exclude loading.
 
-Not measured, because the owner stopped the measurement on 2026-12-12 to deploy: `qwen3-next-80b-a3b-instruct-q4-k-m` on organizer and event extraction, and `qwen3-coder-next-q4-k-m` on every workload.
+The "not measured" rows come from the owner stopping the measurement on 2026-12-12 to deploy: `qwen3-next-80b-a3b-instruct-q4-k-m` on organizer and event extraction, and `qwen3-coder-next-q4-k-m` on every workload. Measuring them is blocked (OMNI-0672).
 
 ## The default, and why
 

@@ -631,7 +631,7 @@
       "usableForSelection": true
     }
   ],
-  "rankingRule": "Per workload, rank only fit models: a model is fit when its newest usable run answered every case (errors 0, no excluded or stopped case, full case count of the workload). Order: 1) correct/cases as an exact fraction, higher first; 2) rules score, higher first (a run that records no rules score counts as 0); 3) secondsPerCase, lower first; 4) modelId, alphabetical. No weighting of accuracy against speed. Models that are not fit are listed under notFit with the reason and have no rank.",
+  "rankingRule": "Per workload, rank only fit models: a model is fit when its newest usable run answered every case (errors 0, no excluded or stopped case, full case count of the workload). Order: 1) correct/cases as an exact fraction, higher first; 2) rules score, higher first (a run that records no rules score counts as 0); 3) secondsPerCase, lower first; 4) modelId, alphabetical. No weighting of accuracy against speed. Models that are not fit are listed under notFit with the reason and have no rank. Models with no measurement on a workload are listed after every measured model, with measured false, no correct, cases or timing data, ordered by modelId; their place says nothing about their accuracy (owner decision 2026-12-13).",
   "ranking": {
     "ask-selected-files": [
       {
@@ -642,7 +642,8 @@
         "rulesScore": null,
         "secondsPerCase": 15.91,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 2,
@@ -652,7 +653,8 @@
         "rulesScore": null,
         "secondsPerCase": 17.02,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 3,
@@ -662,7 +664,8 @@
         "rulesScore": null,
         "secondsPerCase": 18.56,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 4,
@@ -672,7 +675,8 @@
         "rulesScore": null,
         "secondsPerCase": 24.37,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 5,
@@ -682,7 +686,8 @@
         "rulesScore": null,
         "secondsPerCase": 27.9,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 6,
@@ -692,7 +697,8 @@
         "rulesScore": null,
         "secondsPerCase": 59.77,
         "layersOffloaded": 6,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 7,
@@ -702,7 +708,8 @@
         "rulesScore": null,
         "secondsPerCase": 101.04,
         "layersOffloaded": 20,
-        "totalLayers": 65
+        "totalLayers": 65,
+        "measured": true
       },
       {
         "rank": 8,
@@ -712,7 +719,19 @@
         "rulesScore": null,
         "secondsPerCase": 21.75,
         "layersOffloaded": 14,
-        "totalLayers": 48
+        "totalLayers": 48,
+        "measured": true
+      },
+      {
+        "rank": 9,
+        "modelId": "qwen3-coder-next-q4-k-m",
+        "measured": false,
+        "correct": null,
+        "cases": null,
+        "rulesScore": null,
+        "secondsPerCase": null,
+        "layersOffloaded": null,
+        "totalLayers": null
       }
     ],
     "event-extraction": [
@@ -724,7 +743,8 @@
         "rulesScore": null,
         "secondsPerCase": 17.33,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 2,
@@ -734,7 +754,8 @@
         "rulesScore": null,
         "secondsPerCase": 29.41,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 3,
@@ -744,7 +765,8 @@
         "rulesScore": null,
         "secondsPerCase": 21.98,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 4,
@@ -754,6 +776,29 @@
         "rulesScore": null,
         "secondsPerCase": 14.72,
         "layersOffloaded": 33,
+        "totalLayers": null,
+        "measured": true
+      },
+      {
+        "rank": 5,
+        "modelId": "qwen3-coder-next-q4-k-m",
+        "measured": false,
+        "correct": null,
+        "cases": null,
+        "rulesScore": null,
+        "secondsPerCase": null,
+        "layersOffloaded": null,
+        "totalLayers": null
+      },
+      {
+        "rank": 6,
+        "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+        "measured": false,
+        "correct": null,
+        "cases": null,
+        "rulesScore": null,
+        "secondsPerCase": null,
+        "layersOffloaded": null,
         "totalLayers": null
       }
     ],
@@ -766,7 +811,8 @@
         "rulesScore": null,
         "secondsPerCase": 45.04,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 2,
@@ -776,7 +822,8 @@
         "rulesScore": null,
         "secondsPerCase": 47.6,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 3,
@@ -786,7 +833,8 @@
         "rulesScore": null,
         "secondsPerCase": 279.27,
         "layersOffloaded": 20,
-        "totalLayers": 65
+        "totalLayers": 65,
+        "measured": true
       },
       {
         "rank": 4,
@@ -796,7 +844,8 @@
         "rulesScore": null,
         "secondsPerCase": 36.18,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 5,
@@ -806,7 +855,8 @@
         "rulesScore": null,
         "secondsPerCase": 57.04,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 6,
@@ -816,7 +866,30 @@
         "rulesScore": null,
         "secondsPerCase": 59.5,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
+      },
+      {
+        "rank": 7,
+        "modelId": "qwen3-coder-next-q4-k-m",
+        "measured": false,
+        "correct": null,
+        "cases": null,
+        "rulesScore": null,
+        "secondsPerCase": null,
+        "layersOffloaded": null,
+        "totalLayers": null
+      },
+      {
+        "rank": 8,
+        "modelId": "qwen3-next-80b-a3b-instruct-q4-k-m",
+        "measured": false,
+        "correct": null,
+        "cases": null,
+        "rulesScore": null,
+        "secondsPerCase": null,
+        "layersOffloaded": null,
+        "totalLayers": null
       }
     ],
     "selected-text-tools": [
@@ -828,7 +901,8 @@
         "rulesScore": null,
         "secondsPerCase": 15.8,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 2,
@@ -838,7 +912,8 @@
         "rulesScore": null,
         "secondsPerCase": 17.88,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 3,
@@ -848,7 +923,8 @@
         "rulesScore": null,
         "secondsPerCase": 18.87,
         "layersOffloaded": 33,
-        "totalLayers": null
+        "totalLayers": null,
+        "measured": true
       },
       {
         "rank": 4,
@@ -858,7 +934,8 @@
         "rulesScore": null,
         "secondsPerCase": 23.9,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 5,
@@ -868,7 +945,8 @@
         "rulesScore": null,
         "secondsPerCase": 26.24,
         "layersOffloaded": 14,
-        "totalLayers": 48
+        "totalLayers": 48,
+        "measured": true
       },
       {
         "rank": 6,
@@ -878,7 +956,8 @@
         "rulesScore": null,
         "secondsPerCase": 96.62,
         "layersOffloaded": 20,
-        "totalLayers": 65
+        "totalLayers": 65,
+        "measured": true
       },
       {
         "rank": 7,
@@ -888,7 +967,8 @@
         "rulesScore": null,
         "secondsPerCase": 25.39,
         "layersOffloaded": 16,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
       },
       {
         "rank": 8,
@@ -898,7 +978,19 @@
         "rulesScore": null,
         "secondsPerCase": 43.71,
         "layersOffloaded": 6,
-        "totalLayers": 49
+        "totalLayers": 49,
+        "measured": true
+      },
+      {
+        "rank": 9,
+        "modelId": "qwen3-coder-next-q4-k-m",
+        "measured": false,
+        "correct": null,
+        "cases": null,
+        "rulesScore": null,
+        "secondsPerCase": null,
+        "layersOffloaded": null,
+        "totalLayers": null
       }
     ]
   },
