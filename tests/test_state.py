@@ -89,6 +89,9 @@ def test_save_round_trips_and_leaves_no_temp_files(tmp_path):
         "deviceChoices": {},
         "modelChoices": {},
         "defaultDeviceId": None,
+        "pluginSlots": None,
+        "gpuLayers": None,
+        "gpuLayerChoices": {},
         "revision": 3,
     }
     leftovers = [entry for entry in tmp_path.iterdir() if entry.name.startswith(".policy-")]
