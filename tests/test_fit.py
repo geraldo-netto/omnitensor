@@ -16,6 +16,8 @@ from __future__ import annotations
 import struct
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from omnitensor import gguf, probe_cli
 from omnitensor.fit import (
@@ -38,10 +40,7 @@ def shape(**overrides) -> ModelShape:
         "name": "Qwen3 8B",
         "architecture": "qwen3",
         "file_bytes": int(4.68 * GIB),
-        "blocks": 36,
-        "kv_heads": 8,
-        "key_length": 128,
-        "value_length": 128,
+        "full_elements_per_token": 36 * 8 * 256,
     }
     base.update(overrides)
     return ModelShape(**base)
@@ -52,7 +51,7 @@ class TestTheCacheTerm:
 
     def test_a_token_costs_every_layer_and_both_halves_of_the_cache(self):
         # 36 blocks x 8 key/value heads x (128 + 128) elements.
-        assert shape().kv_bytes_per_token == 73_728
+        assert shape().cache_elements(1) == 73_728
 
     def test_at_thirty_two_thousand_tokens_the_cache_rivals_the_model(self):
         """Which is the whole reason a 4.7 GiB model does not fit an 8 GiB
@@ -154,7 +153,7 @@ class TestTheVerdict:
     def test_a_fourteen_billion_parameter_model_does_not(self):
         """The measured answer to "why not something bigger": at Q4_K_M it is
         over the card before a single cached token."""
-        fourteen = shape(file_bytes=int(8.5 * GIB), blocks=40, kv_heads=8)
+        fourteen = shape(file_bytes=int(8.5 * GIB), full_elements_per_token=40 * 8 * 256)
 
         answer = verdict(estimate(fourteen, 32_768), self.card(8 * GIB))
 
@@ -251,6 +250,10 @@ class TestReadingAModelsOwnHeader:
             out += struct.pack("<I", kind)
             if kind == 8:  # string
                 out += struct.pack("<Q", len(value)) + value.encode()
+            elif kind == 9:
+                item_kind, items = value
+                out += struct.pack("<IQ", item_kind, len(items))
+                out += struct.pack(f"<{len(items)}{ {4: 'I', 7: '?'}[item_kind] }", *items)
             else:
                 out += struct.pack("<I", value)
         return bytes(out)
@@ -272,10 +275,80 @@ class TestReadingAModelsOwnHeader:
         path.write_bytes(self.build(entries))
         return gguf.read_shape(path)
 
+    @pytest.mark.parametrize(("arch", "interval"), [("qwen35", 3), ("qwen3next", None)])
+    def test_omni_0670_hybrid_counts_only_full_attention(self, tmp_path, arch, interval):
+        entries = {key.replace("qwen3", arch): value for key, value in self.qwen().items()}
+        entries["general.architecture"] = (8, arch)
+        entries[f"{arch}.block_count"] = (4, 11)
+        if interval is not None:
+            entries[f"{arch}.full_attention_interval"] = (4, interval)
+        full_blocks = 3 if interval else 2
+        model = self.written(tmp_path, entries)
+        assert estimate(model, 13, cache="f16").cache_bytes == full_blocks * 8 * 256 * 13 * 2
+
+    @pytest.mark.parametrize("context", [3, 5, 17])
+    def test_omni_0670_window_and_heads_follow_each_layer(self, tmp_path, context):
+        entries = {
+            "general.architecture": (8, "gemma4"),
+            "gemma4.block_count": (4, 3),
+            "gemma4.embedding_length": (4, 256),
+            "gemma4.attention.head_count": (4, 16),
+            "gemma4.attention.head_count_kv": (9, (4, [4, 2, 1])),
+            "gemma4.attention.sliding_window_pattern": (9, (7, [True, False, True])),
+            "gemma4.attention.sliding_window": (4, 5),
+            "gemma4.attention.key_length_swa": (4, 7),
+            "gemma4.attention.value_length_swa": (4, 11),
+        }
+        model = self.written(tmp_path, entries)
+        expected = 2 * (16 + 16) * context + (4 + 1) * (7 + 11) * min(context, 5)
+        assert estimate(model, context, cache="f16").cache_bytes == 2 * expected
+
+    @given(st.lists(st.booleans(), min_size=1, max_size=25), st.integers(min_value=0, max_value=25))
+    def test_window_mask_prices_only_owned_layers(self, mask, shared):
+        blocks = len(mask)
+        meta = {
+            "attention.sliding_window_pattern": mask,
+            "attention.sliding_window": 5,
+            "attention.shared_kv_layers": shared,
+        }
+        if shared > blocks:
+            with pytest.raises(GgufError):
+                gguf._cached_heads(meta, "gemma4", 3, blocks)
+        else:
+            owned = mask[: blocks - shared]
+            assert gguf._cached_heads(meta, "gemma4", 3, blocks) == (
+                3 * owned.count(False),
+                3 * owned.count(True),
+            )
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("attention.head_count_kv", (9, (4, [1]))),
+            ("attention.sliding_window_pattern", (9, (7, [True]))),
+            ("attention.sliding_window_pattern", (9, (4, [1] * 36))),
+            ("attention.sliding_window", (4, 0)),
+        ],
+    )
+    def test_invalid_layer_metadata_is_refused(self, tmp_path, field, value):
+        entries = self.qwen()
+        entries["qwen3.attention.sliding_window"] = (4, 32)
+        entries["qwen3." + field] = value
+        with pytest.raises(GgufError):
+            self.written(tmp_path, entries)
+
+    def test_recurrent_mask_overrides_hybrid_interval(self):
+        meta = {"attention.recurrent_layers": [False, True, True], "full_attention_interval": 2}
+        assert gguf._cached_heads(meta, "qwen35", [2, 4, 8], 3) == (2, 0)
+
+    def test_periodic_window_with_unequal_head_counts(self):
+        meta = {"attention.sliding_window_pattern": 2, "attention.sliding_window": 3}
+        assert gguf._cached_heads(meta, "gemma3", [5, 6, 7], 3) == (6, 12)
+
     def test_the_shape_comes_from_the_header(self, tmp_path):
         read = self.written(tmp_path, self.qwen())
 
-        assert (read.blocks, read.kv_heads) == (36, 8)
+        assert read.full_elements_per_token == 36 * 8 * 256
         assert read.architecture == "qwen3"
 
     def test_a_key_is_as_wide_as_a_head_unless_the_file_says_otherwise(self, tmp_path):
@@ -283,7 +356,7 @@ class TestReadingAModelsOwnHeader:
         every Qwen export relies on."""
         read = self.written(tmp_path, self.qwen())
 
-        assert (read.key_length, read.value_length) == (128, 128)
+        assert read.cache_elements(1) == 36 * 8 * (128 + 128)
 
     def test_a_file_that_states_its_own_widths_is_believed(self, tmp_path):
         read = self.written(
@@ -291,12 +364,12 @@ class TestReadingAModelsOwnHeader:
             self.qwen(
                 **{
                     "qwen3.attention.key_length": (4, 192),
-                    "qwen3.attention.value_length": (4, 64),
+                    "qwen3.attention.value_length": (4, 80),
                 }
             ),
         )
 
-        assert (read.key_length, read.value_length) == (192, 64)
+        assert read.cache_elements(1) == 36 * 8 * (192 + 80)
 
     def test_an_export_without_grouped_heads_uses_its_head_count(self, tmp_path):
         """Older files omit the key, and what they omit is "the same as the
@@ -304,7 +377,7 @@ class TestReadingAModelsOwnHeader:
         entries = self.qwen()
         del entries["qwen3.attention.head_count_kv"]
 
-        assert self.written(tmp_path, entries).kv_heads == 32
+        assert self.written(tmp_path, entries).cache_elements(1) == 36 * 32 * 256
 
     def test_weights_are_the_whole_file(self, tmp_path):
         """Nothing here runs a model partly on the CPU, so every byte lands on

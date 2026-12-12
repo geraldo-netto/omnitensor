@@ -1,10 +1,8 @@
 """Read a GGUF file's declared shape without loading it.
 
-Deciding whether a model fits a card needs four numbers — how many blocks it
-has, how many key/value heads, and how wide a key and a value are — and all
-four are written in the file's own metadata header. Loading the model to find
-out costs the very memory the question is about, and fails for exactly the
-candidates most worth asking about.
+Full-offload estimates need the file size and the KV geometry of the layers
+that retain tokens. The header declares the head counts, dimensions and
+attention layout without requiring an accelerator allocation.
 
 So this reads the header and stops. It never touches tensor data, refuses a
 file whose header is not plausibly a header, and is bounded everywhere a
@@ -70,26 +68,72 @@ class ModelShape:
     """What a model's own header says about its size.
 
     ``file_bytes`` is what the weights occupy on a card once fully offloaded —
-    the whole file, since nothing here runs a model partly on the CPU.
+    the whole file for a full-offload estimate.
     """
 
     name: str
     architecture: str
     file_bytes: int
-    blocks: int
-    kv_heads: int
-    key_length: int
-    value_length: int
+    full_elements_per_token: int
+    window_elements_per_token: int = 0
+    window_tokens: int = 0
 
-    @property
-    def kv_bytes_per_token(self) -> float:
-        """Cache bytes one token costs at one byte per element.
+    def cache_elements(self, context: int) -> int:
+        return self.full_elements_per_token * context + self.window_elements_per_token * min(
+            context, self.window_tokens
+        )
 
-        Multiplied by the cache precision and the context length by
-        :mod:`omnitensor.fit`; kept separate because this half is the model's
-        own fact and the other half is a choice somebody made.
-        """
-        return float(self.blocks * self.kv_heads * (self.key_length + self.value_length))
+
+def _integer(value: object, key: str, minimum: int = 1) -> int:
+    if type(value) is not int or value < minimum:
+        raise GgufError(f"GGUF file declares no usable {key}")
+    return value
+
+
+def _head_total(heads: int | list[int], blocks: int, period: int = 1) -> int:
+    if isinstance(heads, int):
+        return heads * (blocks // period)
+    return sum(heads[period - 1 : blocks : period])
+
+
+def _marked_heads(heads: int | list[int], mask: list, blocks: int, owned: int) -> int:
+    if len(mask) != blocks or any(type(flag) is not bool for flag in mask):
+        raise GgufError("invalid GGUF attention layer mask")
+    if isinstance(heads, int):
+        return heads * sum(mask[:owned])
+    return sum(count for count, marked in zip(heads[:owned], mask[:owned], strict=True) if marked)
+
+
+def _cached_heads(meta: dict, arch: str, heads: int | list[int], blocks: int) -> tuple[int, int]:
+    """Total heads retaining full-context and sliding-window KV respectively."""
+    if arch in ("qwen35", "qwen35moe", "qwen3next"):
+        mask = meta.get("attention.recurrent_layers")
+        if isinstance(mask, list):
+            return _head_total(heads, blocks) - _marked_heads(heads, mask, blocks, blocks), 0
+        period = _integer(meta.get("full_attention_interval", 4), "full_attention_interval")
+        return _head_total(heads, blocks, period), 0
+    shared = _integer(meta.get("attention.shared_kv_layers", 0), "shared_kv_layers", 0)
+    if shared > blocks:
+        raise GgufError("more shared KV layers than blocks")
+    owned = blocks - shared
+    total = _head_total(heads, owned)
+    if "attention.sliding_window" not in meta:
+        return total, 0
+    pattern = meta.get("attention.sliding_window_pattern", 6 if arch == "gemma3" else None)
+    if isinstance(pattern, list):
+        sliding = _marked_heads(heads, pattern, blocks, owned)
+        return total - sliding, sliding
+    full = 0 if pattern is None else _head_total(heads, owned, _integer(pattern, "window pattern"))
+    return full, total - full
+
+
+def _kv_heads(meta: dict, blocks: int, fallback: int) -> int | list[int]:
+    heads = meta.get("attention.head_count_kv", fallback)
+    if isinstance(heads, list):
+        if len(heads) != blocks:
+            raise GgufError("KV head counts differ in length from block_count")
+        return [_integer(value, "head_count_kv", 0) for value in heads]
+    return _integer(heads, "head_count_kv")
 
 
 def read_shape(path: Path | str) -> ModelShape:
@@ -100,37 +144,26 @@ def read_shape(path: Path | str) -> ModelShape:
     if not architecture:
         raise GgufError("GGUF file declares no architecture")
 
-    def declared(suffix: str) -> int:
-        value = metadata.get(f"{architecture}.{suffix}")
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise GgufError(f"GGUF file declares no usable {suffix}")
-        return value
-
-    heads = declared("attention.head_count")
-    embedding = declared("embedding_length")
-    kv_heads = metadata.get(f"{architecture}.attention.head_count_kv")
-    if isinstance(kv_heads, bool) or not isinstance(kv_heads, int) or kv_heads < 1:
-        # Older exports omit it, and the value it omits is "the same as the
-        # attention head count" — multi-head attention before grouping existed.
-        kv_heads = heads
-    head_dimension = embedding // heads
+    prefix = architecture + "."
+    meta = {k[len(prefix) :]: v for k, v in metadata.items() if k.startswith(prefix)}
+    blocks = _integer(meta.get("block_count"), "block_count")
+    heads = _integer(meta.get("attention.head_count"), "head_count")
+    dimension = _integer(meta.get("embedding_length"), "embedding_length") // heads
+    full, sliding = _cached_heads(meta, architecture, _kv_heads(meta, blocks, heads), blocks)
+    key = _integer(meta.get("attention.key_length", dimension), "key_length")
+    value = _integer(meta.get("attention.value_length", dimension), "value_length")
+    swa_key = _integer(meta.get("attention.key_length_swa", key), "key_length_swa")
+    swa_value = _integer(meta.get("attention.value_length_swa", value), "value_length_swa")
     return ModelShape(
         name=str(metadata.get("general.name", path.stem))[:120],
         architecture=architecture,
         file_bytes=path.stat().st_size,
-        blocks=declared("block_count"),
-        kv_heads=kv_heads,
-        key_length=_length(metadata, architecture, "key_length", head_dimension),
-        value_length=_length(metadata, architecture, "value_length", head_dimension),
+        full_elements_per_token=full * (key + value),
+        window_elements_per_token=sliding * (swa_key + swa_value),
+        window_tokens=_integer(meta["attention.sliding_window"], "sliding_window")
+        if sliding
+        else 0,
     )
-
-
-def _length(metadata: dict, architecture: str, suffix: str, fallback: int) -> int:
-    value = metadata.get(f"{architecture}.attention.{suffix}")
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        # The published default: a key or value is as wide as one head.
-        return fallback
-    return value
 
 
 def read_metadata(path: Path | str) -> dict:

@@ -21,7 +21,7 @@ from omnitensor.model_library import MODEL_LIBRARY_VARIABLE, ModelLibraryError
 
 DEVICE = VulkanDevice(index=0, name="AMD Radeon RX 6600 XT", integrated=False)
 GIB = 1024**3
-SHAPE = ModelShape("Small", "qwen3", 2 * GIB, 36, 8, 128, 128)
+SHAPE = ModelShape("Small", "qwen3", 2 * GIB, 36 * 8 * (128 + 128))
 CARD = DeviceMemory("gpu-renderD128", 8 * GIB, 0, 45 * GIB, 0, "samsung")
 
 

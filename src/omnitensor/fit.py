@@ -8,8 +8,7 @@ checkable against a real card.
 
 Three terms, and only three:
 
-* **Weights** — the whole file. Nothing here runs a model partly on the CPU,
-  so a model that does not fit does not run slower, it does not run.
+* **Weights** — the whole file, for a full-offload estimate.
 * **The key/value cache** — the term people forget, and the one that decides
   the answer. It grows with the context the *task* asks for, so it is a
   property of the pairing rather than of the model: the same model needs 2.4
@@ -109,7 +108,7 @@ def estimate(
         context_tokens=context_tokens,
         cache=cache,
         weight_bytes=shape.file_bytes,
-        cache_bytes=int(shape.kv_bytes_per_token * per_element * context_tokens),
+        cache_bytes=int(shape.cache_elements(context_tokens) * per_element),
         overhead_bytes=max(0, overhead_bytes),
     )
 

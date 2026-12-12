@@ -151,7 +151,7 @@ workload has been measured on any of them (OMNI-0672), and their providers say
 | catalogue id | file | weights | fits the 8 GiB RX 6600 XT whole? |
 | --- | --- | --- | --- |
 | `qwen3-5-4b-q4-k-m` | `Qwen3.5-4B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 2.6 GiB | yes |
-| `qwen3-5-9b-q4-k-m` (already catalogued for vision) | `Qwen3.5-9B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 5.3 GiB | near miss by the probe, which overstates this hybrid model's cache (OMNI-0670) |
+| `qwen3-5-9b-q4-k-m` (already catalogued for vision) | `Qwen3.5-9B-Q4_K_M.gguf` + `mmproj-F16.gguf` | 5.3 GiB | estimated yes at 32,768 tokens with q8_0 KV (6.32 GiB total) |
 | `gemma-4-31b-it-qat-q4-0` | `gemma-4-31B_q4_0-it.gguf` | 16.4 GiB | no |
 | `glm-4-7-flash-q4-k-m` | `GLM-4.7-Flash-Q4_K_M.gguf` | 17.1 GiB | no |
 | `qwen3-30b-a3b-instruct-2507-q4-k-m` | `Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf` | 17.3 GiB | no |
