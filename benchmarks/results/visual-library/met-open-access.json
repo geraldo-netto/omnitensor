@@ -1,0 +1,324 @@
+{
+  "source": "https://www.metmuseum.org/hubs/open-access",
+  "catalog": "https://github.com/metmuseum/openaccess",
+  "license": "CC0",
+  "method": "Up to five public-domain records per exact object name, in MetObjects.csv order, with a matching API public-domain flag and a readable JPEG. Pinned SqueezeNet v1.1 ncnn on CPU, 227x227 BGR, mean 104/117/123. Museum object name serves as expected class.",
+  "classifier": {
+    "version": 1,
+    "artifact": {
+      "id": "visual-library-classifier",
+      "version": "1.2.0",
+      "format": "ncnn",
+      "sha256": "6a38784ab51f056e5ecdf208120f8a9174b74831255e66b74c4dd6bf755a4324"
+    },
+    "companions": {
+      "labels.txt": "e697a491aa735cc6c2aaf982f8e86e8fc7b0a1ea7750a2cc6a2bdfc1e109012f",
+      "model.bin": "928c82c485a16064df88794d83c333025055e60c08f73217222244ab0ed2dbc6"
+    }
+  },
+  "images": [
+    {
+      "objectID": 35,
+      "label": "vase",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP162517.jpg",
+      "sha256": "210a321c691aa8fca476be0b3142c6d20b4829c4fd71ee627c91bdb0116accf1",
+      "top5": [
+        "cup",
+        "honeycomb",
+        "ibex",
+        "pitcher",
+        "balloon"
+      ],
+      "nearestObjectId": 1029
+    },
+    {
+      "objectID": 807,
+      "label": "vase",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ADA6369.jpg",
+      "sha256": "f8160de2aa6a335df9771574d982aa992fa275af5d6857776c5d3e3fe16386f7",
+      "top5": [
+        "trifle",
+        "cup",
+        "goblet",
+        "mixing bowl",
+        "hognose snake"
+      ],
+      "nearestObjectId": 2138
+    },
+    {
+      "objectID": 825,
+      "label": "vase",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP105834.jpg",
+      "sha256": "f76bec91c6f45a72eee721653f91a68f3d3c72670e09aae3664c321ac9bc7dec",
+      "top5": [
+        "vase",
+        "purse",
+        "pitcher",
+        "strawberry",
+        "pomegranate"
+      ],
+      "nearestObjectId": 8327
+    },
+    {
+      "objectID": 827,
+      "label": "vase",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ADA4845.jpg",
+      "sha256": "72e6a7ccd2cb81aa0f214e24d9502e21fd304993ca9f77acc53778b2bd251848",
+      "top5": [
+        "head cabbage",
+        "book jacket",
+        "Crock Pot",
+        "packet",
+        "barrel"
+      ],
+      "nearestObjectId": 504951
+    },
+    {
+      "objectID": 1029,
+      "label": "vase",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP161659.jpg",
+      "sha256": "4cb6b4a8cbf4404e23a3e349b6fa581e60a4b18c4ccbf226528127e4f508a473",
+      "top5": [
+        "perfume",
+        "radio telescope",
+        "vase",
+        "goblet",
+        "thimble"
+      ],
+      "nearestObjectId": 35
+    },
+    {
+      "objectID": 500905,
+      "label": "violin",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP230469.jpg",
+      "sha256": "2bc702ae34ee55a93406ff693d28ad3db2a8027b27172ad612de89f45d0a00e6",
+      "top5": [
+        "violin",
+        "cello",
+        "acoustic guitar",
+        "banjo",
+        "electric guitar"
+      ],
+      "nearestObjectId": 503010
+    },
+    {
+      "objectID": 501587,
+      "label": "violin",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/Mus98A.jpg",
+      "sha256": "e7fab725b8e996df9187c4d1bf21ac5e556cc9aa0e0ffe5b2aa2efde44bbef6d",
+      "top5": [
+        "rifle",
+        "scabbard",
+        "revolver",
+        "shovel",
+        "acoustic guitar"
+      ],
+      "nearestObjectId": 505169
+    },
+    {
+      "objectID": 501965,
+      "label": "violin",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP-21581-001.jpg",
+      "sha256": "d7fdf67dc034cd07ad490bb0124ef42c0377ef8041bd0ffbf135f81cbc4e18da",
+      "top5": [
+        "violin",
+        "cello",
+        "acoustic guitar",
+        "electric guitar",
+        "banjo"
+      ],
+      "nearestObjectId": 503010
+    },
+    {
+      "objectID": 503008,
+      "label": "violin",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP105130.jpg",
+      "sha256": "3e6d419921475c797a14e966da3662d4ca597fc099da06b221cfb43cf6ea3c0e",
+      "top5": [
+        "violin",
+        "cello",
+        "acoustic guitar",
+        "banjo",
+        "electric guitar"
+      ],
+      "nearestObjectId": 500905
+    },
+    {
+      "objectID": 503010,
+      "label": "violin",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP167848.jpg",
+      "sha256": "949d0abdfc8d8e15681d307261d028e0fd386350030093f47582ebc787a9057d",
+      "top5": [
+        "violin",
+        "cello",
+        "acoustic guitar",
+        "banjo",
+        "electric guitar"
+      ],
+      "nearestObjectId": 500905
+    },
+    {
+      "objectID": 501167,
+      "label": "banjo",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/89.4.551_Maya_1.jpg",
+      "sha256": "6599dba9b6b9ea3d0468f35fc1d6daef5d16686b1e9d2684ce01c6c16d31e3d5",
+      "top5": [
+        "banjo",
+        "drum",
+        "projectile",
+        "gong",
+        "hammer"
+      ],
+      "nearestObjectId": 501965
+    },
+    {
+      "objectID": 503446,
+      "label": "banjo",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP-19175-001.jpg",
+      "sha256": "709f36a00daabb35aef90ecd07df6d69fa7fdf8c6e59ae87c0a8112ab992bd29",
+      "top5": [
+        "banjo",
+        "hook",
+        "acoustic guitar",
+        "knot",
+        "unicycle"
+      ],
+      "nearestObjectId": 505170
+    },
+    {
+      "objectID": 504951,
+      "label": "banjo",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP-39911-002.jpg",
+      "sha256": "2d9a4f28fdb99350d511b459fdbd999975ac27075973d715a2b92b15c6610654",
+      "top5": [
+        "ladle",
+        "wooden spoon",
+        "hook",
+        "banjo",
+        "Indian cobra"
+      ],
+      "nearestObjectId": 501965
+    },
+    {
+      "objectID": 505169,
+      "label": "banjo",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/206246.jpg",
+      "sha256": "1574a1c81aca4c6a8f7ffbb18cd3cbe87dd30f95d7ad260095f03e450ea61946",
+      "top5": [
+        "banjo",
+        "hook",
+        "acoustic guitar",
+        "analog clock",
+        "knot"
+      ],
+      "nearestObjectId": 503446
+    },
+    {
+      "objectID": 505170,
+      "label": "banjo",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP-13783-001.jpg",
+      "sha256": "3ff17a51c78d2e81a9c461eb86c6a2a49c34e173070162e1737b3abb8b8a9d78",
+      "top5": [
+        "banjo",
+        "beaker",
+        "hook",
+        "ladle",
+        "syringe"
+      ],
+      "nearestObjectId": 503446
+    },
+    {
+      "objectID": 205,
+      "label": "teapot",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP157653.jpg",
+      "sha256": "673d389bc8d104412d96ff8b4938387f797e16aadb4b5d12dbf16107ef16d540",
+      "top5": [
+        "teapot",
+        "coffeepot",
+        "strainer",
+        "water jug",
+        "goblet"
+      ],
+      "nearestObjectId": 1029
+    },
+    {
+      "objectID": 2138,
+      "label": "teapot",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/97857.jpg",
+      "sha256": "342f73419a6bb2c73467730a5857cbaee136f7ef495c137b439c7087b8fbb6e6",
+      "top5": [
+        "plate rack",
+        "cup",
+        "goblet",
+        "cocktail shaker",
+        "corkscrew"
+      ],
+      "nearestObjectId": 205
+    },
+    {
+      "objectID": 2537,
+      "label": "teapot",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/35392.jpg",
+      "sha256": "dfe980e21f0063ac691dc1d49a2a73b068d52b1c23b7b95e9b470cb89cb53db8",
+      "top5": [
+        "teapot",
+        "coffeepot",
+        "water jug",
+        "iron",
+        "Crock Pot"
+      ],
+      "nearestObjectId": 2138
+    },
+    {
+      "objectID": 8327,
+      "label": "teapot",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP238085.jpg",
+      "sha256": "9d2072335910ba8b8a202d988a7c09ee4d54b1ec97538d366e33558b9b2efd61",
+      "top5": [
+        "teapot",
+        "coffeepot",
+        "pitcher",
+        "water jug",
+        "vase"
+      ],
+      "nearestObjectId": 8328
+    },
+    {
+      "objectID": 8328,
+      "label": "teapot",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP252546.jpg",
+      "sha256": "558685b9737315b195e5cbbd7453817258a440f29e6873aa2ae239f8b3879424",
+      "top5": [
+        "teapot",
+        "pitcher",
+        "coffeepot",
+        "water jug",
+        "vase"
+      ],
+      "nearestObjectId": 8327
+    },
+    {
+      "objectID": 504686,
+      "label": "trombone",
+      "url": "https://images.metmuseum.org/CRDImages/mi/web-large/DP-12679-119.jpg",
+      "sha256": "d7b4ad48bbef509231b4c6897f71a381b1bd1cebc667e6335c809f2ee07ada04",
+      "top5": [
+        "trombone",
+        "hook",
+        "parallel bars",
+        "hair slide",
+        "buckle"
+      ]
+    }
+  ],
+  "top1": 14,
+  "top5": 16,
+  "retrieval": {
+    "model": "clip-vit-b-32-image",
+    "sourceRevision": "d05afc436d78f1c48dc0dbf8e5980a9d471f35f6",
+    "device": "CPU",
+    "method": "Leave one object out. Rank all other images by CLIP cosine similarity. Exclude queries whose museum class has no other member. Score by exact museum class.",
+    "queries": 20,
+    "correctTop1": 13
+  }
+}
