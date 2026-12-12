@@ -229,6 +229,22 @@
       "schemaInvalidDocuments": 0,
       "benchmarkSha256": "67d74fbcd7811fe613cc058f910ab393cb8a098639e58ce26499945239eb0a9a",
       "usableForSelection": true
+    },
+    {
+      "workload": "file-organizer",
+      "modelId": "qwen3-5-9b-iq4-xs",
+      "device": "AMD Radeon RX 6600 XT (RADV NAVI23)",
+      "contextTokens": 32768,
+      "cache": "q8_0",
+      "layersOffloaded": 33,
+      "cases": 10,
+      "correct": 10,
+      "errors": 0,
+      "secondsPerCase": 47.6,
+      "returnedDocuments": 10,
+      "schemaInvalidDocuments": 0,
+      "benchmarkSha256": "1d5a97cbda18903730eededa78bd1f7020da669f737c6098d025cfb292799b78",
+      "usableForSelection": true
     }
   ]
 }
