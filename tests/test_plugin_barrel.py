@@ -29,7 +29,7 @@ KERNEL_EXPORTS = (
 # Covers the targets as well as the names, so retargeting an export at its owning
 # module moves it. The surface itself — which names, in which order — is asserted
 # above and did not move when the supervisor facade was retired.
-EXPORT_MAP_SHA256 = "47fe8459bdc53debc1d11c696085f9bbe5feceab526621d6501121acdf066b8a"
+EXPORT_MAP_SHA256 = "022c7054c1d373a3b2f740696f9a4d52fd8903ed27020469543de05a66b54521"
 
 
 def test_export_map_preserves_the_locked_public_surface_and_order():
@@ -250,16 +250,19 @@ def test_no_module_in_the_package_imports_public_names_back_from_the_barrel():
         if "__pycache__" not in path.parts and path.name != "__init__.py"
     ]
     assert len(modules) >= 80
-    # The owners are a subset, and were the whole of what this used to read.
+    # Resolve relative exports from the package, including shared telemetry.
     owners = {
-        package / f"{module_name.removeprefix('.')}.py"
+        (ROOT / "src")
+        .joinpath(*importlib.util.resolve_name(module_name, plugins.__name__).split("."))
+        .with_suffix(".py")
         for module_name, _attribute_name in plugins._EXPORTS.values()
     }
-    assert owners < set(modules)
+    assert {path for path in owners if path.is_relative_to(package)} < set(modules)
+    assert all(path.is_file() for path in owners)
 
     reaching = {
         str(path.relative_to(ROOT)): sorted(_barrel_reads(path))
-        for path in modules
+        for path in set(modules) | owners
         if _barrel_reads(path)
     }
 
@@ -291,7 +294,7 @@ def _barrel_names(node: ast.ImportFrom) -> set[str]:
 
 
 def test_kernel_exports_keep_canonical_identity_defaults_and_consumer_features():
-    kernel = importlib.import_module(".kernel_telemetry", plugins.__name__)
+    kernel = importlib.import_module("omnitensor.kernel_telemetry")
     for name in KERNEL_EXPORTS:
         assert getattr(plugins, name) is getattr(kernel, name)
 
