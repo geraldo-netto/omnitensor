@@ -1,0 +1,9 @@
+device: gpu-renderD128: AMD Radeon RX 6600 XT (RADV NAVI23), Vulkan index 1
+loaded in 1.7s — 37/37 layers on Vulkan
+native hooked: True
+full generation ms: 26244
+(0.05, 'cancelled', 1568)
+(0.05, 'cancelled', 1558)
+(1.5, 'cancelled', 157)
+(3.0, 'cancelled', 1241)
+RESULT [[0.05, "cancelled", 1568], [0.05, "cancelled", 1558], [1.5, "cancelled", 157], [3.0, "cancelled", 1241]]

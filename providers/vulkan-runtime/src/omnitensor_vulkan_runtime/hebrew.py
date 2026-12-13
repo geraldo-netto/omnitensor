@@ -48,14 +48,15 @@ class HebrewTranslationRuntime(LlamaVulkanRuntime):
         # on the way in, and DictaLM echoed the escapes: a paragraph break came
         # back as the two characters backslash and n (OMNI-0716).
         prompt = _TRANSLATION_PROMPT + selection.text
-        translation = _complete_translation(
-            llama,
-            prompt,
-            _output_token_limit(task.limits.output_tokens),
-            cancellation,
-            self._tuning.message(),
-            beat,
-        )
+        with self._interrupting(llama, cancellation):
+            translation = _complete_translation(
+                llama,
+                prompt,
+                _output_token_limit(task.limits.output_tokens),
+                cancellation,
+                self._tuning.message(),
+                beat,
+            )
         return json.dumps(
             answer(request, selection, _validated_hebrew(translation)),
             ensure_ascii=False,

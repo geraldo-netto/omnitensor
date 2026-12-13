@@ -9,6 +9,7 @@ This module holds the GPU lease and the token stream.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import fcntl
 import json
 import logging
@@ -152,6 +153,9 @@ class LlamaVulkanRuntime:
         #: thread. A caller that judges a stream while it runs (calibration,
         #: OMNI-0714) sets it; an exception it raises ends the generation.
         self.stream_observer: Callable[[str], None] | None = None
+        #: llama.cpp's own module, kept from the load so a cancel can be passed
+        #: to it (see `_interrupting`); None until a real model is loaded.
+        self._native = None
         self._log_callback = None
 
     def tune(self, tuning: WorkloadTuning) -> None:
@@ -274,6 +278,7 @@ class LlamaVulkanRuntime:
             logs.append(text.decode("utf-8", errors="replace"))
 
         self._log_callback = callback
+        self._native = llama_cpp
         llama_cpp.llama_log_set(callback, None)
         try:
             self._llama = self._load_llama(Llama, llama_cpp)
@@ -415,6 +420,19 @@ class LlamaVulkanRuntime:
                 raise RuntimeError("model not loaded")
             return self._generate_locked(llama, task, request, cancellation, beat)
 
+    def _interrupting(self, llama, cancellation: CancellationToken):
+        """Make a cancel (or a `terminate`) reach llama.cpp while it reads the prompt.
+
+        The token used to be read between streamed chunks only, and the first
+        chunk comes after the whole prompt has been evaluated: a cancel during
+        a long selection waited for all of it (OMNI-0696). Two hooks end that
+        wait: llama.cpp's abort callback, which its decode polls, and a check
+        before each batch of prompt tokens the binding hands it.
+        """
+        if self._native is None:
+            return contextlib.nullcontext()
+        return _interrupting(self._native, llama, cancellation, self._stopping)
+
     def _generate_locked(
         self,
         llama,
@@ -445,20 +463,21 @@ class LlamaVulkanRuntime:
         tuning_message = self._tuning.message()
         if tuning_message is not None:
             messages.append(tuning_message)
-        raw = _complete_json(
-            llama, messages, task, cancellation, self._stopping, beat, self.stream_observer
-        )
-        reconsideration = self._prompting.reconsideration(task, hint, raw, request, self._store)
-        if reconsideration is not None:
-            messages.extend(
-                (
-                    {"role": "assistant", "content": raw},
-                    {"role": "user", "content": reconsideration},
-                )
-            )
+        with self._interrupting(llama, cancellation):
             raw = _complete_json(
                 llama, messages, task, cancellation, self._stopping, beat, self.stream_observer
             )
+            reconsideration = self._prompting.reconsideration(task, hint, raw, request, self._store)
+            if reconsideration is not None:
+                messages.extend(
+                    (
+                        {"role": "assistant", "content": raw},
+                        {"role": "user", "content": reconsideration},
+                    )
+                )
+                raw = _complete_json(
+                    llama, messages, task, cancellation, self._stopping, beat, self.stream_observer
+                )
         return bind_grounding_metadata(raw, task, request, self._store)
 
     def _release(self) -> None:
@@ -522,6 +541,43 @@ def _observed(future) -> None:
         return
     if future.exception() is not None:
         LOGGER.warning("a decode progress beat was not delivered", exc_info=future.exception())
+
+
+@contextlib.contextmanager
+def _interrupting(native, llama, cancellation: CancellationToken, stopping: threading.Event):
+    """Hand a cancel to llama.cpp for the length of one generation.
+
+    `llama_decode` polls the abort callback and, when it answers true, returns
+    2 with the batches it finished kept in the context: the binding raises
+    that as a RuntimeError, which is a cancel here and nothing else, so it is
+    turned back into one. The binding also decodes the prompt in batches of
+    `n_batch` tokens through `eval`, so the same question is asked before each
+    batch, for a backend that does not poll the callback mid-batch.
+    """
+
+    def stop(_data=None) -> bool:
+        return bool(cancellation.cancelled) or stopping.is_set()
+
+    context = llama._ctx.ctx
+    callback = native.ggml_abort_callback(stop)
+    native.llama_set_abort_callback(context, callback, None)
+    decode_batch = llama.eval
+
+    def checked(tokens):
+        if stop():
+            raise asyncio.CancelledError
+        return decode_batch(tokens)
+
+    llama.eval = checked
+    try:
+        yield
+    except RuntimeError:
+        if stop():
+            raise asyncio.CancelledError from None
+        raise
+    finally:
+        llama.eval = decode_batch
+        native.llama_set_abort_callback(context, native.ggml_abort_callback(), None)
 
 
 def _complete_json(

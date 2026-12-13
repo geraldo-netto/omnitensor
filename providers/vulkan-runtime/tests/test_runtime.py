@@ -3927,3 +3927,96 @@ def test_a_stream_observer_hears_every_piece_and_can_end_the_generation():
 
     with pytest.raises(ValueError, match="loops"):
         runtime._complete_json(Llama(), [], task, CancellationController(), None, None, refuse)
+
+
+class _Native:
+    """llama.cpp's module, as far as the abort callback is concerned."""
+
+    def __init__(self):
+        self.installed = []
+
+    def ggml_abort_callback(self, function=None):
+        return function
+
+    def llama_set_abort_callback(self, context, callback, data):
+        self.installed.append((context, callback, data))
+
+
+class _Cancel:
+    def __init__(self):
+        self.cancelled = False
+
+
+def _interruptible_llama():
+    decoded = []
+    llama = SimpleNamespace(_ctx=SimpleNamespace(ctx="context"))
+    llama.eval = lambda tokens: decoded.append(tokens)
+    return llama, decoded
+
+
+def test_a_cancel_reaches_llama_cpp_through_its_abort_callback():
+    """OMNI-0696: the token was read between streamed chunks only, so a cancel
+    waited for the whole prompt."""
+    native, token = _Native(), _Cancel()
+    llama, _ = _interruptible_llama()
+    original = llama.eval
+
+    with runtime._interrupting(native, llama, token, threading.Event()):
+        context, callback, data = native.installed[0]
+        assert (context, data) == ("context", None)
+        assert callback(None) is False
+        token.cancelled = True
+        assert callback(None) is True
+
+    assert native.installed[-1] == ("context", None, None)
+    assert llama.eval == original
+
+
+def test_a_terminating_runtime_also_aborts_the_decode():
+    native, stopping = _Native(), threading.Event()
+    llama, _ = _interruptible_llama()
+
+    with runtime._interrupting(native, llama, _Cancel(), stopping):
+        stopping.set()
+        assert native.installed[0][1](None) is True
+
+
+def test_a_prompt_batch_is_not_decoded_once_cancelled():
+    native, token = _Native(), _Cancel()
+    llama, decoded = _interruptible_llama()
+    original = llama.eval
+
+    with runtime._interrupting(native, llama, token, threading.Event()):
+        llama.eval([1])
+        token.cancelled = True
+        with pytest.raises(asyncio.CancelledError):
+            llama.eval([2])
+
+    assert decoded == [[1]]
+    assert llama.eval == original
+
+
+def test_an_aborted_decode_is_a_cancel_and_any_other_failure_is_not():
+    native, token = _Native(), _Cancel()
+    llama, _ = _interruptible_llama()
+
+    with (
+        pytest.raises(asyncio.CancelledError),
+        runtime._interrupting(native, llama, token, threading.Event()),
+    ):
+        token.cancelled = True
+        raise RuntimeError("llama_decode returned 2")
+    with (
+        pytest.raises(RuntimeError, match="out of memory"),
+        runtime._interrupting(native, llama, _Cancel(), threading.Event()),
+    ):
+        raise RuntimeError("out of memory")
+
+
+def test_a_runtime_that_loaded_no_real_model_has_nothing_to_interrupt(tmp_path):
+    lease = tmp_path / "generation.lock"
+    lease.touch()
+    native = runtime.LlamaVulkanRuntime(MemoryFragmentStore(), lease, card=_card())
+
+    with native._interrupting(object(), _Cancel()):
+        pass
