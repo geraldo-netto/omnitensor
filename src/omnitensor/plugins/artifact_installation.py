@@ -436,7 +436,7 @@ class ArtifactInstaller:
 
     def activation(self, artifact_id: str) -> ArtifactActivation:
         """Read strict activation state; absence means no version is active."""
-        artifact_root = self._artifact_root(artifact_id)
+        artifact_root = self._artifact_path(artifact_id)
         path = artifact_root / _ACTIVATION_FILE
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
@@ -459,7 +459,7 @@ class ArtifactInstaller:
         trust = self._stored_trust(active)
         if trust:
             return ArtifactResolution(False, None, trust, 0)
-        version_root = self._artifact_root(active.id) / active.version
+        version_root = self._artifact_path(active.id) / active.version
         companion = self.verify_companions(version_root)
         if companion:
             return ArtifactResolution(False, None, companion, 0)
@@ -475,7 +475,7 @@ class ArtifactInstaller:
         trust = self._stored_trust(reference)
         if trust:
             return ArtifactResolution(False, None, trust, 0)
-        version_root = self._artifact_root(reference.id) / reference.version
+        version_root = self._artifact_path(reference.id) / reference.version
         companion = self.verify_companions(version_root)
         if companion:
             return ArtifactResolution(False, None, companion, 0)
@@ -554,13 +554,36 @@ class ArtifactInstaller:
         if not decision.trusted:
             raise ArtifactInstallationError("artifact-untrusted", decision.reason)
 
-    def _artifact_root(self, artifact_id: str) -> Path:
+    def _artifact_path(self, artifact_id: str) -> Path:
+        """Where an artifact's versions live, created by nobody.
+
+        Reads go through this rather than :meth:`_artifact_root`: the service
+        sees the store read-only, so a read that created the directory of an
+        artifact nobody installed failed with EROFS and took the service down
+        the first time a manifest declared one.
+        """
         probe = ArtifactReference(artifact_id, "0.0.0", "onnx", "0" * 64)
         invalid = artifact_reference_error(probe)
         if invalid:
             raise ArtifactInstallationError("reference-invalid", invalid)
-        self._root.mkdir(parents=True, exist_ok=True)
         artifact_root = self._root / artifact_id
+        if not artifact_root.exists():
+            return artifact_root
+        if not artifact_root.is_dir():
+            raise ArtifactInstallationError(
+                "store-path-invalid", f"artifact directory is invalid: {artifact_id}"
+            )
+        if artifact_root.resolve() != artifact_root:
+            raise ArtifactInstallationError(
+                "store-path-invalid",
+                f"artifact directory escapes store root: {artifact_id}",
+            )
+        return artifact_root
+
+    def _artifact_root(self, artifact_id: str) -> Path:
+        """Where an artifact's versions live, created for a writer."""
+        artifact_root = self._artifact_path(artifact_id)
+        self._root.mkdir(parents=True, exist_ok=True)
         try:
             artifact_root.mkdir(exist_ok=True)
         except FileExistsError as error:

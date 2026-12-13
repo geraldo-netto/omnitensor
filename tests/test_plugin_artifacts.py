@@ -912,3 +912,27 @@ def test_declared_projector_must_match_staged_bytes_before_activation(tmp_path, 
     assert caught.value.code == "companion-mismatch"
     assert installer.activation(reference.id).active is None
     assert not (tmp_path / "store" / reference.id / reference.version).exists()
+
+
+def test_resolving_an_artifact_nobody_installed_writes_nothing_to_the_store(tmp_path):
+    """The service sees the store read-only (ProtectHome=read-only). A resolve
+    of a declared artifact that was never installed used to create its
+    directory, failed with EROFS and took the service down."""
+    from omnitensor.plugins.artifact_installation import ArtifactInstaller
+    from omnitensor.plugins.artifacts import ArtifactReference
+
+    store = tmp_path / "store"
+    store.mkdir()
+    store.chmod(0o500)
+    reference = ArtifactReference("never-installed", "1.0.0", "gguf", "a" * 64)
+    try:
+        installer = ArtifactInstaller(store)
+        found = installer.resolve(reference)
+        active = installer.resolve_active("never-installed")
+    finally:
+        store.chmod(0o700)
+
+    assert not found.ready
+    assert "not installed" in found.reason
+    assert not active.ready
+    assert list(store.iterdir()) == []
