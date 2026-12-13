@@ -430,30 +430,54 @@ def test_cli_exposes_stable_installation_refusal(tmp_path, monkeypatch):
 # list used to be four hand-typed tuples, which meant a fifth distribution — or
 # a manifest with no distribution at all — was not a failing test but an absent
 # one. `media-transcription` was absent exactly that way.
+# Every generation model in the local library, declared selectable on each
+# text workload whether or not it was measured there (owner decision
+# 2026-12-13). Each must equal the pin its catalogue in generation-models/ holds.
+LIBRARY_MODELS = [
+    "qwen3-5-4b-q4-k-m",
+    "qwen3-5-9b-q4-k-m",
+    "qwen3-30b-a3b-instruct-2507-q4-k-m",
+    "qwen3-coder-30b-a3b-instruct-q4-k-m",
+    "qwen3-6-27b-q4-k-m",
+    "glm-4-7-flash-q4-k-m",
+    "gemma-4-31b-it-qat-q4-0",
+    "qwen3-next-80b-a3b-instruct-q4-k-m",
+    "qwen3-coder-next-q4-k-m",
+]
+TEXT_WORKLOADS = ("ask-selected-files", "event-extraction", "file-organizer", "selected-text-tools")
+
+
+def _with_library(declared: list[str], fixed: list[str]) -> list[str]:
+    """``declared`` then every library model it lacks, then the fixed-role ones."""
+    return [*declared, *(model for model in LIBRARY_MODELS if model not in declared), *fixed]
+
+
 DECLARED_ARTIFACTS = {
-    "ask-selected-files": [
-        "qwen3-5-9b-iq4-xs",
-        "qwen3-8b-q4-k-m",
-        "qwen3-5-4b-q4-k-m",
-        "bge-small-en-v1-5-ask-gpu",
-        # The OCR extraction pair (OMNI-0615), fixed-role beside the embedder.
-        "ppocrv6-medium-det",
-        "ppocrv6-medium-rec",
-        # The measured Hebrew translation route (OMNI-0617 stage 2): the file
-        # side grew the shared operation enum, and translate rides DictaLM
-        # for an explicit Hebrew target exactly as the inline side does.
-        "dictalm2-hebrew-q4-k-m",
-    ],
-    "event-extraction": [
-        "qwen3-5-9b-iq4-xs",
-        "qwen3-8b-q4-k-m",
-        "qwen3-5-9b-q4-k-m",
-        # Scanned pages and selected images through VulkanOCR (OMNI-0680),
-        # the pair Ask selected files reads them with.
-        "ppocrv6-medium-det",
-        "ppocrv6-medium-rec",
-    ],
-    "file-organizer": ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-9b-q4-k-m"],
+    "ask-selected-files": _with_library(
+        ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-4b-q4-k-m"],
+        [
+            "bge-small-en-v1-5-ask-gpu",
+            # The OCR extraction pair (OMNI-0615), fixed-role beside the embedder.
+            "ppocrv6-medium-det",
+            "ppocrv6-medium-rec",
+            # The measured Hebrew translation route (OMNI-0617 stage 2): the file
+            # side grew the shared operation enum, and translate rides DictaLM
+            # for an explicit Hebrew target exactly as the inline side does.
+            "dictalm2-hebrew-q4-k-m",
+        ],
+    ),
+    "event-extraction": _with_library(
+        ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-9b-q4-k-m"],
+        [
+            # Scanned pages and selected images through VulkanOCR (OMNI-0680),
+            # the pair Ask selected files reads them with.
+            "ppocrv6-medium-det",
+            "ppocrv6-medium-rec",
+        ],
+    ),
+    "file-organizer": _with_library(
+        ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-9b-q4-k-m"], []
+    ),
     # OMNI-0613 retains the 9B default and offers two measured alternatives.
     "media-transcription": [
         "qwen2-5-vl-7b-instruct",
@@ -466,13 +490,44 @@ DECLARED_ARTIFACTS = {
         "ppocrv6-medium-rec",
     ],
     "media-similarity": [],
-    "selected-text-tools": [
-        "qwen3-5-9b-iq4-xs",
-        "qwen3-8b-q4-k-m",
-        "qwen3-5-4b-q4-k-m",
-        "dictalm2-hebrew-q4-k-m",
-    ],
+    "selected-text-tools": _with_library(
+        ["qwen3-5-9b-iq4-xs", "qwen3-8b-q4-k-m", "qwen3-5-4b-q4-k-m"],
+        ["dictalm2-hebrew-q4-k-m"],
+    ),
 }
+
+
+def _catalogue_pin(model_id: str) -> dict:
+    """The manifest entry a library model's catalogue implies."""
+    for path in (ROOT / "generation-models").glob("*.json"):
+        catalogue = json.loads(path.read_text(encoding="utf-8"))
+        if catalogue["id"] != model_id:
+            continue
+        sources = catalogue.get("sources") or [{**catalogue["source"], "role": "model"}]
+        [model] = [source for source in sources if source["role"] == "model"]
+        projectors = [source for source in sources if source["role"] == "projector"]
+        pin = {
+            "id": model_id,
+            "selectable": True,
+            "version": catalogue["version"],
+            "format": "gguf",
+            "sha256": model["sha256"],
+            "sourceUri": model["uri"],
+            "licenseSpdx": catalogue["license"]["spdx"],
+        }
+        if projectors:
+            pin["companions"] = {"mmproj.gguf": projectors[0]["sha256"]}
+        return pin
+    raise AssertionError(f"no catalogue pins {model_id}")
+
+
+@pytest.mark.parametrize("plugin_id", TEXT_WORKLOADS)
+def test_every_library_model_is_offered_as_its_catalogue_pins_it(plugin_id):
+    manifest = json.loads((MANIFESTS / f"{plugin_id}.json").read_text(encoding="utf-8"))
+    declared = {item["id"]: item for item in manifest["plugin"]["artifacts"]}
+
+    for model_id in LIBRARY_MODELS:
+        assert declared[model_id] == _catalogue_pin(model_id)
 
 
 def distributions() -> dict[str, tuple[Path, dict]]:

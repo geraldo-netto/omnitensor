@@ -6,6 +6,23 @@ The default is what you get if you never say; it is not a limit.
 
 The shipped text-generation provider uses Vulkan on GPU. The router can accept a separately qualified NPU provider. New NPU work is paused. TPU generation is disabled by the 2026-12-12 backend decision.
 
+## Which models each workload offers
+
+Every generation model in the local library is declared selectable on all four
+text workloads (owner decision 2026-12-13), whether or not it was measured
+there and whatever it scored: Qwen3.5-4B and 9B, Qwen3-8B, Qwen3-30B-A3B,
+Qwen3-Coder-30B-A3B, Qwen3.6-27B, GLM-4.7-Flash, Gemma-4-31B, Qwen3-Next-80B-A3B
+and Qwen3-Coder-Next. A model with no measurement is shown as "not measured".
+A model must also be installed in the artifact store before it can run (see
+"What is installed here").
+
+The larger models do not fit the 8 GiB RX 6600 XT whole. A workload that runs
+one needs its GPU-layer budget set in xpuwlm, for example the splits in the
+tables below: 16 of 49 layers for the 30B-A3B models, 20 of 65 for the 27B, 14
+of 48 for GLM-4.7-Flash and 6 of 49 for Qwen3-Next-80B-A3B. With no budget the
+load asks for every layer and fails. Gemma-4-31B hung the card's compute ring
+on every workload it was tried on (OMNI-0719).
+
 ## Measured choices per workload
 
 These recommendations use one pass on the RX 6600 XT with 32,768 context

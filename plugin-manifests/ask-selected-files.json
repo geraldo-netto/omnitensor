@@ -171,6 +171,81 @@
     }
    },
    {
+    "id": "qwen3-5-9b-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "sourceUri": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf",
+    "licenseSpdx": "Apache-2.0",
+    "companions": {
+     "mmproj.gguf": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+    }
+   },
+   {
+    "id": "qwen3-30b-a3b-instruct-2507-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0",
+    "sourceUri": "https://huggingface.co/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/resolve/eea7b2be5805a5f151f8847ede8e5f9a9284bf77/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf",
+    "licenseSpdx": "Apache-2.0"
+   },
+   {
+    "id": "qwen3-coder-30b-a3b-instruct-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad",
+    "sourceUri": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+    "licenseSpdx": "Apache-2.0"
+   },
+   {
+    "id": "qwen3-6-27b-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "5ed60d0af4650a854b1755bd392f9aef4872643dc25a254bc68043fa638392a0",
+    "sourceUri": "https://huggingface.co/unsloth/Qwen3.6-27B-GGUF/resolve/82d411acf4a06cfb8d9b073a5211bf410bfc29bf/Qwen3.6-27B-Q4_K_M.gguf",
+    "licenseSpdx": "Apache-2.0"
+   },
+   {
+    "id": "glm-4-7-flash-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "29837ed2c0fc5f51981adf8ac8083fcf80743c598381f13e9f06cbad0498b174",
+    "sourceUri": "https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/resolve/0d32489ecb9db6d2a4fc93bd27ef01519f95474d/GLM-4.7-Flash-Q4_K_M.gguf",
+    "licenseSpdx": "MIT"
+   },
+   {
+    "id": "gemma-4-31b-it-qat-q4-0",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "179cfb99212709597eae5929112cfca677e1bbf566178b479ae1da0c4772874b",
+    "sourceUri": "https://huggingface.co/google/gemma-4-31B-it-qat-q4_0-gguf/resolve/59dde24573e7e61570dba08b18a2e1fe246955ed/gemma-4-31B_q4_0-it.gguf",
+    "licenseSpdx": "Apache-2.0"
+   },
+   {
+    "id": "qwen3-next-80b-a3b-instruct-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "f73551b55e3796526c37772c96227151fa11af328802b8f9865d635104e280fd",
+    "sourceUri": "https://huggingface.co/unsloth/Qwen3-Next-80B-A3B-Instruct-GGUF/resolve/6688872b7a4e5eb8a121ceea08009530a024ba1d/Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf",
+    "licenseSpdx": "Apache-2.0"
+   },
+   {
+    "id": "qwen3-coder-next-q4-k-m",
+    "selectable": true,
+    "version": "1.0.0",
+    "format": "gguf",
+    "sha256": "9e6032d2f3b50a60f17ce8bf5a1d85c71af9b53b89c7978020ae7c660f29b090",
+    "sourceUri": "https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/resolve/ce09c67b53bc8739eef83fe67b2f5d293c270632/Qwen3-Coder-Next-Q4_K_M.gguf",
+    "licenseSpdx": "Apache-2.0"
+   },
+   {
     "id": "bge-small-en-v1-5-ask-gpu",
     "selectable": false,
     "version": "1.0.0",

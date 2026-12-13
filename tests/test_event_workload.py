@@ -175,7 +175,20 @@ def test_manifest_is_closed_and_coordinates_manual_private_workload():
     # them; the first is only the default.
     # Each states where it came from and under what licence, because the worker
     # reports provenance for whichever of them a person chose.
-    assert manifest["plugin"]["artifacts"] == [
+    # Every library model follows these three (owner decision 2026-12-13);
+    # test_generation_installation pins each to its catalogue.
+    artifacts = manifest["plugin"]["artifacts"]
+    assert [item["id"] for item in artifacts[3:-2]] == [
+        "qwen3-5-4b-q4-k-m",
+        "qwen3-30b-a3b-instruct-2507-q4-k-m",
+        "qwen3-coder-30b-a3b-instruct-q4-k-m",
+        "qwen3-6-27b-q4-k-m",
+        "glm-4-7-flash-q4-k-m",
+        "gemma-4-31b-it-qat-q4-0",
+        "qwen3-next-80b-a3b-instruct-q4-k-m",
+        "qwen3-coder-next-q4-k-m",
+    ]
+    assert [*artifacts[:3], *artifacts[-2:]] == [
         {
             "id": "qwen3-5-9b-iq4-xs",
             "selectable": True,
