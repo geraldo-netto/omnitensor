@@ -711,6 +711,7 @@ def test_only_an_installed_plugin_runtime_can_calibrate(tmp_path):
             control=None,
             devices=None,
             artifact_root=tmp_path,
+            libraries=(),
             state_root=tmp_path,
         )
         is None
@@ -722,6 +723,7 @@ def test_only_an_installed_plugin_runtime_can_calibrate(tmp_path):
         control=SimpleNamespace(state=SimpleNamespace(device_for=lambda *_: None)),
         devices=SimpleNamespace(devices=()),
         artifact_root=tmp_path / "artifacts",
+        libraries=(),
         state_root=tmp_path,
     )
     assert isinstance(built, CalibrationService)

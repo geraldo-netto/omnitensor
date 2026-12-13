@@ -21,6 +21,8 @@ from .control import ControlService
 from .device_registry import DeviceRegistry
 from .host import build_host_ports
 from .kernel_telemetry import UnixSocketAggregateSource
+from .library_artifacts import LibraryArtifacts, LibraryDigests
+from .model_library import library_roots
 from .plugins.artifact_installation import ArtifactInstaller
 from .plugins.cancellation import JobCancellationRegistry
 from .plugins.grants import GrantLedger
@@ -104,6 +106,7 @@ class ServiceEnvironment:
     grants_path: Path
     input_roots: tuple[Path, ...]
     selected_file_roots: tuple[Path, ...]
+    model_libraries: tuple[Path, ...] = ()
 
     @classmethod
     def read(cls, environ: Mapping[str, str] | None = None) -> ServiceEnvironment:
@@ -118,6 +121,7 @@ class ServiceEnvironment:
             grants_path=_env_path("OMNITENSOR_GRANTS_PATH", DEFAULT_GRANTS_PATH, environ),
             input_roots=_env_input_roots(environ),
             selected_file_roots=_env_selected_file_roots(environ),
+            model_libraries=library_roots(environ),
         )
 
     def service_options(self) -> dict[str, Any]:
@@ -130,6 +134,7 @@ class ServiceEnvironment:
             "grants_path": self.grants_path,
             "input_roots": self.input_roots,
             "selected_file_roots": self.selected_file_roots,
+            "model_libraries": self.model_libraries,
         }
 
 
@@ -206,7 +211,9 @@ def _plugin_adapters(options, *, workloads, artifacts, grants, devices, state_ro
     return runtime, control
 
 
-def _calibration_service(options, *, runtime, control, devices, artifact_root, state_root):
+def _calibration_service(
+    options, *, runtime, control, devices, artifact_root, libraries, state_root
+):
     """Model calibration over the installed runtime (OMNI-0706), or None.
 
     Only a plugin runtime that knows how to start a sandboxed child and
@@ -227,7 +234,7 @@ def _calibration_service(options, *, runtime, control, devices, artifact_root, s
 
         planner = RuntimeCalibrationPlanner(
             selectable_models=runtime.selectable_models,
-            model_file=lambda model_id: model_path(Path(artifact_root), model_id, None),
+            model_file=lambda model_id: model_path(Path(artifact_root), model_id, libraries),
             render_node=render_node,
             # The lease every GPU worker of this runtime holds on that card, so
             # a calibration and a job never load onto the card at once.
@@ -257,6 +264,10 @@ def _storage_adapters(options):
         lambda: load_workload_catalog(workloads_path, model_bindings_root=bindings),
     )
     root = options.pop("artifact_root", None)
+    libraries = tuple(options.pop("model_libraries", ()))
+    digests_path = options.pop(
+        "library_digests_path", Path(paths.LIBRARY_DIGESTS_PATH).expanduser()
+    )
     artifacts = _provided(
         options,
         "artifacts",
@@ -264,6 +275,9 @@ def _storage_adapters(options):
             root,
             ArtifactInstaller(root) if root is not None else None,
             workloads_of=lambda: workloads,
+            library=LibraryArtifacts(libraries, LibraryDigests(digests_path))
+            if libraries
+            else None,
         ),
     )
     grants_path = options.pop("grants_path", DEFAULT_GRANTS_PATH)
@@ -302,6 +316,7 @@ def build_service(
         ),
     )
     artifact_root = options.get("artifact_root")
+    libraries = tuple(options.get("model_libraries", ()))
     workloads, artifacts, grants = _storage_adapters(options)
     devices = _provided(options, "devices", DeviceRegistry)
     jobs = None
@@ -325,6 +340,7 @@ def build_service(
         control=control,
         devices=devices,
         artifact_root=artifact_root,
+        libraries=libraries,
         state_root=snapshot.parent,
     )
     journal = _provided(

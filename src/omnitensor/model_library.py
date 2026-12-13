@@ -1,6 +1,6 @@
 """Model files a person already has, found by what the catalogue pins.
 
-A model library is a directory of upstream files exactly as they were
+A model library is a set of directories of upstream files exactly as they were
 downloaded — `<any subdirectory>/<published filename>` — kept outside the
 artifact store and never written to by this service. The catalogues in
 `generation-models/` pin each model's published filename, size and SHA-256;
@@ -8,10 +8,11 @@ a library file counts as that model only when all three agree. A file with the
 right name and other bytes is reported as wrong rather than used.
 
 Where the library is, is machine configuration: `OMNITENSOR_MODEL_LIBRARY`
-names it, and nothing in the shipped source does. The library feeds the
-commands that size, measure, and install models (`probe_cli`, `bench_cli`,
-the installers, by path); the running service still serves only what was
-installed into the verified artifact store.
+names its directories, separated by `:` like `PATH`, and nothing in the
+shipped source does. The library feeds the commands that size, measure, and
+install models (`probe_cli`, `bench_cli`, the installers, by path), and the
+running service reads a declared model from it in place when the artifact
+store does not hold that model (`library_artifacts`).
 
     omnitensor-model-library            # what the library holds, by catalogue id
     omnitensor-model-library --verify   # and whether the bytes are the pinned ones
@@ -71,10 +72,10 @@ class LibraryMatch:
     candidates: tuple[Path, ...]
 
 
-def library_root(environ: Mapping[str, str] | None = None) -> Path | None:
-    """The configured library, or None when this machine names none."""
+def library_roots(environ: Mapping[str, str] | None = None) -> tuple[Path, ...]:
+    """The configured library directories, in order; empty when this machine names none."""
     value = (os.environ if environ is None else environ).get(MODEL_LIBRARY_VARIABLE, "")
-    return Path(value).expanduser() if value.strip() else None
+    return tuple(Path(part).expanduser() for part in value.split(os.pathsep) if part.strip())
 
 
 def generation_models_root() -> Path:
@@ -143,27 +144,29 @@ def _text(value: object, label: str, name: str) -> str:
     return value
 
 
-def _library_files(library: Path) -> dict[str, list[Path]]:
-    """Every regular file under ``library`` by name, hidden directories skipped.
+def _library_files(libraries: Sequence[Path]) -> dict[str, list[Path]]:
+    """Every regular file under each library directory by name, hidden directories skipped.
 
     A downloader keeps unfinished parts in a hidden directory; those bytes are
-    not a model yet, whatever they are called.
+    not a model yet, whatever they are called. Directories are searched in the
+    order given, so the first one's copy of a file is the first candidate.
     """
-    if not library.is_dir():
-        raise ModelLibraryError(f"model library {library} is not a directory")
     by_name: dict[str, list[Path]] = {}
-    for directory, subdirectories, names in os.walk(library):
-        subdirectories[:] = sorted(name for name in subdirectories if not name.startswith("."))
-        for name in sorted(names):
-            path = Path(directory) / name
-            if not name.startswith(".") and path.is_file():
-                by_name.setdefault(name, []).append(path)
+    for library in map(Path, libraries):
+        if not library.is_dir():
+            raise ModelLibraryError(f"model library {library} is not a directory")
+        for directory, subdirectories, names in os.walk(library):
+            subdirectories[:] = sorted(name for name in subdirectories if not name.startswith("."))
+            for name in sorted(names):
+                path = Path(directory) / name
+                if not name.startswith(".") and path.is_file():
+                    by_name.setdefault(name, []).append(path)
     return by_name
 
 
-def locate(files: Iterable[CatalogueFile], library: Path) -> tuple[LibraryMatch, ...]:
-    """Judge every catalogued file against the library by name and size."""
-    by_name = _library_files(Path(library))
+def locate(files: Iterable[CatalogueFile], libraries: Sequence[Path]) -> tuple[LibraryMatch, ...]:
+    """Judge every catalogued file against the library directories by name and size."""
+    by_name = _library_files(libraries)
     return tuple(_match(item, by_name.get(item.filename, [])) for item in files)
 
 
@@ -181,7 +184,7 @@ def verified_path(match: LibraryMatch, digest: Callable[[Path], str] = file_dige
 
 def library_model(
     model_id: str,
-    library: Path,
+    libraries: Sequence[Path],
     catalogues: Path | None = None,
     *,
     digest: Callable[[Path], str] = file_digest,
@@ -191,37 +194,39 @@ def library_model(
     model = next((item for item in models if item.role == "model"), None)
     if model is None:
         raise ModelLibraryError(f"no catalogue names {model_id}")
-    (match,) = locate((model,), library)
+    (match,) = locate((model,), libraries)
+    where = os.pathsep.join(map(str, libraries))
     if match.state != "present":
         raise ModelLibraryError(
-            f"{model_id}: {model.filename} of {model.size_bytes} bytes is {match.state} "
-            f"in {library}"
+            f"{model_id}: {model.filename} of {model.size_bytes} bytes is {match.state} in {where}"
         )
     path = verified_path(match, digest)
     if path is None:
         raise ModelLibraryError(
-            f"{model_id}: {model.filename} in {library} does not have the pinned sha256"
+            f"{model_id}: {model.filename} in {where} does not have the pinned sha256"
         )
     return path
 
 
-def library_models(library: Path, catalogues: Path | None = None) -> tuple[tuple[str, Path], ...]:
+def library_models(
+    libraries: Sequence[Path], catalogues: Path | None = None
+) -> tuple[tuple[str, Path], ...]:
     """Catalogued language models the library holds, by name and size only."""
     models = (item for item in catalogue_files(catalogues) if item.role == "model")
     return tuple(
         (match.file.model_id, match.candidates[0])
-        for match in locate(models, library)
+        for match in locate(models, libraries)
         if match.candidates
     )
 
 
-def _uncatalogued(files: Sequence[CatalogueFile], library: Path) -> tuple[Path, ...]:
+def _uncatalogued(files: Sequence[CatalogueFile], libraries: Sequence[Path]) -> tuple[Path, ...]:
     """Library files of a catalogued kind that no catalogue names."""
     suffixes = {Path(item.filename).suffix for item in files}
     named = {item.filename for item in files}
     return tuple(
         path
-        for name, paths in sorted(_library_files(library).items())
+        for name, paths in sorted(_library_files(libraries).items())
         if name not in named and Path(name).suffix in suffixes
         for path in paths
     )
@@ -262,8 +267,9 @@ def parser() -> argparse.ArgumentParser:
     built.add_argument(
         "--library",
         type=Path,
-        default=library_root(),
-        help=f"the library directory (default: ${MODEL_LIBRARY_VARIABLE})",
+        action="append",
+        default=None,
+        help=f"a library directory; repeat for more (default: ${MODEL_LIBRARY_VARIABLE})",
     )
     built.add_argument("--catalogue", type=Path, default=None, help="catalogue directory")
     built.add_argument(
@@ -276,7 +282,8 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = parser().parse_args(argv)
-    if arguments.library is None:
+    libraries = tuple(arguments.library or library_roots())
+    if not libraries:
         print(
             f"no model library: set {MODEL_LIBRARY_VARIABLE} or pass --library",
             file=sys.stderr,
@@ -284,8 +291,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     try:
         files = catalogue_files(arguments.catalogue)
-        matches = locate(files, arguments.library)
-        stray = _uncatalogued(files, arguments.library)
+        matches = locate(files, libraries)
+        stray = _uncatalogued(files, libraries)
     except (CatalogueError, ModelLibraryError) as error:
         print(error)
         return 1

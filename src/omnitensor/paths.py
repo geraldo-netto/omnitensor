@@ -23,6 +23,8 @@ SNAPSHOT_PATH = "~/.local/state/xpu-workload-manager/state.json"
 POLICY_PATH = f"{STATE_DIRECTORY}/policy.json"
 GRANTS_PATH = f"{STATE_DIRECTORY}/grants.json"
 TELEMETRY_RECORDS_ROOT = f"{STATE_DIRECTORY}/telemetry"
+#: SHA-256 of model library files already read, so a restart does not re-read them.
+LIBRARY_DIGESTS_PATH = f"{STATE_DIRECTORY}/library-digests.json"
 
 WORKLOADS_ROOT = f"{DATA_DIRECTORY}/workloads"
 ARTIFACT_ROOT = f"{DATA_DIRECTORY}/artifacts"
@@ -42,6 +44,7 @@ __all__ = [
     "DATA_DIRECTORY",
     "DOCUMENT_MODEL_BUILD_ROOT",
     "GRANTS_PATH",
+    "LIBRARY_DIGESTS_PATH",
     "MODEL_BINDINGS_ROOT",
     "MODEL_SOURCES_ROOT",
     "POLICY_PATH",

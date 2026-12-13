@@ -24,7 +24,7 @@ from .. import paths
 from ..card_lease import card_lease_path
 from ..fit import device_memory, estimate, gibibytes, verdict
 from ..gguf import GgufError, read_shape
-from ..model_library import ModelLibraryError, library_model, library_root
+from ..model_library import ModelLibraryError, library_model, library_roots
 from . import cases as case_files
 from .harness import (
     NoCancellation,
@@ -63,7 +63,7 @@ class DecodeProgress:
 def model_path(
     artifact_root: Path,
     model_id: str,
-    library: Path | None,
+    libraries: Sequence[Path],
     *,
     catalogues: Path | None = None,
 ) -> Path:
@@ -77,9 +77,9 @@ def model_path(
     try:
         return _installed_model(artifact_root, model_id)
     except FileNotFoundError:
-        if library is None:
+        if not libraries:
             raise
-    return library_model(model_id, library, catalogues)
+    return library_model(model_id, libraries, catalogues)
 
 
 def _installed_model(artifact_root: Path, model_id: str) -> Path:
@@ -191,7 +191,7 @@ def measure(
     *,
     device: VulkanDevice,
     artifact_root: Path,
-    library: Path | None,
+    libraries: Sequence[Path],
     case_root: Path,
     result_root: Path,
     lease_root: Path,
@@ -201,7 +201,7 @@ def measure(
     every_run: list[Run] = []
     for model_id in models:
         try:
-            path = model_path(artifact_root, model_id, library)
+            path = model_path(artifact_root, model_id, libraries)
         except (FileNotFoundError, ModelLibraryError) as missing:
             say(f"cannot measure {model_id}: {missing}")
             continue
@@ -243,9 +243,10 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--library",
         type=Path,
-        default=library_root(),
-        help="model library for catalogued models not in the store "
-        "(default: $OMNITENSOR_MODEL_LIBRARY)",
+        action="append",
+        default=None,
+        help="a model library directory for catalogued models not in the store; repeat "
+        "for more (default: $OMNITENSOR_MODEL_LIBRARY)",
     )
     parser.add_argument("--cases", type=Path, default=None)
     parser.add_argument("--results", type=Path, default=None)
@@ -306,7 +307,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         workloads,
         device=device,
         artifact_root=arguments.artifacts,
-        library=arguments.library,
+        libraries=tuple(arguments.library or library_roots()),
         case_root=case_root,
         result_root=arguments.results or case_files.benchmark_root() / "results",
         lease_root=arguments.lease_root,

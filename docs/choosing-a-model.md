@@ -13,8 +13,9 @@ text workloads (owner decision 2026-12-13), whether or not it was measured
 there and whatever it scored: Qwen3.5-4B and 9B, Qwen3-8B, Qwen3-30B-A3B,
 Qwen3-Coder-30B-A3B, Qwen3.6-27B, GLM-4.7-Flash, Gemma-4-31B, Qwen3-Next-80B-A3B
 and Qwen3-Coder-Next. A model with no measurement is shown as "not measured".
-A model must also be installed in the artifact store before it can run (see
-"What is installed here").
+A workload runs a model from the artifact store when the store holds it, and
+otherwise straight from the model library directories (see "Models already on
+disk"), without copying it.
 
 The larger models do not fit the 8 GiB RX 6600 XT whole. A workload that runs
 one needs its GPU-layer budget set in xpuwlm, for example the splits in the
@@ -226,13 +227,16 @@ there says which of those runs may support a quality claim.
 ## Models already on disk: the model library
 
 A machine often already holds model files somebody downloaded for another
-reason. Name that directory once, as machine configuration — no path is
-shipped in the source:
+reason. Name those directories once, as machine configuration, separated by
+`:` like `PATH` — no path is shipped in the source:
 
 ```sh
 # ~/.profile, or ~/.config/environment.d/omnitensor.conf without `export`
-export OMNITENSOR_MODEL_LIBRARY=/path/to/models
+export OMNITENSOR_MODEL_LIBRARY=/path/to/models:/other/disk/models
 ```
+
+The service reads the variable at start, so restart it after changing it. A
+directory that is not mounted is passed over.
 
 The library is read, never written. Its files keep the names and the
 subdirectories they were downloaded into; a file is a catalogued model only
@@ -261,17 +265,24 @@ bench's per-card lease and confirming the card the engine loaded on before it
 reads. It refuses a card that drives a display. `pytest` never loads the OCR
 models.
 
-`--library DIR` overrides the setting on each of these. The listing also names
+`--library DIR`, repeated for more directories, overrides the setting on each of these. The listing also names
 library files no catalogue pins, so nobody mistakes them for usable models.
 The bench and the prompt trial run a model from the store when it is
 installed there and otherwise from the library, after verifying every byte,
 so a result names exactly what it measured.
 
-The running service does not read the library: a workload still runs only
-what was installed into the verified artifact store and declared in its
-manifest. A library file is a source for that installation — pass its path to
-the installer (see `docs/qwen-workload-installation.md`) instead of
-downloading it again. The installer streams the complete file and checks its SHA-256.
+The running service reads a model a manifest declares from the library in
+place when the artifact store does not hold it: the file must have the
+catalogue's published filename and size, and its bytes must hash to the pin.
+That hash reads the whole file once; the digest is then kept in
+`~/.local/state/omnitensor/library-digests.json` by path, size, modification
+time and inode, so a restart does not read it again and a replaced file is read
+anew. A model that declares companions (a vision projector) still has to be
+installed into the store, because the worker finds them beside the model under
+the manifest's names (OMNI-0724). To copy a library file into the store
+instead, pass its path to the installer (see
+`docs/qwen-workload-installation.md`); it streams the complete file and checks
+its SHA-256.
 
 | catalogue id | file | weights | fits the 8 GiB RX 6600 XT whole? |
 | --- | --- | --- | --- |

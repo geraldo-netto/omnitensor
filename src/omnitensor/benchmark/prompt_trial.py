@@ -35,7 +35,7 @@ from pathlib import Path
 
 from .. import paths
 from ..card_lease import card_lease_path
-from ..model_library import library_root
+from ..model_library import library_roots
 from ..plugins.generation import GenerationTask
 from . import cases as case_files
 from .bench_cli import DEFAULT_LEASE_ROOT, model_path, tasks
@@ -119,7 +119,7 @@ def trial(
     model_id: str,
     device,
     artifact_root: Path,
-    library: Path | None,
+    libraries: Sequence[Path],
     case_root: Path,
     lease_root: Path,
     answerable_only: bool,
@@ -127,7 +127,7 @@ def trial(
 ) -> Run:
     """Load the model once and run every selected case on one wording."""
     with loaded_model(
-        model_path(artifact_root, model_id, library),
+        model_path(artifact_root, model_id, libraries),
         device,
         lease=card_lease_path(lease_root, device.device_id),
         workload=workload,
@@ -175,9 +175,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--library",
         type=Path,
-        default=library_root(),
-        help="model library for catalogued models not in the store "
-        "(default: $OMNITENSOR_MODEL_LIBRARY)",
+        action="append",
+        default=None,
+        help="a model library directory for catalogued models not in the store; repeat "
+        "for more (default: $OMNITENSOR_MODEL_LIBRARY)",
     )
     parser.add_argument("--cases", type=Path, default=None)
     parser.add_argument(
@@ -230,7 +231,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         model_id=arguments.model,
         device=device,
         artifact_root=arguments.artifacts,
-        library=arguments.library,
+        libraries=tuple(arguments.library or library_roots()),
         case_root=arguments.cases or case_files.case_root(),
         lease_root=arguments.lease_root,
         answerable_only=not arguments.all_cases,

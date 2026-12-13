@@ -199,7 +199,7 @@ class ArtifactResolver:
     owns the plugin runtime builds it with this resolver in hand.
     """
 
-    __slots__ = ("_plugins_of", "_resolutions", "_root", "_store", "_workloads_of")
+    __slots__ = ("_library", "_plugins_of", "_resolutions", "_root", "_store", "_workloads_of")
 
     def __init__(
         self,
@@ -208,8 +208,13 @@ class ArtifactResolver:
         *,
         workloads_of: Callable[[], Mapping[str, Workload]],
         plugins_of: Callable[[], Sequence[object]] = tuple,
+        library=None,
     ) -> None:
         self._root = artifact_root
+        # The model library directories (`library_artifacts`), asked only for
+        # what the store does not hold: the store stays what a workload runs
+        # when it has the model.
+        self._library = library
         self._store = store
         self._workloads_of = workloads_of
         self._plugins_of = plugins_of
@@ -257,12 +262,18 @@ class ArtifactResolver:
             # all is a service configured without one, not an artifact that
             # could not be read.
             return resolve_plugin_artifact(reference, self._store)
-        return cached_resolution(
-            reference.id, reference, self._store, self._resolutions, self.stamp
-        )
+        return self.cached(reference.id, reference)
 
     def cached(self, artifact_id: str, reference: ArtifactReference) -> ArtifactResolution:
-        return cached_resolution(artifact_id, reference, self._store, self._resolutions, self.stamp)
+        stored = cached_resolution(
+            artifact_id, reference, self._store, self._resolutions, self.stamp
+        )
+        if stored.ready or self._library is None:
+            return stored
+        found = self._library.resolve(reference)
+        if found.ready:
+            return found
+        return ArtifactResolution(False, None, f"{stored.reason}; model library: {found.reason}", 0)
 
     def stamp(self, artifact_id: str, reference: ArtifactReference) -> tuple | None:
         return artifact_stamp(self._root, artifact_id, reference)

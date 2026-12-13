@@ -81,7 +81,7 @@ class TestMeasure:
         return {
             "device": DEVICE,
             "artifact_root": tmp_path / "store",
-            "library": library,
+            "libraries": (library,) if library is not None else (),
             "case_root": tmp_path / "cases",
             "result_root": tmp_path / "results",
             "lease_root": tmp_path / "leases",
@@ -223,7 +223,7 @@ class TestBenchMain:
             )
             == code
         )
-        assert received["library"] == tmp_path / "library"
+        assert received["libraries"] == (tmp_path / "library",)
         assert received["models"] == ["a", "b"]
 
 
@@ -265,10 +265,10 @@ class TestProbeMain:
 
     def test_an_unreadable_library_file_is_passed_over(self, monkeypatch, tmp_path):
         monkeypatch.setattr(
-            probe_cli, "library_models", lambda library, catalogues: (("m", tmp_path / "m"),)
+            probe_cli, "library_models", lambda libraries, catalogues: (("m", tmp_path / "m"),)
         )
 
-        assert probe_cli.library_artifacts(tmp_path) == ()
+        assert probe_cli.library_artifacts((tmp_path,)) == ()
 
 
 class TestPromptTrialMain:
@@ -331,7 +331,7 @@ class TestPromptTrialMain:
         )
 
         assert code == 0
-        assert received["library"] == tmp_path / "library"
+        assert received["libraries"] == (tmp_path / "library",)
         assert "what failed" in capsys.readouterr().out
 
 

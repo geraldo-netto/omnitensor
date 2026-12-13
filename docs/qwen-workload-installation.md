@@ -283,7 +283,7 @@ Install optional document/media parsing only when needed:
 ## 3. Acquire and verify the artifacts
 
 Downloading is an explicit operator action. If the machine already keeps model
-files in a directory named by `OMNITENSOR_MODEL_LIBRARY`, run
+files in directories named by `OMNITENSOR_MODEL_LIBRARY`, run
 `omnitensor-model-library --verify` first: a pinned file it reports
 `verified` is the catalogued model, and its listed path can be passed to the
 installer below instead of downloading it again (see

@@ -32,7 +32,7 @@ from .fit import (
     verdict,
 )
 from .gguf import GgufError, ModelShape, read_shape
-from .model_library import CatalogueError, ModelLibraryError, library_models, library_root
+from .model_library import CatalogueError, ModelLibraryError, library_models, library_roots
 
 # The context the four text workloads declare in their task limits. Their own
 # number, not a preference: it is what lets sixteen documents be read at once.
@@ -56,7 +56,7 @@ def artifacts(root: Path) -> tuple[tuple[str, ModelShape], ...]:
 
 
 def library_artifacts(
-    library: Path, catalogues: Path | None = None
+    libraries: Sequence[Path], catalogues: Path | None = None
 ) -> tuple[tuple[str, ModelShape], ...]:
     """Every catalogued language model the library holds, by catalogue id.
 
@@ -65,7 +65,7 @@ def library_artifacts(
     --verify`'s question, which costs reading every byte.
     """
     found: list[tuple[str, ModelShape]] = []
-    for model_id, path in library_models(library, catalogues):
+    for model_id, path in library_models(libraries, catalogues):
         try:
             found.append((model_id, read_shape(path)))
         except (GgufError, OSError):
@@ -157,8 +157,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--library",
         type=Path,
-        default=library_root(),
-        help="also size the catalogued models in this library (default: $OMNITENSOR_MODEL_LIBRARY)",
+        action="append",
+        default=None,
+        help="also size the catalogued models in this library directory; repeat for more "
+        "(default: $OMNITENSOR_MODEL_LIBRARY)",
     )
     parser.add_argument("--context", type=int, default=DEFAULT_CONTEXT)
     parser.add_argument("--cache", default="q8_0", choices=sorted(CACHE_BYTES))
@@ -175,9 +177,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("No render node reports its memory; nothing to measure against.")
         return 1
     models = artifacts(arguments.artifacts)
-    if arguments.library is not None:
+    libraries = tuple(arguments.library or library_roots())
+    if libraries:
         try:
-            models += library_artifacts(arguments.library)
+            models += library_artifacts(libraries)
         except (CatalogueError, ModelLibraryError) as error:
             print(error)
             return 1

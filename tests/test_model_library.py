@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import string
 import tomllib
 from pathlib import Path
@@ -29,7 +30,7 @@ from omnitensor.model_library import (
     catalogue_files,
     library_model,
     library_models,
-    library_root,
+    library_roots,
     locate,
 )
 
@@ -102,11 +103,21 @@ def catalogues(tmp_path) -> Path:
 
 class TestWhereTheLibraryIs:
     def test_it_is_machine_configuration_and_unset_means_none(self):
-        assert library_root({}) is None
-        assert library_root({MODEL_LIBRARY_VARIABLE: ""}) is None
+        assert library_roots({}) == ()
+        assert library_roots({MODEL_LIBRARY_VARIABLE: ""}) == ()
 
     def test_a_configured_library_is_expanded(self):
-        assert library_root({MODEL_LIBRARY_VARIABLE: "~/models"}) == Path("~/models").expanduser()
+        assert library_roots({MODEL_LIBRARY_VARIABLE: "~/models"}) == (
+            Path("~/models").expanduser(),
+        )
+
+    def test_several_directories_are_named_like_path_in_order(self):
+        value = os.pathsep.join(["/disk1/models", "", "~/more"])
+
+        assert library_roots({MODEL_LIBRARY_VARIABLE: value}) == (
+            Path("/disk1/models"),
+            Path("~/more").expanduser(),
+        )
 
     def test_the_shipped_catalogue_is_the_one_found_in_a_checkout(self):
         assert model_library.generation_models_root() == SHIPPED
@@ -169,7 +180,7 @@ class TestFindingFilesInTheLibrary:
         where = put(library / "whatever-the-person-called-it/Small-Q4.gguf", WEIGHTS)
 
         matches = {
-            match.file.model_id: match for match in locate(catalogue_files(catalogues), library)
+            match.file.model_id: match for match in locate(catalogue_files(catalogues), (library,))
         }
 
         assert matches["small-q4"].state == "present"
@@ -180,7 +191,7 @@ class TestFindingFilesInTheLibrary:
 
         states = {
             match.file.filename: match.state
-            for match in locate(catalogue_files(catalogues), tmp_path / "library")
+            for match in locate(catalogue_files(catalogues), (tmp_path / "library",))
         }
 
         assert set(states.values()) == {"absent"}
@@ -190,7 +201,7 @@ class TestFindingFilesInTheLibrary:
 
         matches = {
             match.file.model_id: match
-            for match in locate(catalogue_files(catalogues), tmp_path / "library")
+            for match in locate(catalogue_files(catalogues), (tmp_path / "library",))
         }
 
         assert matches["small-q4"].state == "size-differs"
@@ -203,7 +214,7 @@ class TestFindingFilesInTheLibrary:
         ours = put(library / "seeing/mmproj-F16.gguf", PROJECTOR)
 
         matches = {
-            match.file.filename: match for match in locate(catalogue_files(catalogues), library)
+            match.file.filename: match for match in locate(catalogue_files(catalogues), (library,))
         }
 
         assert matches["mmproj-F16.gguf"].candidates == (ours,)
@@ -214,27 +225,27 @@ class TestFindingFilesInTheLibrary:
 
         matches = {
             match.file.model_id: match
-            for match in locate(catalogue_files(catalogues), tmp_path / "library")
+            for match in locate(catalogue_files(catalogues), (tmp_path / "library",))
         }
 
         assert matches["small-q4"].state == "absent"
 
     def test_a_library_that_is_not_a_directory_is_said_to_be_missing(self, catalogues, tmp_path):
         with pytest.raises(ModelLibraryError, match="not a directory"):
-            locate(catalogue_files(catalogues), tmp_path / "nowhere")
+            locate(catalogue_files(catalogues), (tmp_path / "nowhere",))
 
 
 class TestUsingAModelFromTheLibrary:
     def test_the_pinned_bytes_are_returned(self, catalogues, tmp_path):
         where = put(tmp_path / "library/small/Small-Q4.gguf", WEIGHTS)
 
-        assert library_model("small-q4", tmp_path / "library", catalogues) == where
+        assert library_model("small-q4", (tmp_path / "library",), catalogues) == where
 
     def test_the_right_name_and_size_with_other_bytes_is_refused(self, catalogues, tmp_path):
         put(tmp_path / "library/Small-Q4.gguf", b"X" * len(WEIGHTS))
 
         with pytest.raises(ModelLibraryError, match="sha256"):
-            library_model("small-q4", tmp_path / "library", catalogues)
+            library_model("small-q4", (tmp_path / "library",), catalogues)
 
     def test_of_two_same_sized_copies_the_one_with_the_pinned_bytes_wins(
         self, catalogues, tmp_path
@@ -242,13 +253,13 @@ class TestUsingAModelFromTheLibrary:
         put(tmp_path / "library/a/Small-Q4.gguf", b"X" * len(WEIGHTS))
         good = put(tmp_path / "library/b/Small-Q4.gguf", WEIGHTS)
 
-        assert library_model("small-q4", tmp_path / "library", catalogues) == good
+        assert library_model("small-q4", (tmp_path / "library",), catalogues) == good
 
     def test_an_id_no_catalogue_names_is_refused_by_name(self, catalogues, tmp_path):
         (tmp_path / "library").mkdir()
 
         with pytest.raises(ModelLibraryError, match="no catalogue names unknown-model"):
-            library_model("unknown-model", tmp_path / "library", catalogues)
+            library_model("unknown-model", (tmp_path / "library",), catalogues)
 
     def test_a_catalogued_model_missing_from_the_library_says_which_file(
         self, catalogues, tmp_path
@@ -256,14 +267,14 @@ class TestUsingAModelFromTheLibrary:
         (tmp_path / "library").mkdir()
 
         with pytest.raises(ModelLibraryError, match="Small-Q4.gguf"):
-            library_model("small-q4", tmp_path / "library", catalogues)
+            library_model("small-q4", (tmp_path / "library",), catalogues)
 
     def test_only_language_models_are_offered_for_sizing(self, catalogues, tmp_path):
         library = tmp_path / "library"
         weights = put(library / "small/Small-Q4.gguf", WEIGHTS)
         put(library / "seeing/mmproj-F16.gguf", PROJECTOR)
 
-        assert library_models(library, catalogues) == (("small-q4", weights),)
+        assert library_models((library,), catalogues) == (("small-q4", weights),)
 
 
 class TestTheListing:
@@ -398,7 +409,7 @@ class TestSizingLibraryModels:
         put(library / "small/Small-Q4.gguf", WEIGHTS)
         monkeypatch.setattr(probe_cli, "read_shape", lambda path: f"shape of {Path(path).name}")
 
-        found = probe_cli.library_artifacts(library, catalogues)
+        found = probe_cli.library_artifacts((library,), catalogues)
 
         assert found == (("small-q4", "shape of Small-Q4.gguf"),)
 
@@ -411,7 +422,7 @@ class TestMeasuringALibraryModel:
 
         assert (
             bench_cli.model_path(
-                tmp_path / "store", "small-q4", tmp_path / "library", catalogues=catalogues
+                tmp_path / "store", "small-q4", (tmp_path / "library",), catalogues=catalogues
             )
             == installed
         )
@@ -423,27 +434,27 @@ class TestMeasuringALibraryModel:
 
         assert (
             bench_cli.model_path(
-                tmp_path / "store", "small-q4", tmp_path / "library", catalogues=catalogues
+                tmp_path / "store", "small-q4", (tmp_path / "library",), catalogues=catalogues
             )
             == where
         )
 
     def test_with_no_library_a_missing_model_names_the_store(self, tmp_path):
         with pytest.raises(FileNotFoundError, match="store"):
-            bench_cli.model_path(tmp_path / "store", "small-q4", None)
+            bench_cli.model_path(tmp_path / "store", "small-q4", ())
 
     def test_a_library_file_with_other_bytes_is_not_measured(self, catalogues, tmp_path):
         put(tmp_path / "library/Small-Q4.gguf", b"X" * len(WEIGHTS))
 
         with pytest.raises(ModelLibraryError, match="sha256"):
             bench_cli.model_path(
-                tmp_path / "store", "small-q4", tmp_path / "library", catalogues=catalogues
+                tmp_path / "store", "small-q4", (tmp_path / "library",), catalogues=catalogues
             )
 
-    def test_the_bench_reads_the_library_from_the_environment(self, monkeypatch, tmp_path):
-        monkeypatch.setenv(MODEL_LIBRARY_VARIABLE, str(tmp_path))
+    def test_the_bench_takes_several_library_directories(self, tmp_path):
+        named = ["--library", str(tmp_path / "a"), "--library", str(tmp_path / "b")]
 
-        assert bench_cli.parser().parse_args([]).library == tmp_path
+        assert bench_cli.parser().parse_args(named).library == [tmp_path / "a", tmp_path / "b"]
 
 
 def test_a_catalogue_file_is_a_value():
@@ -458,12 +469,12 @@ def test_install_chosen_gguf_with_its_own_projector(tmp_path, catalogues, monkey
     lib = tmp_path / "models"
     store = tmp_path / "artifacts"
     put(lib / "small" / "Small-Q4.gguf", WEIGHTS)
-    small = install.install_library_model("small-q4", lib, store, catalogues)
+    small = install.install_library_model("small-q4", (lib,), store, catalogues)
     assert small.path.read_bytes() == WEIGHTS
     put(lib / "seeing" / "Seeing-Q4.gguf", WEIGHTS + b"!")
     projector = put(lib / "seeing" / "mmproj-F16.gguf", b"X" * len(PROJECTOR))
     with pytest.raises(ModelLibraryError, match="verified"):
-        install.install_library_model("seeing-q4", lib, store, catalogues)
+        install.install_library_model("seeing-q4", (lib,), store, catalogues)
     assert not (store / "seeing-q4" / "1.0.0").exists()
     projector.write_bytes(PROJECTOR)
     monkeypatch.setattr(install, "catalogue_files", lambda _: catalogue_files(catalogues))
